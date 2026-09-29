@@ -28,12 +28,13 @@ public class RefundController {
     public RefundResponse refund(
             @PathVariable String paymentNumber,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestHeader("X-Transaction-PIN") String transactionPin,
             @RequestBody RefundRequest request,
             Authentication auth) {
         var user = users.findByUserNumber(auth.getName())
                 .orElseThrow(() -> new IllegalArgumentException("USER_NOT_FOUND"));
         var customer = customers.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("CUSTOMER_NOT_FOUND"));
-        return refunds.refund(customer.getId(), paymentNumber, request, idempotencyKey);
+        return refunds.refund(customer.getId(), paymentNumber, request, idempotencyKey, transactionPin);
     }
 }
