@@ -42,6 +42,56 @@ public interface ReconciliationRepository extends JpaRepository<JournalEntry, UU
     long countJournalsWithoutTransaction();
 
     @Query(value = """
+        SELECT COUNT(*)
+        FROM epay_payment.payments p
+        LEFT JOIN epay_ledger.transactions t ON t.id=p.transaction_id
+        WHERE t.id IS NULL
+        """, nativeQuery = true)
+    long countPaymentsWithoutTransaction();
+
+    @Query(value = """
+        SELECT COUNT(*)
+        FROM epay_payment.refunds r
+        LEFT JOIN epay_ledger.transactions t ON t.id=r.transaction_id
+        WHERE t.id IS NULL
+        """, nativeQuery = true)
+    long countRefundsWithoutTransaction();
+
+    @Query(value = """
+        SELECT COUNT(*)
+        FROM epay_ledger.journal_lines jl
+        JOIN epay_ledger.accounts a ON a.id=jl.ledger_account_id
+        WHERE jl.currency_code <> a.currency_code
+        """, nativeQuery = true)
+    long countJournalCurrencyMismatches();
+
+    @Query(value = """
+        SELECT p.id
+        FROM epay_payment.payments p
+        JOIN epay_ledger.transactions t ON t.id=p.transaction_id
+        LEFT JOIN epay_ledger.journal_entries je ON je.transaction_id=t.id
+        LEFT JOIN epay_ledger.journal_lines jl ON jl.journal_entry_id=je.id
+        GROUP BY p.id, p.amount
+        HAVING COUNT(DISTINCT je.id) <> 1
+            OR COALESCE(SUM(CASE WHEN jl.direction='DEBIT' THEN jl.amount ELSE 0 END),0) <> p.amount
+            OR COALESCE(SUM(CASE WHEN jl.direction='CREDIT' THEN jl.amount ELSE 0 END),0) <> p.amount
+        """, nativeQuery = true)
+    List<UUID> paymentJournalMismatches();
+
+    @Query(value = """
+        SELECT r.id
+        FROM epay_payment.refunds r
+        JOIN epay_ledger.transactions t ON t.id=r.transaction_id
+        LEFT JOIN epay_ledger.journal_entries je ON je.transaction_id=t.id
+        LEFT JOIN epay_ledger.journal_lines jl ON jl.journal_entry_id=je.id
+        GROUP BY r.id, r.amount
+        HAVING COUNT(DISTINCT je.id) <> 1
+            OR COALESCE(SUM(CASE WHEN jl.direction='DEBIT' THEN jl.amount ELSE 0 END),0) <> r.amount
+            OR COALESCE(SUM(CASE WHEN jl.direction='CREDIT' THEN jl.amount ELSE 0 END),0) <> r.amount
+        """, nativeQuery = true)
+    List<UUID> refundJournalMismatches();
+
+    @Query(value = """
         SELECT w.wallet_id AS walletId,
                w.ledger_balance AS walletBalance,
                COALESCE(SUM(CASE WHEN jl.direction='CREDIT' THEN jl.amount ELSE -jl.amount END),0) AS ledgerBalance
