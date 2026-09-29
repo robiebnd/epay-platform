@@ -1,0 +1,8 @@
+package zw.epay.core.web;
+import org.springframework.security.crypto.password.PasswordEncoder; import org.springframework.web.bind.annotation.*; import zw.epay.core.api.*; import zw.epay.core.repository.*; import zw.epay.core.security.TokenService; import zw.epay.core.service.RegistrationService;
+@RestController @RequestMapping("/api/v1/auth") public class AuthController {
+ private final RegistrationService registration; private final PasswordEncoder encoder; private final UserRepository users; private final CredentialRepository credentials; private final TokenService tokens;
+ public AuthController(RegistrationService registration,PasswordEncoder encoder,UserRepository users,CredentialRepository credentials,TokenService tokens){this.registration=registration;this.encoder=encoder;this.users=users;this.credentials=credentials;this.tokens=tokens;}
+ @PostMapping("/register") public RegisterResponse register(@RequestBody RegisterRequest r){var x=registration.register(r.firstName(),r.middleName(),r.lastName(),r.password(),r.nationality(),r.countryOfResidence(),encoder);return new RegisterResponse(x.userNumber(),x.customerId().toString(),x.walletNumber(),x.kycStatus());}
+ @PostMapping("/login") public AuthResponse login(@RequestBody LoginRequest r){var u=users.findByUserNumber(r.userNumber()).orElseThrow(()->new IllegalArgumentException("INVALID_CREDENTIALS"));var c=credentials.findByUserIdAndCredentialType(u.getId(),"PASSWORD").orElseThrow(()->new IllegalArgumentException("INVALID_CREDENTIALS"));if(!encoder.matches(r.password(),c.getCredentialHash()))throw new IllegalArgumentException("INVALID_CREDENTIALS");return new AuthResponse(tokens.issue(u.getUserNumber()),u.getUserNumber());}
+}

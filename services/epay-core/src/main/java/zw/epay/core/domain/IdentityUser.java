@@ -1,0 +1,24 @@
+package zw.epay.core.domain;
+
+import jakarta.persistence.*;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name="users", schema="epay_identity")
+public class IdentityUser {
+    @Id @GeneratedValue(strategy=GenerationType.UUID)
+    private UUID id;
+    @Column(name="user_number", nullable=false, unique=true, length=32) private String userNumber;
+    @Column(name="user_type", nullable=false, length=30) private String userType;
+    @Column(nullable=false, length=30) private String status;
+    @Column(name="created_at", nullable=false) private OffsetDateTime createdAt;
+    @Column(name="updated_at", nullable=false) private OffsetDateTime updatedAt;
+    @Column(name="last_login_at") private OffsetDateTime lastLoginAt;
+    protected IdentityUser() {}
+    public IdentityUser(String userNumber,String userType,String status){this.userNumber=userNumber;this.userType=userType;this.status=status;}
+    @PrePersist void prePersist(){var now=OffsetDateTime.now(java.time.ZoneOffset.UTC);createdAt=now;updatedAt=now;}
+    @PreUpdate void preUpdate(){updatedAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
+    public UUID getId(){return id;} public String getUserNumber(){return userNumber;} public String getStatus(){return status;}
+    public void setLastLoginAt(OffsetDateTime v){lastLoginAt=v;}
+}

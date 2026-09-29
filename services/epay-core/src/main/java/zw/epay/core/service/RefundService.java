@@ -1,0 +1,139 @@
+package zw.epay.core.service;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import zw.epay.core.api.RefundRequest;
+import zw.epay.core.api.RefundResponse;
+import zw.epay.core.domain.Payment;
+import zw.epay.core.domain.Refund;
+import zw.epay.core.repository.LedgerAccountRepository;
+import zw.epay.core.repository.LedgerTransactionRepository;
+import zw.epay.core.repository.PaymentRepository;
+import zw.epay.core.repository.RefundRepository;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+@Service
+public class RefundService {
+    private final PaymentRepository payments;
+    private final RefundRepository refunds;
+    private final LedgerAccountRepository accounts;
+    private final LedgerPostingService ledger;
+    private final LedgerTransactionRepository transactions;
+    private final FinancialEventService events;
+
+    public RefundService(
+            PaymentRepository payments,
+            RefundRepository refunds,
+            LedgerAccountRepository accounts,
+            LedgerPostingService ledger,
+            LedgerTransactionRepository transactions,
+            FinancialEventService events) {
+        this.payments = payments;
+        this.refunds = refunds;
+        this.accounts = accounts;
+        this.ledger = ledger;
+        this.transactions = transactions;
+        this.events = events;
+    }
+
+    @Transactional
+    public RefundResponse refund(UUID initiatorId, String paymentNumber, RefundRequest request, String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");
+        }
+        if (request == null || request.amount() == null || request.amount().signum() <= 0) {
+            throw new IllegalArgumentException("INVALID_AMOUNT");
+        }
+        if (!"USD".equals(request.currencyCode())) {
+            throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
+        }
+
+        Payment payment = payments.findByPaymentNumberForUpdate(paymentNumber)
+                .orElseThrow(() -> new IllegalArgumentException("PAYMENT_NOT_FOUND"));
+
+        if (!"COMPLETED".equals(payment.getStatus())) {
+            throw new IllegalArgumentException("PAYMENT_NOT_REFUNDABLE");
+        }
+        if (!payment.getPayerId().equals(initiatorId)) {
+            throw new IllegalArgumentException("REFUND_NOT_AUTHORIZED");
+        }
+        if (!payment.getCurrencyCode().equals(request.currencyCode())) {
+            throw new IllegalArgumentException("CURRENCY_MISMATCH");
+        }
+
+        var existing = refunds.findByPaymentIdAndIdempotencyKey(payment.getId(), idempotencyKey);
+        if (existing.isPresent()) {
+            Refund refund = existing.get();
+            var tx = transactions.findById(refund.getTransactionId())
+                    .orElseThrow(() -> new IllegalStateException("REFUND_TRANSACTION_NOT_FOUND"));
+            BigDecimal refunded = refunds.sumCompletedAmount(payment.getId());
+            return response(refund, payment, tx.getTransactionNumber(), payment.getAmount().subtract(refunded));
+        }
+
+        BigDecimal alreadyRefunded = refunds.sumCompletedAmount(payment.getId());
+        BigDecimal remaining = payment.getAmount().subtract(alreadyRefunded);
+        if (request.amount().compareTo(remaining) > 0) {
+            throw new IllegalArgumentException("REFUND_EXCEEDS_REMAINING_AMOUNT");
+        }
+
+        UUID payerAccount = accounts.findByOwnerIdAndCurrencyCode(payment.getPayerId(), payment.getCurrencyCode())
+                .orElseThrow(() -> new IllegalArgumentException("PAYER_LEDGER_ACCOUNT_NOT_FOUND"))
+                .getId();
+        UUID payeeAccount = accounts.findByOwnerIdAndCurrencyCode(payment.getPayeeId(), payment.getCurrencyCode())
+                .orElseThrow(() -> new IllegalArgumentException("PAYEE_LEDGER_ACCOUNT_NOT_FOUND"))
+                .getId();
+
+        String refundNumber = "REF-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
+
+        var posted = ledger.post(
+                "PAYMENT_REFUND",
+                refundNumber,
+                request.reason(),
+                "REFUND",
+                payeeAccount,
+                payerAccount,
+                request.amount(),
+                payment.getCurrencyCode());
+
+        Refund refund = refunds.save(new Refund(
+                refundNumber,
+                payment.getId(),
+                posted.transactionId(),
+                initiatorId,
+                request.amount(),
+                payment.getCurrencyCode(),
+                request.reason(),
+                "COMPLETED",
+                idempotencyKey));
+
+        events.record(
+                "PAYMENT_REFUNDED",
+                "REFUND",
+                refund.getId(),
+                initiatorId,
+                "{\"refundNumber\":\"" + refund.getRefundNumber() +
+                        "\",\"paymentNumber\":\"" + payment.getPaymentNumber() +
+                        "\",\"transactionNumber\":\"" + posted.transactionNumber() +
+                        "\",\"amount\":" + request.amount() +
+                        ",\"currency\":\"" + payment.getCurrencyCode() + "\"}");
+
+        return response(refund, payment, posted.transactionNumber(), remaining.subtract(request.amount()));
+    }
+
+    private RefundResponse response(
+            Refund refund,
+            Payment payment,
+            String transactionNumber,
+            BigDecimal remaining) {
+        return new RefundResponse(
+                refund.getRefundNumber(),
+                payment.getPaymentNumber(),
+                transactionNumber,
+                refund.getStatus(),
+                refund.getAmount(),
+                refund.getCurrencyCode(),
+                remaining);
+    }
+}
