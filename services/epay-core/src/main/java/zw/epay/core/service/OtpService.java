@@ -44,6 +44,7 @@ public class OtpService {
         if(c.getExpiresAt().isBefore(OffsetDateTime.now(ZoneOffset.UTC))) throw new IllegalArgumentException("OTP_EXPIRED");
         if(code==null||!encoder.matches(code,c.getCodeHash())){c.failAttempt();challenges.save(c);throw new IllegalArgumentException(c.getStatus().equals("LOCKED")?"OTP_LOCKED":"INVALID_OTP");}
         c.verify();challenges.save(c);
+        contacts.findById(c.getContactId()).orElseThrow(()->new IllegalStateException("OTP_CONTACT_NOT_FOUND")).verify();
     }
 
     private String normalizePurpose(String purpose){
