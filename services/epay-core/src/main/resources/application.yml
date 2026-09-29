@@ -28,3 +28,8 @@ epay:
   session:
     expiration-seconds: ${EPAY_SESSION_EXPIRATION_SECONDS:2592000}
     refresh-expiration-seconds: ${EPAY_SESSION_REFRESH_EXPIRATION_SECONDS:2592000}
+
+  limits:
+    transfer:
+      per-transaction: ${EPAY_TRANSFER_MAX_PER_TRANSACTION:5000}
+      daily: ${EPAY_TRANSFER_DAILY_LIMIT:10000}
