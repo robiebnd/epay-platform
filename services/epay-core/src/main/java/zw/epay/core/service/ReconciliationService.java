@@ -41,6 +41,17 @@ public class ReconciliationService {
             }
         }
 
+        for (var row : reconciliation.walletBalances()) {
+            if (row.getWalletBalance() == null || row.getLedgerBalance() == null
+                    || row.getWalletBalance().compareTo(row.getLedgerBalance()) != 0) {
+                issues.add(new ReconciliationIssueResponse(
+                        "WALLET_LEDGER_BALANCE_MISMATCH",
+                        "WALLET",
+                        row.getWalletId().toString(),
+                        "Wallet balance differs from customer ledger account balance"));
+            }
+        }
+
         long orphanTransactions = reconciliation.countTransactionsWithoutJournal();
         long orphanJournals = reconciliation.countJournalsWithoutTransaction();
 
