@@ -25,9 +25,6 @@ public class TransferService {
   if(r.amount()==null||r.amount().signum()<=0)throw new IllegalArgumentException("INVALID_AMOUNT");
   if(!"USD".equals(r.currencyCode()))throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
 
-  var existing=payments.findByPayerIdAndIdempotencyKey(senderCustomer,idem);
-  if(existing.isPresent())return new TransferResponse(existing.get().getPaymentNumber(),"EXISTING",existing.get().getStatus(),existing.get().getCurrencyCode(),existing.get().getAmount());
-
   Wallet source=wallets.findByOwnerIdAndCurrencyCode(senderCustomer,"USD").orElseThrow(()->new IllegalArgumentException("SOURCE_WALLET_NOT_FOUND"));
   Wallet dest=wallets.findByWalletNumber(r.recipientWalletNumber()).orElseThrow(()->new IllegalArgumentException("RECIPIENT_NOT_FOUND"));
   if(source.getId().equals(dest.getId()))throw new IllegalArgumentException("SELF_TRANSFER_NOT_ALLOWED");
@@ -39,6 +36,9 @@ public class TransferService {
   WalletBalance secondBalance=balances.findByWalletIdForUpdate(second).orElseThrow(()->new IllegalArgumentException("DESTINATION_BALANCE_NOT_FOUND"));
   WalletBalance sourceBalance=source.getId().equals(first)?firstBalance:secondBalance;
   WalletBalance destinationBalance=dest.getId().equals(first)?firstBalance:secondBalance;
+  var existing=payments.findByPayerIdAndIdempotencyKey(senderCustomer,idem);
+  if(existing.isPresent())return new TransferResponse(existing.get().getPaymentNumber(),"EXISTING",existing.get().getStatus(),existing.get().getCurrencyCode(),existing.get().getAmount());
+
 
   sourceBalance.debit(r.amount());
   destinationBalance.credit(r.amount());
