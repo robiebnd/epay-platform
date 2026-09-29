@@ -61,6 +61,8 @@ public class TransferService {
   UUID sourceAccount=accounts.findByOwnerIdAndCurrencyCode(senderCustomer,"USD").orElseThrow(()->new IllegalArgumentException("SOURCE_LEDGER_ACCOUNT_NOT_FOUND")).getId();
   UUID destAccount=accounts.findByOwnerIdAndCurrencyCode(dest.getOwnerId(),"USD").orElseThrow(()->new IllegalArgumentException("DESTINATION_LEDGER_ACCOUNT_NOT_FOUND")).getId();
 
+  if (!source.getCurrencyCode().equals("USD") || !"USD".equals(dest.getCurrencyCode())) throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
+
   var posted = ledger.post(
     "WALLET_TRANSFER",
     r.reference(),
