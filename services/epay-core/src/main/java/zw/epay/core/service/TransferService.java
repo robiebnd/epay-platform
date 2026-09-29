@@ -14,11 +14,11 @@ public class TransferService {
  private final LedgerAccountRepository accounts;
  private final LedgerTransactionRepository transactions;
  private final JournalEntryRepository journals;
- private final JournalLineRepository lines;
+ private final LedgerPostingService ledger;
  private final PaymentRepository payments;
 
- public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,LedgerTransactionRepository transactions,JournalEntryRepository journals,JournalLineRepository lines,PaymentRepository payments){
-  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.transactions=transactions;this.journals=journals;this.lines=lines;this.payments=payments;
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,LedgerTransactionRepository transactions,JournalEntryRepository journals,JournalLineRepository lines,PaymentRepository payments,LedgerPostingService ledger){
+  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.transactions=transactions;this.journals=journals;this.lines=lines;this.payments=payments;this.ledger=ledger;
  }
 
  @Transactional
@@ -48,12 +48,16 @@ public class TransferService {
   UUID sourceAccount=accounts.findByOwnerIdAndCurrencyCode(senderCustomer,"USD").orElseThrow(()->new IllegalArgumentException("SOURCE_LEDGER_ACCOUNT_NOT_FOUND")).getId();
   UUID destAccount=accounts.findByOwnerIdAndCurrencyCode(dest.getOwnerId(),"USD").orElseThrow(()->new IllegalArgumentException("DESTINATION_LEDGER_ACCOUNT_NOT_FOUND")).getId();
 
-  String txNo="TXN-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase();
-  LedgerTransaction tx=transactions.save(new LedgerTransaction(txNo,"WALLET_TRANSFER",r.reference()));
-  JournalEntry je=journals.save(new JournalEntry("JRN-"+txNo,tx.getId(),r.reference(),"Wallet to wallet transfer","TRANSFER"));
-  lines.save(new JournalLine(je.getId(),sourceAccount,"DEBIT",r.amount(),"USD",r.reference()));
-  lines.save(new JournalLine(je.getId(),destAccount,"CREDIT",r.amount(),"USD",r.reference()));
-  Payment p=payments.save(new Payment("PAY-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(),tx.getId(),senderCustomer,dest.getOwnerId(),r.amount(),"USD",idem,r.reference()));
-  return new TransferResponse(p.getPaymentNumber(),tx.getTransactionNumber(),p.getStatus(),p.getCurrencyCode(),p.getAmount());
+  var posted = ledger.post(
+    "WALLET_TRANSFER",
+    r.reference(),
+    "Wallet to wallet transfer",
+    "TRANSFER",
+    sourceAccount,
+    destAccount,
+    r.amount(),
+    "USD");
+  Payment p=payments.save(new Payment("PAY-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(),posted.transactionId(),senderCustomer,dest.getOwnerId(),r.amount(),"USD",idem,r.reference()));
+  return new TransferResponse(p.getPaymentNumber(),posted.transactionNumber(),p.getStatus(),p.getCurrencyCode(),p.getAmount());
  }
 }
