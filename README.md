@@ -287,3 +287,6 @@ Current native customer flow:
 Implemented security foundations now include transaction PIN enforcement, new-device OTP verification, server-side sessions, short-lived access JWTs, rotating refresh tokens, session revocation, and login/PIN lockout controls. Biometric unlock, QR payments, bill payment, airtime, cash-in/out, merchant payments, and agent services remain intentionally unrepresented until their corresponding backend/security domains exist.
 
 <!-- build hardening -->
+
+
+Payment foundation: beneficiaries and payment detail APIs are now being added to support the native customer flow.
