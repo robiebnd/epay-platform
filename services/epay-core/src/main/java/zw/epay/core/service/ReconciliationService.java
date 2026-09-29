@@ -22,8 +22,8 @@ public class ReconciliationService {
         List<ReconciliationIssueResponse> issues = new ArrayList<>();
 
         var journals = reconciliation.journalBalances();
-        int checkedTransactions = journals.size();
-        int checkedJournalEntries = journals.size();
+        int checkedTransactions = Math.toIntExact(reconciliation.countTransactions());
+        int checkedJournalEntries = Math.toIntExact(reconciliation.countJournalEntries());
 
         for (var row : journals) {
             if (row.getLineCount() != 2) {
