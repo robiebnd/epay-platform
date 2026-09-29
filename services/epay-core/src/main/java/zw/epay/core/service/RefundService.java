@@ -11,7 +11,6 @@ import zw.epay.core.repository.LedgerTransactionRepository;
 import zw.epay.core.repository.PaymentRepository;
 import zw.epay.core.repository.CustomerRepository;
 import zw.epay.core.repository.RefundRepository;
-import zw.epay.core.repository.CustomerRepository;
 
 import java.math.BigDecimal;
 import java.util.UUID;
