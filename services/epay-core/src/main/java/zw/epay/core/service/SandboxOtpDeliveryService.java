@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 @Service
-@Profile("sandbox")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="epay.otp.delivery-mode",havingValue="sandbox",matchIfMissing=true)
 public class SandboxOtpDeliveryService implements OtpDeliveryService {
     private static final Logger log=LoggerFactory.getLogger(SandboxOtpDeliveryService.class);
     public void send(String destination,String purpose,String code){
