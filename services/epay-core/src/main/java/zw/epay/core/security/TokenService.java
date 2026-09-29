@@ -56,5 +56,5 @@ public class TokenService {
         }
         return sid.toString();
     }
-    public String sessionReference(String token) { return subject(token); }
+    public String sessionReference(String token) { Object value = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().get("sid"); return value == null ? null : value.toString(); }
 }
