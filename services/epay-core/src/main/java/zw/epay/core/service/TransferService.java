@@ -14,9 +14,10 @@ public class TransferService {
  private final LedgerAccountRepository accounts;
  private final LedgerPostingService ledger;
  private final PaymentRepository payments;
+ private final FinancialEventService events;
 
- public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger){
-  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events){
+  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;
  }
 
  @Transactional
@@ -56,6 +57,7 @@ public class TransferService {
     r.amount(),
     "USD");
   Payment p=payments.save(new Payment("PAY-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(),posted.transactionId(),senderCustomer,dest.getOwnerId(),r.amount(),"USD",idem,r.reference()));
+  events.record("WALLET_TRANSFER_COMPLETED","PAYMENT",p.getId(),senderCustomer, "{\"paymentNumber\":\"" + p.getPaymentNumber() + "\",\"transactionNumber\":\"" + posted.transactionNumber() + "\",\"amount\":" + r.amount() + ",\"currency\":\"USD\"}");
   return new TransferResponse(p.getPaymentNumber(),posted.transactionNumber(),p.getStatus(),p.getCurrencyCode(),p.getAmount());
  }
 }
