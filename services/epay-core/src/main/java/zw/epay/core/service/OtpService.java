@@ -1,0 +1,54 @@
+package zw.epay.core.service;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import zw.epay.core.domain.OtpChallenge;
+import zw.epay.core.repository.*;
+
+import java.security.SecureRandom;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
+
+@Service
+public class OtpService {
+    private final UserRepository users;
+    private final CustomerRepository customers;
+    private final ContactRepository contacts;
+    private final OtpChallengeRepository challenges;
+    private final PasswordEncoder encoder;
+    private final OtpDeliveryService delivery;
+    private final SecureRandom random=new SecureRandom();
+
+    public OtpService(UserRepository users,CustomerRepository customers,ContactRepository contacts,OtpChallengeRepository challenges,PasswordEncoder encoder,OtpDeliveryService delivery){
+        this.users=users;this.customers=customers;this.contacts=contacts;this.challenges=challenges;this.encoder=encoder;this.delivery=delivery;
+    }
+
+    @Transactional
+    public UUID start(String userNumber,String purpose){
+        var user=users.findByUserNumber(userNumber).orElseThrow(()->new IllegalArgumentException("USER_NOT_FOUND"));
+        var customer=customers.findByUserId(user.getId()).orElseThrow(()->new IllegalArgumentException("CUSTOMER_NOT_FOUND"));
+        var contact=contacts.findByCustomerIdAndContactType(customer.getId(),"PHONE").orElseThrow(()->new IllegalStateException("PHONE_NOT_REGISTERED"));
+        var code=String.format("%06d",random.nextInt(1_000_000));
+        var challenge=challenges.save(new OtpChallenge(user.getId(),contact.getId(),normalizePurpose(purpose),encoder.encode(code),OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(5)));
+        delivery.send(contact.getContactValue(),normalizePurpose(purpose),code);
+        return challenge.getId();
+    }
+
+    @Transactional
+    public void verify(String userNumber,UUID challengeId,String code){
+        var user=users.findByUserNumber(userNumber).orElseThrow(()->new IllegalArgumentException("USER_NOT_FOUND"));
+        var c=challenges.findById(challengeId).orElseThrow(()->new IllegalArgumentException("OTP_NOT_FOUND"));
+        if(!c.getStatus().equals("PENDING")||!c.getUserId().equals(user.getId())) throw new IllegalArgumentException("OTP_NOT_VALID");
+        if(c.getExpiresAt().isBefore(OffsetDateTime.now(ZoneOffset.UTC))) throw new IllegalArgumentException("OTP_EXPIRED");
+        if(code==null||!encoder.matches(code,c.getCodeHash())){c.failAttempt();challenges.save(c);throw new IllegalArgumentException(c.getStatus().equals("LOCKED")?"OTP_LOCKED":"INVALID_OTP");}
+        c.verify();challenges.save(c);
+    }
+
+    private String normalizePurpose(String purpose){
+        if(purpose==null||purpose.isBlank())throw new IllegalArgumentException("OTP_PURPOSE_REQUIRED");
+        if(!purpose.matches("[A-Z_]{3,40}"))throw new IllegalArgumentException("INVALID_OTP_PURPOSE");
+        return purpose;
+    }
+}
