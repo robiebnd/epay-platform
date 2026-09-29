@@ -7,7 +7,7 @@ import zw.epay.core.domain.*; import zw.epay.core.repository.*; import java.secu
  @Transactional public Session create(UUID userId,String identifier,String fingerprint,String platform,String model,String osVersion,String appVersion){
   if(identifier==null||identifier.isBlank())throw new IllegalArgumentException("DEVICE_IDENTIFIER_REQUIRED");
   var d=devices.findByUserIdAndDeviceIdentifier(userId,identifier).orElseGet(()->devices.save(new Device(userId,identifier,fingerprint,platform,model,osVersion,appVersion)));
-  d.touch(); if(!d.isTrusted())d.trust(); devices.save(d);
+  d.touch(); devices.save(d);
   byte[] b=new byte[24];random.nextBytes(b);String ref="SES-"+Base64.getUrlEncoder().withoutPadding().encodeToString(b);
   return sessions.save(new Session(userId,d.getId(),ref,OffsetDateTime.now(ZoneOffset.UTC).plusSeconds(expirySeconds)));
  }
