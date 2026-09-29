@@ -56,4 +56,5 @@ public class TokenService {
         }
         return sid.toString();
     }
+    public String sessionReference(String token) { return subject(token); }
 }
