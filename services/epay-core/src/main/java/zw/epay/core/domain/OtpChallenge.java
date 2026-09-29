@@ -20,7 +20,7 @@ public class OtpChallenge {
     @Column(name="verified_at") private OffsetDateTime verifiedAt;
     protected OtpChallenge(){}
     public OtpChallenge(UUID userId,UUID contactId,String purpose,String codeHash,OffsetDateTime expiresAt){this.userId=userId;this.contactId=contactId;this.purpose=purpose;this.codeHash=codeHash;this.status="PENDING";this.expiresAt=expiresAt;this.maxAttempts=5;}
-    public UUID getId(){return id;} public String getCodeHash(){return codeHash;} public String getStatus(){return status;} public OffsetDateTime getExpiresAt(){return expiresAt;} public int getAttempts(){return attempts;}
+    public UUID getId(){return id;} public UUID getContactId(){return contactId;} public String getCodeHash(){return codeHash;} public String getStatus(){return status;} public OffsetDateTime getExpiresAt(){return expiresAt;} public int getAttempts(){return attempts;}
     public void failAttempt(){attempts++;if(attempts>=maxAttempts)status="LOCKED";}
     public void verify(){status="VERIFIED";verifiedAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
 }
