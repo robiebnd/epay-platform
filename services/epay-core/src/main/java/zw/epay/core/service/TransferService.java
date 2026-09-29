@@ -14,17 +14,17 @@ public class TransferService {
  private final LedgerAccountRepository accounts;
  private final LedgerPostingService ledger;
  private final PaymentRepository payments;
- private final FinancialEventService events;
+ private final FinancialEventService events;\n private final CredentialRepository credentials;\n private final org.springframework.security.crypto.password.PasswordEncoder encoder;
 
  public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events){
   this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;
  }
 
  @Transactional
- public TransferResponse transfer(UUID senderCustomer,TransferRequest r,String idem){
+ public TransferResponse transfer(UUID senderCustomer,TransferRequest r,String idem){ return transfer(senderCustomer,r,idem,null); }\n\n @Transactional\n public TransferResponse transfer(UUID senderCustomer,TransferRequest r,String idem,String transactionPin){
   if(idem==null||idem.isBlank())throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");
   if(r.amount()==null||r.amount().signum()<=0)throw new IllegalArgumentException("INVALID_AMOUNT");
-  if(!"USD".equals(r.currencyCode()))throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
+  if(!"USD".equals(r.currencyCode()))throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");\n  var pinCredential=credentials.findByUserIdAndCredentialType(senderCustomer,"TRANSACTION_PIN");\n  if(pinCredential.isPresent()){\n   if(transactionPin==null||transactionPin.isBlank()||!encoder.matches(transactionPin,pinCredential.get().getCredentialHash())) throw new IllegalArgumentException("INVALID_TRANSACTION_PIN");\n  }
 
   Wallet source=wallets.findByOwnerIdAndCurrencyCode(senderCustomer,"USD").orElseThrow(()->new IllegalArgumentException("SOURCE_WALLET_NOT_FOUND"));
   Wallet dest=wallets.findByWalletNumber(r.recipientWalletNumber()).orElseThrow(()->new IllegalArgumentException("RECIPIENT_NOT_FOUND"));
