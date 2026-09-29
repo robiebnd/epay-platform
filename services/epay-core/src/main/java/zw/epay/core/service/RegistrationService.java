@@ -15,7 +15,8 @@ public class RegistrationService {
   @Transactional public RegistrationResult register(String first,String middle,String last,String password,String nationality,String country,String phoneNumber,PasswordEncoder encoder){
     String userNo="EPY-"+shortId(); IdentityUser u=users.save(new IdentityUser(userNo,"CUSTOMER","ACTIVE"));
     credentials.save(new Credential(u.getId(),"PASSWORD",encoder.encode(password),"ACTIVE"));
-    if(phoneNumber==null||!phoneNumber.matches("\\+?[1-9]\\d{8,14}")) throw new IllegalArgumentException("INVALID_PHONE_NUMBER");\n    Customer c=customers.save(new Customer(u.getId(),"CUS-"+shortId(),first,middle,last,nationality,country)); contacts.save(new Contact(c.getId(),"PHONE",phoneNumber,true)); kycs.save(new KycProfile(c.getId()));
+    if(phoneNumber==null||!phoneNumber.matches("\\+?[1-9]\\d{8,14}")) throw new IllegalArgumentException("INVALID_PHONE_NUMBER");
+    Customer c=customers.save(new Customer(u.getId(),"CUS-"+shortId(),first,middle,last,nationality,country)); contacts.save(new Contact(c.getId(),"PHONE",phoneNumber,true)); kycs.save(new KycProfile(c.getId()));
     Wallet w=wallets.save(new Wallet("WAL-"+shortId(),c.getId(),"USD")); balances.save(new WalletBalance(w.getId()));
     ledgerAccounts.save(new LedgerAccount("WALACC-"+shortId(),"Customer USD wallet "+w.getWalletNumber(),"LIABILITY","CUSTOMER",c.getId(),"USD"));
     return new RegistrationResult(userNo,c.getId(),w.getWalletNumber(),"PENDING");
