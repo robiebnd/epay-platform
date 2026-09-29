@@ -11,6 +11,7 @@ import zw.epay.core.repository.LedgerTransactionRepository;
 import zw.epay.core.repository.PaymentRepository;
 import zw.epay.core.repository.CustomerRepository;
 import zw.epay.core.repository.RefundRepository;
+import zw.epay.core.repository.CustomerRepository;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -23,6 +24,8 @@ public class RefundService {
     private final LedgerPostingService ledger;
     private final LedgerTransactionRepository transactions;
     private final FinancialEventService events;
+    private final TransactionPinService pinService;
+    private final CustomerRepository customers;
 
     public RefundService(
             PaymentRepository payments,
@@ -30,17 +33,21 @@ public class RefundService {
             LedgerAccountRepository accounts,
             LedgerPostingService ledger,
             LedgerTransactionRepository transactions,
-            FinancialEventService events) {
+            FinancialEventService events,
+            TransactionPinService pinService,
+            CustomerRepository customers) {
         this.payments = payments;
         this.refunds = refunds;
         this.accounts = accounts;
         this.ledger = ledger;
         this.transactions = transactions;
         this.events = events;
+        this.pinService = pinService;
+        this.customers = customers;
     }
 
     @Transactional
-    public RefundResponse refund(UUID initiatorId, String paymentNumber, RefundRequest request, String idempotencyKey) {
+    public RefundResponse refund(UUID initiatorId, String paymentNumber, RefundRequest request, String idempotencyKey, String transactionPin) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");
         }
@@ -50,6 +57,10 @@ public class RefundService {
         if (!"USD".equals(request.currencyCode())) {
             throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
         }
+
+        var customer = customers.findById(initiatorId)
+                .orElseThrow(() -> new IllegalArgumentException("CUSTOMER_NOT_FOUND"));
+        pinService.verify(customer.getUserId(), transactionPin);
 
         Payment payment = payments.findByPaymentNumberForUpdate(paymentNumber)
                 .orElseThrow(() -> new IllegalArgumentException("PAYMENT_NOT_FOUND"));
