@@ -16,4 +16,10 @@ public class BeneficiaryController {
   var c=customers.findByUserId(u.getId()).orElseThrow(()->new IllegalArgumentException("CUSTOMER_NOT_FOUND"));
   return service.list(c.getId());
  }
+ @PostMapping
+ public BeneficiaryResponse add(@RequestBody zw.epay.core.api.BeneficiaryCreateRequest q,Authentication auth){
+  var u=users.findByUserNumber(auth.getName()).orElseThrow(()->new IllegalArgumentException("USER_NOT_FOUND"));
+  var c=customers.findByUserId(u.getId()).orElseThrow(()->new IllegalArgumentException("CUSTOMER_NOT_FOUND"));
+  return service.add(c.getId(),q);
+ }
 }
