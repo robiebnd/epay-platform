@@ -13,12 +13,12 @@ import java.util.List;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
-    private final TokenService tokens;
-    public JwtAuthFilter(TokenService tokens) { this.tokens = tokens; }
+    private final TokenService tokens; private final SessionService sessions;
+    public JwtAuthFilter(TokenService tokens,SessionService sessions) { this.tokens = tokens; this.sessions=sessions; }
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
-            try { String subject = tokens.subject(header.substring(7)); SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(subject, null, List.of())); }
+            try { String token=header.substring(7); String subject = tokens.subject(token); String session=tokens.sessionReference(token); if(!sessions.active(session)) throw new IllegalArgumentException("SESSION_REVOKED"); SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(subject, null, List.of())); }
             catch (Exception ignored) { }
         }
         chain.doFilter(request, response);
