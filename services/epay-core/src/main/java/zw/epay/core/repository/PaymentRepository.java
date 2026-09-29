@@ -13,6 +13,8 @@ import zw.epay.core.domain.Payment;
 public interface PaymentRepository extends JpaRepository<Payment,UUID> {
     Optional<Payment> findByPayerIdAndIdempotencyKey(UUID payerId,String idempotencyKey);
 
+    Optional<Payment> findByPaymentNumber(String paymentNumber);
+
     @Query("""
         select coalesce(sum(p.amount), 0)
         from Payment p
