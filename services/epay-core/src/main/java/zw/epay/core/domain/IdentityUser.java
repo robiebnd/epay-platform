@@ -15,10 +15,15 @@ public class IdentityUser {
     @Column(name="created_at", nullable=false) private OffsetDateTime createdAt;
     @Column(name="updated_at", nullable=false) private OffsetDateTime updatedAt;
     @Column(name="last_login_at") private OffsetDateTime lastLoginAt;
+    @Column(name="failed_login_attempts",nullable=false) private int failedLoginAttempts;
+    @Column(name="locked_until") private OffsetDateTime lockedUntil;
     protected IdentityUser() {}
     public IdentityUser(String userNumber,String userType,String status){this.userNumber=userNumber;this.userType=userType;this.status=status;}
     @PrePersist void prePersist(){var now=OffsetDateTime.now(java.time.ZoneOffset.UTC);createdAt=now;updatedAt=now;}
     @PreUpdate void preUpdate(){updatedAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
     public UUID getId(){return id;} public String getUserNumber(){return userNumber;} public String getStatus(){return status;}
-    public void setLastLoginAt(OffsetDateTime v){lastLoginAt=v;}
+    public void setLastLoginAt(OffsetDateTime v){lastLoginAt=v; failedLoginAttempts=0; lockedUntil=null;}
+    public boolean loginLocked(){return lockedUntil!=null && lockedUntil.isAfter(OffsetDateTime.now(java.time.ZoneOffset.UTC));}
+    public void failedLogin(){failedLoginAttempts++; if(failedLoginAttempts>=5) lockedUntil=OffsetDateTime.now(java.time.ZoneOffset.UTC).plusMinutes(15);}
+    public int getFailedLoginAttempts(){return failedLoginAttempts;}
 }
