@@ -72,6 +72,22 @@ public interface ReconciliationRepository extends JpaRepository<JournalEntry, UU
     long countJournalCurrencyMismatches();
 
     @Query(value = """
+        SELECT COUNT(*)
+        FROM epay_payment.payments p
+        JOIN epay_ledger.transactions t ON t.id=p.transaction_id
+        WHERE p.status <> t.status
+        """, nativeQuery = true)
+    long countPaymentTransactionStatusMismatches();
+
+    @Query(value = """
+        SELECT COUNT(*)
+        FROM epay_payment.refunds r
+        JOIN epay_ledger.transactions t ON t.id=r.transaction_id
+        WHERE r.status <> t.status
+        """, nativeQuery = true)
+    long countRefundTransactionStatusMismatches();
+
+    @Query(value = """
         SELECT p.id
         FROM epay_payment.payments p
         JOIN epay_ledger.transactions t ON t.id=p.transaction_id
