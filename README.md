@@ -91,7 +91,9 @@ Save the returned `userNumber` and `walletNumber`.
 
 Repeat registration with a different customer and save the second wallet number.
 
-### 3. Login
+### 3. Login and device verification
+
+New devices require OTP verification before a server session is issued. Login returns a short-lived access token plus a rotating refresh token.
 
 ```http
 POST /api/v1/auth/login
@@ -124,7 +126,19 @@ Content-Type: application/json
 }
 ```
 
-### 5. Transfer to customer B
+### 5. Set the transaction PIN
+
+The transaction PIN is required for every wallet transfer.
+
+```http
+POST /api/v1/security/transaction-pin
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{"pin":"1234"}
+```
+
+### 6. Transfer to customer B
 
 ```http
 POST /api/v1/transfers
@@ -142,7 +156,7 @@ Content-Type: application/json
 
 Save the returned `paymentNumber`.
 
-### 6. Refund
+### 7. Refund
 
 ```http
 POST /api/v1/payments/<PAYMENT_NUMBER>/refunds
@@ -159,11 +173,11 @@ Content-Type: application/json
 
 Expected remaining refundable amount: `25.00`.
 
-### 7. Replay idempotent requests
+### 8. Replay idempotent requests
 
 Repeat the same funding, transfer and refund requests with the same idempotency keys. They must not create duplicate financial transactions.
 
-### 8. Verify statements
+### 9. Verify statements
 
 Use the wallet statement endpoint implemented in Phase 1 to verify:
 
@@ -172,7 +186,7 @@ Use the wallet statement endpoint implemented in Phase 1 to verify:
 - incoming transfer
 - refund reversal
 
-### 9. Run reconciliation
+### 10. Run reconciliation
 
 Use the admin reconciliation endpoint and expect:
 
@@ -270,4 +284,4 @@ Current native customer flow:
 - Logout
 - Mobile error/loading states
 
-Features such as PIN, biometric authentication, QR payments, bill payment, airtime, cash-in/out, merchant payments, and agent services are intentionally not represented as completed functionality until their corresponding backend/security domains exist.
+Implemented security foundations now include transaction PIN enforcement, new-device OTP verification, server-side sessions, short-lived access JWTs, rotating refresh tokens, session revocation, and login/PIN lockout controls. Biometric unlock, QR payments, bill payment, airtime, cash-in/out, merchant payments, and agent services remain intentionally unrepresented until their corresponding backend/security domains exist.
