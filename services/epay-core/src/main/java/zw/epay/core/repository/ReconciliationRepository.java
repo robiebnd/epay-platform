@@ -25,6 +25,12 @@ public interface ReconciliationRepository extends JpaRepository<JournalEntry, UU
         """, nativeQuery = true)
     List<JournalBalanceRow> journalBalances();
 
+    @Query(value = "SELECT COUNT(*) FROM epay_ledger.transactions", nativeQuery = true)
+    long countTransactions();
+
+    @Query(value = "SELECT COUNT(*) FROM epay_ledger.journal_entries", nativeQuery = true)
+    long countJournalEntries();
+
     @Query(value = """
         SELECT COUNT(*)
         FROM epay_ledger.transactions t
