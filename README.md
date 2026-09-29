@@ -2,19 +2,24 @@
 
 Interoperable digital payments and financial infrastructure platform.
 
-## Phase 1 — Financial Core
+## Phase 1 — Sandbox Financial Core
+
+Implemented:
 
 - Identity and authentication
-- Customer and KYC
-- Multi-currency wallet model
+- Customer and sandbox KYC profile
+- USD wallet
 - Double-entry ledger
-- Sandbox funding
+- Controlled sandbox funding
 - Wallet-to-wallet transfers
+- Immutable payment history/statements
+- Partial and full payment refunds
 - Idempotency and concurrency protection
-- Statements
 - Audit trail
 - Transactional outbox
+- Ledger/wallet reconciliation
 - PostgreSQL + Flyway
+- Health endpoint
 
 ### Financial rules
 
@@ -24,5 +29,160 @@ Interoperable digital payments and financial infrastructure platform.
 4. Every money-moving request must be idempotent.
 5. Currency is explicit on every monetary amount.
 6. Wallet balances are projections, not the accounting authority.
+7. Refunds create new reverse postings; original payments are never edited.
+8. Provider uncertainty will be handled as an unresolved state when external rails are introduced.
 
 No production money movement is enabled by Phase 1.
+
+## Local sandbox
+
+Requirements:
+
+- Java 17
+- Maven
+- Docker Desktop
+
+Start infrastructure:
+
+```powershell
+cd infrastructure/docker
+docker compose up -d
+```
+
+Start the API:
+
+```powershell
+mvn -pl services/epay-core spring-boot:run
+```
+
+API base URL:
+
+```
+http://localhost:8090
+```
+
+Health check:
+
+```
+GET http://localhost:8090/actuator/health
+```
+
+## Sandbox test flow
+
+### 1. Register customer A
+
+```http
+POST /api/v1/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Alice",
+  "middleName": "",
+  "lastName": "Tester",
+  "password": "TestPassword123!",
+  "nationality": "ZW",
+  "countryOfResidence": "ZW"
+}
+```
+
+Save the returned `userNumber` and `walletNumber`.
+
+### 2. Register customer B
+
+Repeat registration with a different customer and save the second wallet number.
+
+### 3. Login
+
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{
+  "userNumber": "<USER_NUMBER>",
+  "password": "TestPassword123!"
+}
+```
+
+Use the returned JWT as:
+
+```
+Authorization: Bearer <TOKEN>
+```
+
+### 4. Fund customer A
+
+```http
+POST /api/v1/sandbox/funding
+Authorization: Bearer <TOKEN>
+Idempotency-Key: fund-a-001
+Content-Type: application/json
+
+{
+  "amount": 100,
+  "currencyCode": "USD",
+  "reference": "sandbox-test"
+}
+```
+
+### 5. Transfer to customer B
+
+```http
+POST /api/v1/transfers
+Authorization: Bearer <TOKEN_A>
+Idempotency-Key: transfer-001
+Content-Type: application/json
+
+{
+  "recipientWalletNumber": "<WALLET_B>",
+  "amount": 40,
+  "currencyCode": "USD",
+  "reference": "test-transfer"
+}
+```
+
+Save the returned `paymentNumber`.
+
+### 6. Refund
+
+```http
+POST /api/v1/payments/<PAYMENT_NUMBER>/refunds
+Authorization: Bearer <TOKEN_A>
+Idempotency-Key: refund-001
+Content-Type: application/json
+
+{
+  "amount": 15,
+  "currencyCode": "USD",
+  "reason": "sandbox refund"
+}
+```
+
+Expected remaining refundable amount: `25.00`.
+
+### 7. Replay idempotent requests
+
+Repeat the same funding, transfer and refund requests with the same idempotency keys. They must not create duplicate financial transactions.
+
+### 8. Verify statements
+
+Use the wallet statement endpoint implemented in Phase 1 to verify:
+
+- funding
+- outgoing transfer
+- incoming transfer
+- refund reversal
+
+### 9. Run reconciliation
+
+Use the admin reconciliation endpoint and expect:
+
+```json
+{
+  "balanced": true,
+  "issues": []
+}
+```
+
+## Important
+
+This environment is a financial sandbox. Do not connect real payment rails, bank credentials, mobile-money credentials, card acquiring credentials, or production provider accounts until the gateway, settlement, reconciliation, risk, KYC/AML, and operational controls are completed and separately tested.
