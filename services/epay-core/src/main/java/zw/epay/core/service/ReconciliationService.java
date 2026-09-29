@@ -20,10 +20,12 @@ public class ReconciliationService {
     @Transactional(readOnly = true)
     public ReconciliationResponse reconcile() {
         List<ReconciliationIssueResponse> issues = new ArrayList<>();
-        int checkedTransactions = 0;
 
-        for (var row : reconciliation.journalBalances()) {
-            checkedTransactions++;
+        var journals = reconciliation.journalBalances();
+        int checkedTransactions = journals.size();
+        int checkedJournalEntries = journals.size();
+
+        for (var row : journals) {
             if (row.getLineCount() != 2) {
                 issues.add(new ReconciliationIssueResponse(
                         "INVALID_JOURNAL_LINE_COUNT",
@@ -71,10 +73,53 @@ public class ReconciliationService {
                     "Journal entry references a missing transaction"));
         }
 
+        long orphanPayments = reconciliation.countPaymentsWithoutTransaction();
+        if (orphanPayments > 0) {
+            issues.add(new ReconciliationIssueResponse(
+                    "PAYMENT_WITHOUT_TRANSACTION",
+                    "PAYMENT",
+                    "COUNT:" + orphanPayments,
+                    "Payment references a missing ledger transaction"));
+        }
+
+        long orphanRefunds = reconciliation.countRefundsWithoutTransaction();
+        if (orphanRefunds > 0) {
+            issues.add(new ReconciliationIssueResponse(
+                    "REFUND_WITHOUT_TRANSACTION",
+                    "REFUND",
+                    "COUNT:" + orphanRefunds,
+                    "Refund references a missing ledger transaction"));
+        }
+
+        long currencyMismatches = reconciliation.countJournalCurrencyMismatches();
+        if (currencyMismatches > 0) {
+            issues.add(new ReconciliationIssueResponse(
+                    "JOURNAL_CURRENCY_MISMATCH",
+                    "JOURNAL_LINE",
+                    "COUNT:" + currencyMismatches,
+                    "Journal line currency differs from its ledger account currency"));
+        }
+
+        for (var paymentId : reconciliation.paymentJournalMismatches()) {
+            issues.add(new ReconciliationIssueResponse(
+                    "PAYMENT_JOURNAL_AMOUNT_MISMATCH",
+                    "PAYMENT",
+                    paymentId.toString(),
+                    "Payment does not reconcile to exactly one balanced journal for its amount"));
+        }
+
+        for (var refundId : reconciliation.refundJournalMismatches()) {
+            issues.add(new ReconciliationIssueResponse(
+                    "REFUND_JOURNAL_AMOUNT_MISMATCH",
+                    "REFUND",
+                    refundId.toString(),
+                    "Refund does not reconcile to exactly one balanced journal for its amount"));
+        }
+
         return new ReconciliationResponse(
                 issues.isEmpty(),
                 checkedTransactions,
-                checkedTransactions,
+                checkedJournalEntries,
                 List.copyOf(issues));
     }
 }
