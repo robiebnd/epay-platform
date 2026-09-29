@@ -8,6 +8,7 @@ import zw.epay.core.domain.LedgerTransaction;
 import zw.epay.core.repository.JournalEntryRepository;
 import zw.epay.core.repository.JournalLineRepository;
 import zw.epay.core.repository.LedgerTransactionRepository;
+import zw.epay.core.repository.LedgerAccountRepository;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -17,14 +18,17 @@ public class LedgerPostingService {
     private final LedgerTransactionRepository transactions;
     private final JournalEntryRepository journals;
     private final JournalLineRepository lines;
+    private final LedgerAccountRepository accounts;
 
     public LedgerPostingService(
             LedgerTransactionRepository transactions,
             JournalEntryRepository journals,
-            JournalLineRepository lines) {
+            JournalLineRepository lines,
+            LedgerAccountRepository accounts) {
         this.transactions = transactions;
         this.journals = journals;
         this.lines = lines;
+        this.accounts = accounts;
     }
 
     @Transactional
@@ -43,6 +47,17 @@ public class LedgerPostingService {
         }
         if (debitAccountId.equals(creditAccountId)) {
             throw new IllegalArgumentException("LEDGER_ACCOUNTS_MUST_DIFFER");
+        }
+        if (currencyCode == null || currencyCode.length() != 3) {
+            throw new IllegalArgumentException("INVALID_CURRENCY");
+        }
+        var debitAccount = accounts.findById(debitAccountId)
+                .orElseThrow(() -> new IllegalArgumentException("DEBIT_LEDGER_ACCOUNT_NOT_FOUND"));
+        var creditAccount = accounts.findById(creditAccountId)
+                .orElseThrow(() -> new IllegalArgumentException("CREDIT_LEDGER_ACCOUNT_NOT_FOUND"));
+        if (!currencyCode.equals(debitAccount.getCurrencyCode())
+                || !currencyCode.equals(creditAccount.getCurrencyCode())) {
+            throw new IllegalArgumentException("LEDGER_CURRENCY_MISMATCH");
         }
 
         String txNo = "TXN-" + token();
