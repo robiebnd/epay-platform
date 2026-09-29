@@ -226,3 +226,48 @@ The customer journey is now testable from the browser:
 9. Log out and sign back in to verify session persistence.
 
 The frontend sends an idempotency key for every money-moving action. No production payment rail is connected.
+
+
+## Native mobile app
+
+The intended customer product is the native mobile application under `mobile/`. The web client remains a development/sandbox client; the mobile app is the product direction for the EcoCash-style wallet experience.
+
+Requirements:
+
+- Node.js 20+
+- Expo tooling
+- Android Studio / Android emulator, or a physical Android device
+- The Phase 1 API running on port 8090
+
+Start the API:
+
+```powershell
+mvn -pl services/epay-core spring-boot:run
+```
+
+For Android Emulator:
+
+```powershell
+cd mobile
+Copy-Item .env.example .env.local
+npm install
+npm start
+```
+
+The default Android API URL is `http://10.0.2.2:8090`. For a physical device, replace `EXPO_PUBLIC_API_BASE_URL` with the computer's LAN address.
+
+Current native customer flow:
+
+- Registration
+- Login/session persistence
+- Wallet home
+- Available balance
+- Send money
+- Sandbox funding
+- Receive wallet number
+- Activity/history
+- Account area
+- Logout
+- Mobile error/loading states
+
+Features such as PIN, biometric authentication, QR payments, bill payment, airtime, cash-in/out, merchant payments, and agent services are intentionally not represented as completed functionality until their corresponding backend/security domains exist.
