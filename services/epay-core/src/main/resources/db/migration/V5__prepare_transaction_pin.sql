@@ -1,0 +1,3 @@
+-- Transaction PIN uses the existing credential store with credential_type = TRANSACTION_PIN.
+-- The unique (user_id, credential_type) constraint in V2 guarantees one active PIN record per user.
+-- No plaintext PIN is ever stored.
