@@ -1,0 +1,12 @@
+{
+  "expo":{
+    "name":"e-Pay",
+    "slug":"epay-mobile",
+    "version":"0.1.0",
+    "orientation":"portrait",
+    "userInterfaceStyle":"light",
+    "splash":{"backgroundColor":"#F99D1C"},
+    "android":{"package":"zw.epay.mobile"},
+    "ios":{"bundleIdentifier":"zw.epay.mobile"}
+  }
+}

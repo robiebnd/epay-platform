@@ -15,3 +15,12 @@ jobs:
           java-version: "17"
           cache: maven
       - run: mvn -B clean verify
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build customer app
+        working-directory: frontend
+        run: npm install && npm run build
+      - name: Typecheck native mobile app
+        working-directory: mobile
+        run: npm install && npm run typecheck

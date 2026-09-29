@@ -186,3 +186,88 @@ Use the admin reconciliation endpoint and expect:
 ## Important
 
 This environment is a financial sandbox. Do not connect real payment rails, bank credentials, mobile-money credentials, card acquiring credentials, or production provider accounts until the gateway, settlement, reconciliation, risk, KYC/AML, and operational controls are completed and separately tested.
+
+
+## Customer sandbox app
+
+The Phase 1 customer application lives in `frontend/` and is intentionally connected only to the local sandbox API.
+
+Start the API first:
+
+```powershell
+mvn -pl services/epay-core spring-boot:run
+```
+
+Then start the customer app:
+
+```powershell
+cd frontend
+Copy-Item .env.example .env.local
+npm install
+npm run dev
+```
+
+Open:
+
+```
+http://localhost:3000
+```
+
+The customer journey is now testable from the browser:
+
+1. Create a customer account.
+2. Sign in.
+3. View the USD wallet.
+4. Add controlled sandbox funds.
+5. Send money to another e-Pay wallet.
+6. Refresh and inspect immutable transaction history.
+7. Issue a partial/full refund against a completed payment.
+8. Exercise error states such as insufficient funds, invalid wallet numbers and over-refunds.
+9. Log out and sign back in to verify session persistence.
+
+The frontend sends an idempotency key for every money-moving action. No production payment rail is connected.
+
+
+## Native mobile app
+
+The intended customer product is the native mobile application under `mobile/`. The web client remains a development/sandbox client; the mobile app is the product direction for the EcoCash-style wallet experience.
+
+Requirements:
+
+- Node.js 20+
+- Expo tooling
+- Android Studio / Android emulator, or a physical Android device
+- The Phase 1 API running on port 8090
+
+Start the API:
+
+```powershell
+mvn -pl services/epay-core spring-boot:run
+```
+
+For Android Emulator:
+
+```powershell
+cd mobile
+Copy-Item .env.example .env.local
+npm install
+npm start
+```
+
+The default Android API URL is `http://10.0.2.2:8090`. For a physical device, replace `EXPO_PUBLIC_API_BASE_URL` with the computer's LAN address.
+
+Current native customer flow:
+
+- Registration
+- Login/session persistence
+- Wallet home
+- Available balance
+- Send money
+- Sandbox funding
+- Receive wallet number
+- Activity/history
+- Account area
+- Logout
+- Mobile error/loading states
+
+Features such as PIN, biometric authentication, QR payments, bill payment, airtime, cash-in/out, merchant payments, and agent services are intentionally not represented as completed functionality until their corresponding backend/security domains exist.
