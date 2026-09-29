@@ -21,18 +21,21 @@ public class SandboxFundingService {
     private final LedgerAccountRepository accounts;
     private final SandboxFundingRepository fundings;
     private final LedgerPostingService ledger;
+    private final LedgerTransactionRepository transactions;
 
     public SandboxFundingService(
             WalletLookupRepository wallets,
             WalletBalanceRepository balances,
             LedgerAccountRepository accounts,
             SandboxFundingRepository fundings,
-            LedgerPostingService ledger) {
+            LedgerPostingService ledger,
+            LedgerTransactionRepository transactions) {
         this.wallets = wallets;
         this.balances = balances;
         this.accounts = accounts;
         this.fundings = fundings;
         this.ledger = ledger;
+        this.transactions = transactions;
     }
 
     @Transactional
@@ -53,9 +56,10 @@ public class SandboxFundingService {
         var existing = fundings.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
         if (existing.isPresent()) {
             var funding = existing.get();
-            var tx = ledgerTransactionNumber(funding.getTransactionId());
+            var tx = transactions.findById(funding.getTransactionId())
+                    .orElseThrow(() -> new IllegalStateException("FUNDING_TRANSACTION_NOT_FOUND"));
             return new FundingResponse(
-                    funding.getFundingNumber(), tx, "COMPLETED",
+                    funding.getFundingNumber(), tx.getTransactionNumber(), "COMPLETED",
                     funding.getCurrencyCode(), funding.getAmount());
         }
 
@@ -77,8 +81,8 @@ public class SandboxFundingService {
                 request.reference(),
                 "Sandbox wallet funding",
                 "FUNDING",
-                customerAccount.getId(),
                 sandboxAccount.getId(),
+                customerAccount.getId(),
                 request.amount(),
                 CURRENCY);
 
@@ -99,7 +103,4 @@ public class SandboxFundingService {
                 request.amount());
     }
 
-    private String ledgerTransactionNumber(UUID transactionId) {
-        return "EXISTING-" + transactionId.toString().substring(0, 12).toUpperCase();
-    }
 }
