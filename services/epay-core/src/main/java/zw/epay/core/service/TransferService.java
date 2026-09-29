@@ -15,12 +15,11 @@ public class TransferService {
  private final LedgerPostingService ledger;
  private final PaymentRepository payments;
  private final FinancialEventService events;
- private final CredentialRepository credentials;
  private final CustomerRepository customers;
  private final TransactionPinService pinService;
 
- public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CredentialRepository credentials,org.springframework.security.crypto.password.PasswordEncoder encoder,CustomerRepository customers,TransactionPinService pinService){
-  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.credentials=credentials;this.encoder=encoder;this.customers=customers;this.pinService=pinService;
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService){
+  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;
  }
 
  @Transactional

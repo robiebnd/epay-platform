@@ -24,4 +24,7 @@ epay:
     delivery-mode: sandbox
   jwt:
     secret: ${EPAY_JWT_SECRET:change-this-development-secret-to-a-long-random-value}
-    expiration-seconds: ${EPAY_JWT_EXPIRATION_SECONDS:3600}
+    access-expiration-seconds: ${EPAY_JWT_ACCESS_EXPIRATION_SECONDS:900}
+  session:
+    expiration-seconds: ${EPAY_SESSION_EXPIRATION_SECONDS:2592000}
+    refresh-expiration-seconds: ${EPAY_SESSION_REFRESH_EXPIRATION_SECONDS:2592000}
