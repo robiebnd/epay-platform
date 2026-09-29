@@ -3,7 +3,7 @@ import org.springframework.beans.factory.annotation.Value; import org.springfram
 import zw.epay.core.domain.*; import zw.epay.core.repository.*; import java.security.SecureRandom; import java.time.*; import java.util.*;
 @Service public class SessionService {
  private final SessionRepository sessions; private final DeviceRepository devices; private final long expirySeconds; private final long refreshExpirySeconds; private final SecureRandom random=new SecureRandom();
- public SessionService(SessionRepository sessions,DeviceRepository devices,@Value("$"+"{epay.session.expiration-seconds:2592000}") long expirySeconds,@Value("$"+"{epay.session.refresh-expiration-seconds:2592000}") long refreshExpirySeconds){this.sessions=sessions;this.devices=devices;this.expirySeconds=expirySeconds;}
+ public SessionService(SessionRepository sessions,DeviceRepository devices,@Value("$"+"{epay.session.expiration-seconds:2592000}") long expirySeconds,@Value("$"+"{epay.session.refresh-expiration-seconds:2592000}") long refreshExpirySeconds){this.sessions=sessions;this.devices=devices;this.expirySeconds=expirySeconds;this.refreshExpirySeconds=refreshExpirySeconds;}
  @Transactional public Device ensureDevice(UUID userId,String identifier,String fingerprint,String platform,String model,String osVersion,String appVersion){
   if(identifier==null||identifier.isBlank())throw new IllegalArgumentException("DEVICE_IDENTIFIER_REQUIRED");
   var d=devices.findByUserIdAndDeviceIdentifier(userId,identifier).orElseGet(()->devices.save(new Device(userId,identifier,fingerprint,platform,model,osVersion,appVersion)));
