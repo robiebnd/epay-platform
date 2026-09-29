@@ -1,0 +1,150 @@
+"use client";
+
+import {FormEvent, useEffect, useMemo, useState} from "react";
+
+const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8090";
+type Screen = "login"|"register"|"dashboard";
+type Wallet = {walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
+type StatementEntry = {transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
+type Statement = {currencyCode:string;ledgerBalance:number;availableBalance:number;entries:StatementEntry[];hasNext:boolean};
+type Auth = {token:string;userNumber:string};
+
+async function api(path:string, init:RequestInit={}, token?:string){
+  const headers = new Headers(init.headers);
+  headers.set("Content-Type","application/json");
+  if(token) headers.set("Authorization",`Bearer ${token}`);
+  const res=await fetch(`${API}${path}`,{...init,headers});
+  const raw=await res.text();
+  let body:any={};
+  try { body=raw?JSON.parse(raw):{} } catch { body={message:raw}; }
+  if(!res.ok){
+    const message=body.error||body.message||`Request failed (${res.status})`;
+    throw new Error(message);
+  }
+  return body;
+}
+function money(n:number,c="USD"){return new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(n||0)}
+function idempotency(){return crypto.randomUUID()}
+
+export default function Home(){
+  const [screen,setScreen]=useState<Screen>("login");
+  const [auth,setAuth]=useState<Auth|null>(null);
+  const [wallet,setWallet]=useState<Wallet|null>(null);
+  const [statement,setStatement]=useState<Statement|null>(null);
+  const [loading,setLoading]=useState(false);
+  const [notice,setNotice]=useState<{type:"success"|"error";text:string}|null>(null);
+  const [login,setLogin]=useState({userNumber:"",password:""});
+  const [register,setRegister]=useState({firstName:"",middleName:"",lastName:"",password:"",nationality:"Zimbabwean",countryOfResidence:"Zimbabwe"});
+  const [fund,setFund]=useState("100");
+  const [transfer,setTransfer]=useState({recipientWalletNumber:"",amount:"",reference:""});
+  const [refund,setRefund]=useState({paymentNumber:"",amount:"",reason:"Customer requested refund"});
+  const [showFund,setShowFund]=useState(false);
+  const [showSend,setShowSend]=useState(false);
+  const [showRefund,setShowRefund]=useState(false);
+
+  useEffect(()=>{
+    const raw=localStorage.getItem("epay_auth");
+    if(raw){try{const saved=JSON.parse(raw) as Auth;setAuth(saved);setScreen("dashboard");}catch{}}
+  },[]);
+  useEffect(()=>{if(auth) refresh(auth.token)},[auth]);
+
+  async function refresh(token=auth?.token){
+    if(!token)return;
+    try{
+      setLoading(true);
+      const [w,s]=await Promise.all([
+        api("/api/v1/wallets/me",{method:"GET"},token),
+        api("/api/v1/wallets/me/statement",{method:"GET"},token)
+      ]);
+      setWallet(w);setStatement(s);
+    }catch(e:any){setNotice({type:"error",text:e.message});}
+    finally{setLoading(false)}
+  }
+  function saveAuth(a:Auth){localStorage.setItem("epay_auth",JSON.stringify(a));setAuth(a);setScreen("dashboard");}
+  function logout(){localStorage.removeItem("epay_auth");setAuth(null);setWallet(null);setStatement(null);setScreen("login");setNotice(null)}
+  async function submitLogin(e:FormEvent){
+    e.preventDefault();setLoading(true);setNotice(null);
+    try{const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify(login)});saveAuth({token:r.token,userNumber:r.userNumber});setNotice({type:"success",text:"Welcome back."});}
+    catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
+  }
+  async function submitRegister(e:FormEvent){
+    e.preventDefault();setLoading(true);setNotice(null);
+    try{
+      const r=await api("/api/v1/auth/register",{method:"POST",body:JSON.stringify(register)});
+      setLogin({userNumber:r.userNumber,password:register.password});
+      setNotice({type:"success",text:`Account created. Your user number is ${r.userNumber}. Sign in to continue.`});
+      setScreen("login");
+    }catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
+  }
+  async function fundWallet(e:FormEvent){
+    e.preventDefault();if(!auth)return;setLoading(true);setNotice(null);
+    try{
+      const r=await api("/api/v1/sandbox/funding",{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({amount:Number(fund),currencyCode:"USD",reference:"Sandbox funding"})},auth.token);
+      setShowFund(false);setFund("100");setNotice({type:"success",text:`Funded ${money(r.amount)}. Transaction ${r.transactionNumber} completed.`});await refresh();
+    }catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
+  }
+  async function sendMoney(e:FormEvent){
+    e.preventDefault();if(!auth)return;setLoading(true);setNotice(null);
+    try{
+      const r=await api("/api/v1/transfers",{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({recipientWalletNumber:transfer.recipientWalletNumber,amount:Number(transfer.amount),currencyCode:"USD",reference:transfer.reference||"Wallet transfer"})},auth.token);
+      setShowSend(false);setTransfer({recipientWalletNumber:"",amount:"",reference:""});setNotice({type:"success",text:`Sent ${money(r.amount)} successfully. Payment ${r.paymentNumber}.`});await refresh();
+    }catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
+  }
+  async function makeRefund(e:FormEvent){
+    e.preventDefault();if(!auth)return;setLoading(true);setNotice(null);
+    try{
+      const r=await api(`/api/v1/payments/${encodeURIComponent(refund.paymentNumber)}/refunds`,{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({amount:Number(refund.amount),currencyCode:"USD",reason:refund.reason})},auth.token);
+      setShowRefund(false);setRefund({paymentNumber:"",amount:"",reason:"Customer requested refund"});setNotice({type:"success",text:`Refund ${r.refundNumber} completed. Remaining refundable: ${money(r.remainingRefundableAmount)}.`});await refresh();
+    }catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
+  }
+
+  if(screen==="login") return <AuthShell title="Welcome to e-Pay" subtitle="Your digital wallet for the sandbox.">
+    {notice&&<Notice {...notice}/>}
+    <form onSubmit={submitLogin} className="form">
+      <Field label="User number"><input value={login.userNumber} onChange={e=>setLogin({...login,userNumber:e.target.value})} placeholder="EPY-..." required/></Field>
+      <Field label="Password"><input type="password" value={login.password} onChange={e=>setLogin({...login,password:e.target.value})} placeholder="Your password" required/></Field>
+      <button className="primary full" disabled={loading}>{loading?"Signing in…":"Sign in"}</button>
+    </form>
+    <p className="switch">New to e-Pay? <button onClick={()=>{setNotice(null);setScreen("register")}}>Create an account</button></p>
+  </AuthShell>;
+
+  if(screen==="register") return <AuthShell title="Create your e-Pay account" subtitle="Open a sandbox USD wallet in under a minute.">
+    {notice&&<Notice {...notice}/>}
+    <form onSubmit={submitRegister} className="form">
+      <div className="grid2"><Field label="First name"><input value={register.firstName} onChange={e=>setRegister({...register,firstName:e.target.value})} required/></Field><Field label="Middle name"><input value={register.middleName} onChange={e=>setRegister({...register,middleName:e.target.value})}/></Field></div>
+      <Field label="Last name"><input value={register.lastName} onChange={e=>setRegister({...register,lastName:e.target.value})} required/></Field>
+      <Field label="Password"><input type="password" minLength={8} value={register.password} onChange={e=>setRegister({...register,password:e.target.value})} required/></Field>
+      <div className="grid2"><Field label="Nationality"><input value={register.nationality} onChange={e=>setRegister({...register,nationality:e.target.value})} required/></Field><Field label="Country of residence"><input value={register.countryOfResidence} onChange={e=>setRegister({...register,countryOfResidence:e.target.value})} required/></Field></div>
+      <button className="primary full" disabled={loading}>{loading?"Creating…":"Create account"}</button>
+    </form>
+    <p className="switch">Already registered? <button onClick={()=>{setNotice(null);setScreen("login")}}>Sign in</button></p>
+  </AuthShell>;
+
+  const entries=statement?.entries||[];
+  return <main className="app">
+    <header className="topbar"><div className="brand"><span className="brandMark">e</span><span>e-Pay</span><small>Sandbox</small></div><div className="topActions"><span className="userBadge">{auth?.userNumber}</span><button className="ghost" onClick={logout}>Log out</button></div></header>
+    <section className="hero"><div><p className="eyebrow">PERSONAL WALLET</p><h1>Good to see you.</h1><p className="muted">Manage your sandbox money, send payments and review your activity.</p></div><button className="ghost refresh" onClick={()=>refresh()} disabled={loading}>{loading?"Refreshing…":"↻ Refresh"}</button></section>
+    {notice&&<div className="noticeWrap"><Notice {...notice}/></div>}
+    <section className="dashboardGrid">
+      <div className="balanceCard"><div className="cardTop"><span>Available balance</span><span className="pill">USD · {wallet?.status||"ACTIVE"}</span></div><div className="balance">{wallet?money(wallet.availableBalance):"—"}</div><div className="walletNo">{wallet?.walletNumber||"Loading wallet…"}</div><div className="cardActions"><button onClick={()=>setShowFund(true)}>＋ Add sandbox funds</button><button onClick={()=>setShowSend(true)}>Send money →</button></div></div>
+      <div className="statCard"><span>Ledger balance</span><strong>{wallet?money(wallet.ledgerBalance):"—"}</strong><p>Source-of-truth ledger balance</p></div>
+      <div className="statCard"><span>KYC status</span><strong className="status">PENDING</strong><p>Sandbox onboarding status</p></div>
+    </section>
+    <section className="contentGrid">
+      <div className="panel"><div className="panelHead"><div><h2>Recent activity</h2><p>Immutable ledger history</p></div><button className="textButton" onClick={()=>refresh()}>Refresh</button></div>
+        {entries.length===0?<Empty/>:<div className="transactions">{entries.slice(0,10).map((x,i)=><div className="tx" key={x.transactionNumber+i}><div className={x.direction==="CREDIT"?"txIcon credit":"txIcon debit"}>{x.direction==="CREDIT"?"↓":"↑"}</div><div className="txMain"><strong>{label(x)}</strong><span>{x.reference||x.description||x.transactionNumber}</span></div><div className={x.direction==="CREDIT"?"amount creditText":"amount"}>{x.direction==="CREDIT"?"+":"−"}{money(x.amount,x.currencyCode)}</div></div>)}</div>}
+      </div>
+      <div className="panel quick"><h2>Payment actions</h2><p>Sandbox-only actions for Phase 1.</p><button onClick={()=>setShowSend(true)}><span>↗</span><div><strong>Send money</strong><small>Transfer to another e-Pay wallet</small></div></button><button onClick={()=>setShowFund(true)}><span>＋</span><div><strong>Fund wallet</strong><small>Add controlled test funds</small></div></button><button onClick={()=>setShowRefund(true)}><span>↩</span><div><strong>Refund payment</strong><small>Reverse a completed payment</small></div></button></div>
+    </section>
+    <footer>e-Pay sandbox · No real money is moved · API {API}</footer>
+    {showFund&&<Modal title="Add sandbox funds" onClose={()=>setShowFund(false)}><form onSubmit={fundWallet} className="form"><Field label="Amount (USD)"><input type="number" min="0.01" max="10000" step="0.01" value={fund} onChange={e=>setFund(e.target.value)} required/></Field><p className="hint">Maximum $10,000 per sandbox request.</p><button className="primary full" disabled={loading}>{loading?"Processing…":"Fund wallet"}</button></form></Modal>}
+    {showSend&&<Modal title="Send money" onClose={()=>setShowSend(false)}><form onSubmit={sendMoney} className="form"><Field label="Recipient wallet number"><input value={transfer.recipientWalletNumber} onChange={e=>setTransfer({...transfer,recipientWalletNumber:e.target.value})} placeholder="WAL-..." required/></Field><Field label="Amount (USD)"><input type="number" min="0.01" step="0.01" value={transfer.amount} onChange={e=>setTransfer({...transfer,amount:e.target.value})} required/></Field><Field label="Reference"><input value={transfer.reference} onChange={e=>setTransfer({...transfer,reference:e.target.value})} placeholder="e.g. Test transfer"/></Field><button className="primary full" disabled={loading}>{loading?"Sending…":"Send money"}</button></form></Modal>}
+    {showRefund&&<Modal title="Refund a payment" onClose={()=>setShowRefund(false)}><form onSubmit={makeRefund} className="form"><Field label="Payment number"><input value={refund.paymentNumber} onChange={e=>setRefund({...refund,paymentNumber:e.target.value})} placeholder="PAY-..." required/></Field><Field label="Amount (USD)"><input type="number" min="0.01" step="0.01" value={refund.amount} onChange={e=>setRefund({...refund,amount:e.target.value})} required/></Field><Field label="Reason"><input value={refund.reason} onChange={e=>setRefund({...refund,reason:e.target.value})}/></Field><button className="primary full" disabled={loading}>{loading?"Processing…":"Issue refund"}</button></form></Modal>}
+  </main>
+}
+function label(x:StatementEntry){return x.transactionType==="WALLET_TRANSFER"?"Wallet transfer":x.transactionType==="SANDBOX_FUNDING"?"Sandbox funding":x.transactionType?.replaceAll("_"," ")||"Transaction"}
+function AuthShell({title,subtitle,children}:{title:string;subtitle:string;children:React.ReactNode}){return <main className="auth"><div className="authCard"><div className="brand authBrand"><span className="brandMark">e</span><span>e-Pay</span><small>Sandbox</small></div><h1>{title}</h1><p className="muted">{subtitle}</p>{children}<div className="sandboxNote">Sandbox environment · No real money movement</div></div></main>}
+function Field({label,children}:{label:string;children:React.ReactNode}){return <label className="field"><span>{label}</span>{children}</label>}
+function Notice({type,text}:{type:"success"|"error";text:string}){return <div className={type==="success"?"notice success":"notice error"}>{text}</div>}
+function Empty(){return <div className="empty"><div>◎</div><strong>No transactions yet</strong><span>Fund your wallet or send a payment to see activity here.</span></div>}
+function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){return <div className="overlay" onMouseDown={e=>e.currentTarget===e.target&&onClose()}><div className="modal"><div className="modalHead"><h2>{title}</h2><button onClick={onClose}>×</button></div>{children}</div></div>}
