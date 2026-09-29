@@ -5,7 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import zw.epay.core.domain.*;
 import zw.epay.core.repository.*;
 import zw.epay.core.api.*;
-import java.util.UUID;
+import java.math.BigDecimal;\nimport java.time.OffsetDateTime;\nimport java.time.ZoneOffset;\nimport java.util.UUID;
 
 @Service
 public class TransferService {
@@ -17,9 +17,10 @@ public class TransferService {
  private final FinancialEventService events;
  private final CustomerRepository customers;
  private final TransactionPinService pinService;
+ private final TransferLimitService limits;
 
- public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService){
-  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits){
+  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;
  }
 
  @Transactional
@@ -28,7 +29,7 @@ public class TransferService {
  @Transactional
  public TransferResponse transfer(UUID senderCustomer,TransferRequest r,String idem,String transactionPin){
   if(idem==null||idem.isBlank())throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");
-  if(r.amount()==null||r.amount().signum()<=0)throw new IllegalArgumentException("INVALID_AMOUNT");
+  limits.validateAmount(r.amount());
   if(!"USD".equals(r.currencyCode()))throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
   var senderUserId=customers.findById(senderCustomer).orElseThrow(()->new IllegalArgumentException("CUSTOMER_NOT_FOUND")).getUserId();
   pinService.verify(senderUserId,transactionPin);
@@ -45,7 +46,7 @@ public class TransferService {
   WalletBalance sourceBalance=source.getId().equals(first)?firstBalance:secondBalance;
   WalletBalance destinationBalance=dest.getId().equals(first)?firstBalance:secondBalance;
   var existing=payments.findByPayerIdAndIdempotencyKey(senderCustomer,idem);
-  if(existing.isPresent())return new TransferResponse(existing.get().getPaymentNumber(),"EXISTING",existing.get().getStatus(),existing.get().getCurrencyCode(),existing.get().getAmount());
+  if(existing.isPresent())return new TransferResponse(existing.get().getPaymentNumber(),"EXISTING",existing.get().getStatus(),existing.get().getCurrencyCode(),existing.get().getAmount());\n  OffsetDateTime dayStart=OffsetDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay().atOffset(ZoneOffset.UTC);\n  BigDecimal sentToday=payments.sumCompletedAmountSince(senderCustomer,dayStart);\n  limits.validateDaily(sentToday,r.amount());
 
 
   sourceBalance.debit(r.amount());
