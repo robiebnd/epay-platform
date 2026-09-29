@@ -7,6 +7,13 @@ import java.util.UUID;
 
 @Entity @Table(name="payments",schema="epay_payment")
 public class Payment {
+    public static final String INITIATED = "INITIATED";
+    public static final String PENDING = "PENDING";
+    public static final String PROCESSING = "PROCESSING";
+    public static final String COMPLETED = "COMPLETED";
+    public static final String FAILED = "FAILED";
+    public static final String REVERSED = "REVERSED";
+    public static final String REFUNDED = "REFUNDED";
     @Id @GeneratedValue(strategy=GenerationType.UUID) private UUID id;
     @Column(name="payment_number",nullable=false,unique=true) private String paymentNumber;
     @Column(name="transaction_id",nullable=false) private UUID transactionId;
@@ -32,5 +39,22 @@ public class Payment {
         this.paymentNumber=number;this.transactionId=tx;this.payerType="CUSTOMER";this.payerId=payer;this.payeeType="CUSTOMER";this.payeeId=payee;this.amount=amount;this.totalAmount=amount;this.currencyCode=currency;this.channel="WALLET";this.paymentMethod="EPAY_WALLET";this.status="COMPLETED";this.idempotencyKey=idem;this.reference=reference;
     }
     @PrePersist void p(){createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);completedAt=createdAt;}
+    public void transitionTo(String nextStatus) {
+        if (nextStatus == null || nextStatus.isBlank()) throw new IllegalArgumentException("PAYMENT_STATUS_REQUIRED");
+        if (status.equals(nextStatus)) return;
+        boolean allowed = switch (status) {
+            case INITIATED -> nextStatus.equals(PENDING) || nextStatus.equals(PROCESSING) || nextStatus.equals(FAILED);
+            case PENDING -> nextStatus.equals(PROCESSING) || nextStatus.equals(FAILED);
+            case PROCESSING -> nextStatus.equals(COMPLETED) || nextStatus.equals(FAILED) || nextStatus.equals(REVERSED);
+            case COMPLETED -> nextStatus.equals(REFUNDED) || nextStatus.equals(REVERSED);
+            case FAILED, REVERSED, REFUNDED -> false;
+            default -> false;
+        };
+        if (!allowed) throw new IllegalStateException("INVALID_PAYMENT_STATE_TRANSITION");
+        status = nextStatus;
+        if (COMPLETED.equals(nextStatus)) completedAt = OffsetDateTime.now(java.time.ZoneOffset.UTC);
+    }
+
+
     public UUID getId(){return id;} public UUID getTransactionId(){return transactionId;} public UUID getPayerId(){return payerId;} public String getPayerType(){return payerType;} public UUID getPayeeId(){return payeeId;} public String getPayeeType(){return payeeType;} public BigDecimal getAmount(){return amount;} public BigDecimal getFeeAmount(){return feeAmount;} public BigDecimal getTaxAmount(){return taxAmount;} public BigDecimal getTotalAmount(){return totalAmount;} public String getCurrencyCode(){return currencyCode;} public String getChannel(){return channel;} public String getPaymentMethod(){return paymentMethod;} public String getStatus(){return status;} public String getPaymentNumber(){return paymentNumber;} public String getReference(){return reference;} public String getDescription(){return description;} public String getIdempotencyKey(){return idempotencyKey;} public OffsetDateTime getCreatedAt(){return createdAt;} public OffsetDateTime getCompletedAt(){return completedAt;}
 }
