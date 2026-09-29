@@ -91,6 +91,16 @@ public class ReconciliationService {
                     "Refund references a missing ledger transaction"));
         }
 
+        long paymentStatusMismatches = reconciliation.countPaymentTransactionStatusMismatches();
+        if (paymentStatusMismatches > 0) {
+            issues.add(new ReconciliationIssueResponse("PAYMENT_TRANSACTION_STATUS_MISMATCH", "PAYMENT", "COUNT:" + paymentStatusMismatches, "Payment status differs from its ledger transaction status"));
+        }
+
+        long refundStatusMismatches = reconciliation.countRefundTransactionStatusMismatches();
+        if (refundStatusMismatches > 0) {
+            issues.add(new ReconciliationIssueResponse("REFUND_TRANSACTION_STATUS_MISMATCH", "REFUND", "COUNT:" + refundStatusMismatches, "Refund status differs from its ledger transaction status"));
+        }
+
         long currencyMismatches = reconciliation.countJournalCurrencyMismatches();
         if (currencyMismatches > 0) {
             issues.add(new ReconciliationIssueResponse(
