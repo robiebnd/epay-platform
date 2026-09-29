@@ -44,17 +44,5 @@ public class TokenService {
                 .getSubject();
     }
 
-    public String sessionReference(String token) {
-        Object sid = Jwts.parser()
-                .verifyWith(key)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload()
-                .get("sid");
-        if (sid == null || sid.toString().isBlank()) {
-            throw new IllegalArgumentException("SESSION_REFERENCE_MISSING");
-        }
-        return sid.toString();
-    }
-    public String sessionReference(String token) { Object value = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().get("sid"); return value == null ? null : value.toString(); }
+    public String sessionReference(String token) { Object value = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().get("sid"); if (value == null) throw new IllegalArgumentException("SESSION_REFERENCE_MISSING"); return value.toString(); }
 }
