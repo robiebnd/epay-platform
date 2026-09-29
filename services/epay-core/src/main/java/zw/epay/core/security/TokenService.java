@@ -17,7 +17,7 @@ public class TokenService {
 
     public TokenService(
             @Value("${epay.jwt.secret}") String secret,
-            @Value("${epay.jwt.expiration-seconds:3600}") long seconds) {
+            @Value("${epay.jwt.access-expiration-seconds:900}") long seconds) {
         if (secret.length() < 32) {
             throw new IllegalArgumentException("EPAY_JWT_SECRET must be at least 32 characters");
         }
