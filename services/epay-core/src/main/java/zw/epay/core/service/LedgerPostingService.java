@@ -45,6 +45,10 @@ public class LedgerPostingService {
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException("INVALID_AMOUNT");
         }
+        if (amount.scale() > 6) throw new IllegalArgumentException("AMOUNT_SCALE_EXCEEDED");
+        if (transactionType == null || transactionType.isBlank()) throw new IllegalArgumentException("TRANSACTION_TYPE_REQUIRED");
+        if (entryType == null || entryType.isBlank()) throw new IllegalArgumentException("ENTRY_TYPE_REQUIRED");
+
         if (debitAccountId.equals(creditAccountId)) {
             throw new IllegalArgumentException("LEDGER_ACCOUNTS_MUST_DIFFER");
         }
