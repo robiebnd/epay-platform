@@ -5,7 +5,10 @@ import org.springframework.transaction.annotation.Transactional;
 import zw.epay.core.domain.*;
 import zw.epay.core.repository.*;
 import zw.epay.core.api.*;
-import java.math.BigDecimal;\nimport java.time.OffsetDateTime;\nimport java.time.ZoneOffset;\nimport java.util.UUID;
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
 
 @Service
 public class TransferService {
@@ -46,7 +49,10 @@ public class TransferService {
   WalletBalance sourceBalance=source.getId().equals(first)?firstBalance:secondBalance;
   WalletBalance destinationBalance=dest.getId().equals(first)?firstBalance:secondBalance;
   var existing=payments.findByPayerIdAndIdempotencyKey(senderCustomer,idem);
-  if(existing.isPresent())return new TransferResponse(existing.get().getPaymentNumber(),"EXISTING",existing.get().getStatus(),existing.get().getCurrencyCode(),existing.get().getAmount());\n  OffsetDateTime dayStart=OffsetDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay().atOffset(ZoneOffset.UTC);\n  BigDecimal sentToday=payments.sumCompletedAmountSince(senderCustomer,dayStart);\n  limits.validateDaily(sentToday,r.amount());
+  if(existing.isPresent())return new TransferResponse(existing.get().getPaymentNumber(),"EXISTING",existing.get().getStatus(),existing.get().getCurrencyCode(),existing.get().getAmount());
+  OffsetDateTime dayStart=OffsetDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay().atOffset(ZoneOffset.UTC);
+  BigDecimal sentToday=payments.sumCompletedAmountSince(senderCustomer,dayStart);
+  limits.validateDaily(sentToday,r.amount());
 
 
   sourceBalance.debit(r.amount());
