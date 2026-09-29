@@ -9,6 +9,7 @@ import zw.epay.core.domain.Refund;
 import zw.epay.core.repository.LedgerAccountRepository;
 import zw.epay.core.repository.LedgerTransactionRepository;
 import zw.epay.core.repository.PaymentRepository;
+import zw.epay.core.repository.CustomerRepository;
 import zw.epay.core.repository.RefundRepository;
 
 import java.math.BigDecimal;
