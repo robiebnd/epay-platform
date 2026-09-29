@@ -22,6 +22,7 @@ public class SandboxFundingService {
     private final SandboxFundingRepository fundings;
     private final LedgerPostingService ledger;
     private final LedgerTransactionRepository transactions;
+    private final FinancialEventService events;
 
     public SandboxFundingService(
             WalletLookupRepository wallets,
@@ -29,13 +30,15 @@ public class SandboxFundingService {
             LedgerAccountRepository accounts,
             SandboxFundingRepository fundings,
             LedgerPostingService ledger,
-            LedgerTransactionRepository transactions) {
+            LedgerTransactionRepository transactions,
+            FinancialEventService events) {
         this.wallets = wallets;
         this.balances = balances;
         this.accounts = accounts;
         this.fundings = fundings;
         this.ledger = ledger;
         this.transactions = transactions;
+        this.events = events;
     }
 
     @Transactional
@@ -94,6 +97,7 @@ public class SandboxFundingService {
                 CURRENCY,
                 idempotencyKey,
                 posted.transactionId()));
+        events.record("SANDBOX_FUNDING_COMPLETED","SANDBOX_FUNDING",funding.getId(),customerId, "{\"fundingNumber\":\"" + funding.getFundingNumber() + "\",\"transactionNumber\":\"" + posted.transactionNumber() + "\",\"amount\":" + request.amount() + ",\"currency\":\"USD\"}");
 
         return new FundingResponse(
                 funding.getFundingNumber(),
