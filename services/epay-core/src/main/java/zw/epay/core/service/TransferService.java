@@ -12,13 +12,11 @@ public class TransferService {
  private final WalletLookupRepository wallets;
  private final WalletBalanceRepository balances;
  private final LedgerAccountRepository accounts;
- private final LedgerTransactionRepository transactions;
- private final JournalEntryRepository journals;
  private final LedgerPostingService ledger;
  private final PaymentRepository payments;
 
- public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,LedgerTransactionRepository transactions,JournalEntryRepository journals,JournalLineRepository lines,PaymentRepository payments,LedgerPostingService ledger){
-  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.transactions=transactions;this.journals=journals;this.lines=lines;this.payments=payments;this.ledger=ledger;
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger){
+  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;
  }
 
  @Transactional
