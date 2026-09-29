@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
-import java.util.UUID;
 
 @Service
 public class TokenService {
@@ -25,11 +24,11 @@ public class TokenService {
         this.seconds = seconds;
     }
 
-    public String issue(String userNumber,String sessionReference) {
+    public String issue(String userNumber, String sessionReference) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(userNumber)
-                .claim("sid",sessionReference)
+                .claim("sid", sessionReference)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + seconds * 1000))
                 .signWith(key)
@@ -43,5 +42,18 @@ public class TokenService {
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
+    }
+
+    public String sessionReference(String token) {
+        Object sid = Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("sid");
+        if (sid == null || sid.toString().isBlank()) {
+            throw new IllegalArgumentException("SESSION_REFERENCE_MISSING");
+        }
+        return sid.toString();
     }
 }
