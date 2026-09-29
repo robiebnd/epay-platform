@@ -53,6 +53,12 @@ public class SandboxFundingService {
             throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
         }
 
+        var wallet = wallets.findByOwnerIdAndCurrencyCode(customerId, CURRENCY)
+                .orElseThrow(() -> new IllegalArgumentException("WALLET_NOT_FOUND"));
+
+        var balance = balances.findByWalletIdForUpdate(wallet.getId())
+                .orElseThrow(() -> new IllegalArgumentException("BALANCE_NOT_FOUND"));
+
         var existing = fundings.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
         if (existing.isPresent()) {
             var funding = existing.get();
@@ -62,12 +68,6 @@ public class SandboxFundingService {
                     funding.getFundingNumber(), tx.getTransactionNumber(), "COMPLETED",
                     funding.getCurrencyCode(), funding.getAmount());
         }
-
-        var wallet = wallets.findByOwnerIdAndCurrencyCode(customerId, CURRENCY)
-                .orElseThrow(() -> new IllegalArgumentException("WALLET_NOT_FOUND"));
-
-        var balance = balances.findByWalletIdForUpdate(wallet.getId())
-                .orElseThrow(() -> new IllegalArgumentException("BALANCE_NOT_FOUND"));
 
         var customerAccount = accounts.findByOwnerIdAndCurrencyCode(customerId, CURRENCY)
                 .orElseThrow(() -> new IllegalArgumentException("LEDGER_ACCOUNT_NOT_FOUND"));
