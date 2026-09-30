@@ -119,6 +119,12 @@ public class RefundService {
                 "COMPLETED",
                 idempotencyKey));
 
+        BigDecimal remainingAfterRefund = remaining.subtract(request.amount());
+        if (remainingAfterRefund.signum() == 0) {
+            payment.transitionTo(Payment.REFUNDED);
+            payments.save(payment);
+        }
+
         events.record(
                 "PAYMENT_REFUNDED",
                 "REFUND",
@@ -130,7 +136,7 @@ public class RefundService {
                         "\",\"amount\":" + request.amount() +
                         ",\"currency\":\"" + payment.getCurrencyCode() + "\"}");
 
-        return response(refund, payment, posted.transactionNumber(), remaining.subtract(request.amount()));
+        return response(refund, payment, posted.transactionNumber(), remainingAfterRefund);
     }
 
     private RefundResponse response(
