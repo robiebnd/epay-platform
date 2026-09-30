@@ -38,7 +38,7 @@ public class Payment {
     public Payment(String number,UUID tx,UUID payer,UUID payee,BigDecimal amount,String currency,String idem,String reference){
         this.paymentNumber=number;this.transactionId=tx;this.payerType="CUSTOMER";this.payerId=payer;this.payeeType="CUSTOMER";this.payeeId=payee;this.amount=amount;this.totalAmount=amount;this.currencyCode=currency;this.channel="WALLET";this.paymentMethod="EPAY_WALLET";this.status=INITIATED;this.idempotencyKey=idem;this.reference=reference;
     }
-    @PrePersist void p(){createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);completedAt=createdAt;}
+    @PrePersist void p(){createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);if(COMPLETED.equals(status))completedAt=createdAt;}
     public void transitionTo(String nextStatus) {
         if (nextStatus == null || nextStatus.isBlank()) throw new IllegalArgumentException("PAYMENT_STATUS_REQUIRED");
         if (status.equals(nextStatus)) return;
