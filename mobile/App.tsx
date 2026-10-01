@@ -6,7 +6,6 @@ import * as SecureStore from "expo-secure-store";
 
 import {StatusBar} from "expo-status-bar";
 import {Ionicons} from "@expo/vector-icons";
-import {Ionicons} from "@expo/vector-icons";
 import ReferenceBankingUI from "./ReferenceBankingUI";
 import EpayLogo from "./EpayLogo";
 import {Text,TextInput} from "./Typography";
