@@ -77,7 +77,7 @@ export default function ReferenceBankingUI({
 function Home({wallet,entries,onSend,onFund,onReceive,onTransactions}:{wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onTransactions:()=>void}){
  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.home}>
   <View style={s.hero}>
-   <View style={s.heroTop}><EpayLogo width={122} height={42}/><View style={s.heroActions}><Pressable style={s.heroBell} onPress={()=>Alert.alert("Notifications","No new notifications.")}><Ionicons name="notifications-outline" size={20} color="#FFFFFF"/></Pressable><Avatar initials="EP" light/></View></View>
+   <View style={s.heroTop}><EpayLogo width={122} height={42} tintColor="#FFFFFF"/><View style={s.heroActions}><Pressable style={s.heroBell} onPress={()=>Alert.alert("Notifications","No new notifications.")}><Ionicons name="notifications-outline" size={20} color="#FFFFFF"/></Pressable><Avatar initials="EP" light/></View></View>
    <Text style={s.hello}>Hello, Robson</Text>
    <View style={s.accountPill}><Text style={s.accountText}>Personal Account</Text><Ionicons name="chevron-down" size={13} color="#DCE9FF"/></View>
    <View style={s.balance}><View style={s.balanceTop}><View style={s.balanceLabel}><Text style={s.balanceLabelText}>Available Balance</Text><Ionicons name="eye-outline" size={15} color="#53616D"/></View><Ionicons name="chevron-forward" size={20} color="#1E3554"/></View><Text style={s.amount}>{wallet?money(wallet.availableBalance,wallet.currencyCode):"—"}</Text><Text style={s.walletRef}>{wallet?.walletNumber||"Wallet loading..."}</Text></View>
