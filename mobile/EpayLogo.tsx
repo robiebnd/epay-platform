@@ -1,16 +1,30 @@
 import React from "react";
-import {StyleProp,StyleSheet,Text,TextStyle} from "react-native";
+import {Image,ImageStyle,StyleProp,StyleSheet} from "react-native";
 
-export default function EpayLogo({width=150,height=45,style}:{width?:number;height?:number;style?:StyleProp<TextStyle>}){
-  const fontSize=Math.min(height*0.78,width*0.24);
-  return <Text accessibilityLabel="e-pay" style={[styles.logo,{fontSize},style]}>e-pay</Text>;
+const logo=require("./assets/Epay-Logo.png");
+
+export default function EpayLogo({
+  width=185,
+  height=55,
+  style
+}:{
+  width?:number;
+  height?:number;
+  style?:StyleProp<ImageStyle>
+}){
+  return (
+    <Image
+      accessibilityLabel="e-pay"
+      source={logo}
+      resizeMode="contain"
+      style={[styles.logo,{width,height},style]}
+    />
+  );
 }
 
 const styles=StyleSheet.create({
   logo:{
-    color:"#123B86",
-    fontFamily:"GoogleSansFlex_800ExtraBold",
-    letterSpacing:-1.4,
-    lineHeight:45
+    width:185,
+    height:55
   }
 });
