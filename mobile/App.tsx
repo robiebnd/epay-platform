@@ -6,6 +6,13 @@ import {Platform} from "react-native";
 import {StatusBar} from "expo-status-bar";
 import ReferenceBankingUI from "./ReferenceBankingUI";
 import EpayLogo from "./EpayLogo";
+import {useFonts} from "@expo-google-fonts/google-sans-flex/useFonts";
+import {GoogleSansFlex_400Regular} from "@expo-google-fonts/google-sans-flex/400Regular";
+import {GoogleSansFlex_500Medium} from "@expo-google-fonts/google-sans-flex/500Medium";
+import {GoogleSansFlex_600SemiBold} from "@expo-google-fonts/google-sans-flex/600SemiBold";
+import {GoogleSansFlex_700Bold} from "@expo-google-fonts/google-sans-flex/700Bold";
+import {GoogleSansFlex_800ExtraBold} from "@expo-google-fonts/google-sans-flex/800ExtraBold";
+import {GoogleSansFlex_900Black} from "@expo-google-fonts/google-sans-flex/900Black";
 
 const API=process.env.EXPO_PUBLIC_API_BASE_URL||"http://10.0.2.2:8090";
 const key=()=> "mobile-"+Date.now()+"-"+Math.random().toString(36).slice(2,12);
@@ -31,6 +38,7 @@ type Transfer={paymentNumber:string;transactionNumber:string;status:string;curre
 type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 
 export default function App(){
+ const [fontsLoaded]=useFonts({GoogleSansFlex_400Regular,GoogleSansFlex_500Medium,GoogleSansFlex_600SemiBold,GoogleSansFlex_700Bold,GoogleSansFlex_800ExtraBold,GoogleSansFlex_900Black});
  const [auth,setAuth]=useState<Auth|null>(null);
  const [wallet,setWallet]=useState<Wallet|null>(null);
  const [entries,setEntries]=useState<Entry[]>([]);
@@ -45,6 +53,7 @@ export default function App(){
  const [phone,setPhone]=useState("");
  const [otpChallenge,setOtpChallenge]=useState<string|null>(null);
  const [otpCode,setOtpCode]=useState("");
+ const [registeredEpayNumber,setRegisteredEpayNumber]=useState<string|null>(null);
 
  useEffect(()=>{SecureStore.getItemAsync("epay.auth").then(v=>{if(v){try{setAuth(JSON.parse(v))}catch{SecureStore.deleteItemAsync("epay.auth")}}setLoading(false)})},[]);
  useEffect(()=>{if(auth)refresh()},[auth]);
@@ -105,8 +114,7 @@ export default function App(){
   try{
    setBusy(true);
    const r=await api("/api/v1/auth/register",{method:"POST",body:JSON.stringify({firstName:first,middleName:"",lastName:last,password,nationality:"Zimbabwean",countryOfResidence:"Zimbabwe",phoneNumber:phone})});
-   Alert.alert("Account created","Your e-Pay number is "+r.userNumber);
-   setUser(r.userNumber);setMode("login");
+   setRegisteredEpayNumber(r.userNumber);
   }catch(e:any){Alert.alert("Registration failed",e.message)}finally{setBusy(false)}
  }
 
@@ -168,8 +176,8 @@ export default function App(){
   setAuth(null);setWallet(null);setEntries([]);setBeneficiaries([]);
  }
 
- if(loading)return <SafeAreaView style={x.loading}><ActivityIndicator size="large" color="#425F8E"/></SafeAreaView>;
- if(!auth)return <Auth mode={mode} busy={busy} user={user} password={password} first={first} last={last} phone={phone} otpChallenge={otpChallenge} otpCode={otpCode} setOtpCode={setOtpCode} setUser={setUser} setPassword={setPassword} setFirst={setFirst} setLast={setLast} onLogin={login} onVerifyDevice={verifyDevice} onRegister={register} setPhone={setPhone} onMode={setMode}/>;
+ if(!fontsLoaded||loading)return <SafeAreaView style={x.loading}><ActivityIndicator size="large" color="#425F8E"/></SafeAreaView>;
+ if(!auth)return <Auth mode={mode} registeredEpayNumber={registeredEpayNumber} onDismissRegistration={()=>setRegisteredEpayNumber(null)} busy={busy} user={user} password={password} first={first} last={last} phone={phone} otpChallenge={otpChallenge} otpCode={otpCode} setOtpCode={setOtpCode} setUser={setUser} setPassword={setPassword} setFirst={setFirst} setLast={setLast} onLogin={login} onVerifyDevice={verifyDevice} onRegister={register} setPhone={setPhone} onMode={setMode}/>;
 
  return <SafeAreaView style={x.app}>
   <StatusBar style="dark"/>
@@ -189,7 +197,7 @@ export default function App(){
  </SafeAreaView>;
 }
 
-function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,setOtpCode,setUser,setPassword,setFirst,setLast,setPhone,onLogin,onVerifyDevice,onRegister,onMode}:{mode:"login"|"register";busy:boolean;user:string;password:string;first:string;last:string;phone:string;otpChallenge:string|null;otpCode:string;setOtpCode:(v:string)=>void;setUser:(v:string)=>void;setPassword:(v:string)=>void;setFirst:(v:string)=>void;setLast:(v:string)=>void;setPhone:(v:string)=>void;onLogin:()=>void;onVerifyDevice:()=>void;onRegister:()=>void;onMode:(v:"login"|"register")=>void}){
+function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,registeredEpayNumber,setOtpCode,setUser,setPassword,setFirst,setLast,setPhone,onLogin,onVerifyDevice,onRegister,onMode,onDismissRegistration}:{mode:"login"|"register";busy:boolean;user:string;password:string;first:string;last:string;phone:string;otpChallenge:string|null;otpCode:string;registeredEpayNumber:string|null;setOtpCode:(v:string)=>void;setUser:(v:string)=>void;setPassword:(v:string)=>void;setFirst:(v:string)=>void;setLast:(v:string)=>void;setPhone:(v:string)=>void;onLogin:()=>void;onVerifyDevice:()=>void;onRegister:()=>void;onMode:(v:"login"|"register")=>void;onDismissRegistration:()=>void}){
  return <SafeAreaView style={x.auth}><StatusBar style="dark"/><ScrollView contentContainerStyle={x.authBody}>
   <EpayLogo width={185} height={55} style={x.logo}/>
   <Text style={x.authTitle}>{mode==="login"?"Welcome Back":"Create your wallet"}</Text>
