@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from "react";
-import {ActivityIndicator,Alert,ScrollView,StyleSheet,Text,TextInput,View,Pressable} from "react-native";
+import {ActivityIndicator,Alert,ScrollView,StyleSheet,View,Pressable} from "react-native";
 import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
@@ -7,6 +7,7 @@ import {Platform} from "react-native";
 import {StatusBar} from "expo-status-bar";
 import ReferenceBankingUI from "./ReferenceBankingUI";
 import EpayLogo from "./EpayLogo";
+import {Text,TextInput} from "./Typography";
 import {useFonts} from "@expo-google-fonts/google-sans-flex/useFonts";
 import {GoogleSansFlex_400Regular} from "@expo-google-fonts/google-sans-flex/400Regular";
 import {GoogleSansFlex_500Medium} from "@expo-google-fonts/google-sans-flex/500Medium";
@@ -199,39 +200,33 @@ export default function App(){
 }
 
 function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,registeredEpayNumber,setOtpCode,setUser,setPassword,setFirst,setLast,setPhone,onLogin,onVerifyDevice,onRegister,onMode,onDismissRegistration}:{mode:"login"|"register";busy:boolean;user:string;password:string;first:string;last:string;phone:string;otpChallenge:string|null;otpCode:string;registeredEpayNumber:string|null;setOtpCode:(v:string)=>void;setUser:(v:string)=>void;setPassword:(v:string)=>void;setFirst:(v:string)=>void;setLast:(v:string)=>void;setPhone:(v:string)=>void;onLogin:()=>void;onVerifyDevice:()=>void;onRegister:()=>void;onMode:(v:"login"|"register")=>void;onDismissRegistration:()=>void}){
- return <SafeAreaView style={x.auth}><StatusBar style="dark"/><ScrollView contentContainerStyle={x.authBody}>
-  <EpayLogo width={185} height={55} style={x.logo}/>
-  <Text style={x.authTitle}>{mode==="login"?"Welcome Back":"Create your wallet"}</Text>
-  <Text style={x.authSub}>{mode==="login"?"Sign in to your e-Pay wallet.":"Open your e-Pay wallet. Your e-Pay number is created automatically."}</Text>
-  {registeredEpayNumber&&mode==="register"&&<View style={x.registrationCard}>
-   <Text style={x.registrationEyebrow}>ACCOUNT CREATED</Text>
-   <Text style={x.registrationTitle}>Your e-pay number</Text>
-   <Text style={x.registrationNumber}>{registeredEpayNumber}</Text>
-   <Text style={x.registrationHint}>Save this number. You will use it to sign in to your e-Pay wallet.</Text>
-   <Pressable style={x.button} onPress={()=>{setUser(registeredEpayNumber);onDismissRegistration();onMode("login")}}>
-    <Text style={x.buttonText}>Continue to sign in</Text>
-   </Pressable>
-  </View>}
-  {otpChallenge?
-   <><Text style={x.authSub}>Enter the 6-digit code sent to your registered mobile number.</Text><Field label="Verification code" value={otpCode} onChange={setOtpCode} placeholder="123456"/><Pressable style={x.button} onPress={onVerifyDevice} disabled={busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={x.buttonText}>Verify device</Text>}</Pressable><Pressable style={x.link} onPress={onLogin}><Text style={x.linkText}>Send another code</Text></Pressable></>
-   : registeredEpayNumber&&mode==="register"?null:
-   <>
-    {mode==="register"&&<><Field label="First name" value={first} onChange={setFirst}/><Field label="Last name" value={last} onChange={setLast}/><Field label="Mobile number" value={phone} onChange={setPhone} placeholder="+2637..."/></>}
-    {mode==="login"&&<Field label="e-Pay number" value={user} onChange={setUser} placeholder="EPY-..."/>
-    }
-    <Field label="Password" value={password} onChange={setPassword} secure/>
-    <Pressable style={x.button} onPress={mode==="login"?onLogin:onRegister} disabled={busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={x.buttonText}>{mode==="login"?"Sign in":"Create wallet"}</Text>}</Pressable>
-   </>
-  }
-  <Pressable style={x.link} onPress={()=>onMode(mode==="login"?"register":"login")}><Text style={x.linkText}>{mode==="login"?"Create a new account":"Back to sign in"}</Text></Pressable>
+ return <SafeAreaView style={x.auth}><StatusBar style="dark"/><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={x.authBody}>
+  <View pointerEvents="none" style={x.authDecorOne}/><View pointerEvents="none" style={x.authDecorTwo}/><View pointerEvents="none" style={x.authDecorThree}/>
+  <EpayLogo width={250} height={100} style={x.authLogo}/>
+  <Text style={x.authTitle}>{mode==="login"?"Welcome back":"Create your account"}</Text>
+  <Text style={x.authSub}>{mode==="login"?"Sign in to your account":"Open your e-Pay wallet. Your e-Pay number is created automatically."}</Text>
+  {registeredEpayNumber&&mode==="register"&&<View style={x.registrationCard}><Text style={x.registrationEyebrow}>ACCOUNT CREATED</Text><Text style={x.registrationTitle}>Your e-pay number</Text><Text style={x.registrationNumber}>{registeredEpayNumber}</Text><Text style={x.registrationHint}>Save this number. You will use it to sign in to your e-Pay wallet.</Text><Pressable style={x.button} onPress={()=>{setUser(registeredEpayNumber);onDismissRegistration();onMode("login")}}><Text style={x.buttonText}>Continue to sign in</Text></Pressable></View>}
+  {otpChallenge?<><Text style={x.authSub}>Enter the 6-digit code sent to your registered mobile number.</Text><Field label="Verification code" value={otpCode} onChange={setOtpCode} placeholder="123456"/><Pressable style={x.button} onPress={onVerifyDevice} disabled={busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={x.buttonText}>Verify device</Text>}</Pressable><Pressable style={x.link} onPress={onLogin}><Text style={x.linkText}>Send another code</Text></Pressable></>:registeredEpayNumber&&mode==="register"?null:<>
+   {mode==="register"&&<><Field label="First name" value={first} onChange={setFirst} placeholder="First name"/><Field label="Last name" value={last} onChange={setLast} placeholder="Last name"/><Field label="Mobile number" value={phone} onChange={setPhone} placeholder="+263 7..."/></>}
+   {mode==="login"&&<Field label="e-Pay number" value={user} onChange={setUser} placeholder="EPY-..."/>}
+   <Field label="Password" value={password} onChange={setPassword} placeholder="Password" secure/>
+   <Text style={x.securityNote}>Secure sign-in with e-Pay device verification.</Text>
+   <Pressable style={x.button} onPress={mode==="login"?onLogin:onRegister} disabled={busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={x.buttonText}>{mode==="login"?"Sign in":"Create account"}</Text>}</Pressable>
+  </>}
+  <Pressable style={x.link} onPress={()=>onMode(mode==="login"?"register":"login")}><Text style={x.linkText}>{mode==="login"?"Don't have an account? Create account":"Back to sign in"}</Text></Pressable>
   <Text style={x.sandbox}>SANDBOX · NO REAL MONEY MOVEMENT</Text>
  </ScrollView></SafeAreaView>
 }
-
 function Field({label,value,onChange,placeholder,secure}:{label:string;value:string;onChange:(v:string)=>void;placeholder?:string;secure?:boolean}){
  return <View style={x.field}><Text style={x.label}>{label}</Text><TextInput style={x.input} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#9AA4AD" secureTextEntry={secure} autoCapitalize="none"/></View>
 }
 
 const x=StyleSheet.create({
- app:{flex:1,backgroundColor:"#F1F5F9"},loading:{flex:1,backgroundColor:"#F1F5F9",alignItems:"center",justifyContent:"center"},auth:{flex:1,backgroundColor:"#F1F5F9"},authBody:{padding:25,paddingTop:65},logo:{marginBottom:25},authTitle:{fontSize:29,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#17242E"},authSub:{fontSize:12,fontFamily:"GoogleSansFlex_400Regular",color:"#7B8790",marginTop:7,marginBottom:25},field:{marginBottom:14},label:{fontSize:10,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#596772",marginBottom:6},input:{height:49,borderWidth:1,borderColor:"#DCE3E8",borderRadius:12,backgroundColor:"#FAFBFC",paddingHorizontal:14,fontSize:13,fontFamily:"GoogleSansFlex_400Regular",color:"#182633"},button:{height:50,borderRadius:13,backgroundColor:"#425F8E",alignItems:"center",justifyContent:"center",marginTop:5},buttonText:{fontSize:13,fontFamily:"GoogleSansFlex_800ExtraBold",fontWeight:"800",color:"#fff"},link:{alignItems:"center",paddingVertical:16},linkText:{fontSize:11,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#425F8E"},sandbox:{textAlign:"center",fontSize:8,fontFamily:"GoogleSansFlex_800ExtraBold",fontWeight:"800",letterSpacing:1.1,color:"#9AA4AB",marginTop:22},registrationCard:{backgroundColor:"#F9FBFD",borderWidth:1,borderColor:"#DCE3E8",borderRadius:20,padding:20,marginBottom:10},registrationEyebrow:{fontSize:9,fontFamily:"GoogleSansFlex_800ExtraBold",fontWeight:"800",letterSpacing:1.2,color:"#3E765D"},registrationTitle:{fontSize:18,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#1E2C37",marginTop:7},registrationNumber:{fontSize:28,fontFamily:"GoogleSansFlex_900Black",fontWeight:"900",color:"#123B86",letterSpacing:.5,marginTop:9},registrationHint:{fontSize:10,fontFamily:"GoogleSansFlex_400Regular",color:"#7B8790",lineHeight:16,marginTop:8,marginBottom:10}
+ app:{flex:1,backgroundColor:"#F5F8FC"},loading:{flex:1,backgroundColor:"#F5F8FC",alignItems:"center",justifyContent:"center"},
+ auth:{flex:1,backgroundColor:"#FDFEFF"},authBody:{minHeight:"100%",paddingHorizontal:26,paddingTop:42,paddingBottom:32},
+ authLogo:{alignSelf:"center",marginBottom:30},authDecorOne:{position:"absolute",width:230,height:230,borderRadius:115,borderWidth:38,borderColor:"#EFF5FD",left:-155,top:85},authDecorTwo:{position:"absolute",width:220,height:220,borderRadius:110,borderWidth:32,borderColor:"#F2F6FC",right:-145,bottom:-80},authDecorThree:{position:"absolute",width:125,height:125,borderRadius:63,borderWidth:24,borderColor:"#F5F8FD",left:-80,bottom:150},
+ authTitle:{fontSize:29,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#17346E",marginTop:4},authSub:{fontSize:14,fontFamily:"GoogleSansFlex_400Regular",color:"#7D8EA8",marginTop:7,marginBottom:25},
+ field:{marginBottom:15},label:{fontSize:10,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#596B82",marginBottom:7},input:{height:54,borderWidth:1,borderColor:"#D9E3F0",borderRadius:13,backgroundColor:"#FFFFFF",paddingHorizontal:15,fontSize:14,fontFamily:"GoogleSansFlex_400Regular",color:"#172C49"},
+ securityNote:{fontSize:9,fontFamily:"GoogleSansFlex_400Regular",color:"#8A9AB1",textAlign:"right",marginTop:-3,marginBottom:8},button:{height:52,borderRadius:13,backgroundColor:"#0B4CCB",alignItems:"center",justifyContent:"center",marginTop:7},buttonText:{fontSize:14,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#fff"},link:{alignItems:"center",paddingVertical:17},linkText:{fontSize:12,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#0B4CCB"},sandbox:{textAlign:"center",fontSize:8,fontFamily:"GoogleSansFlex_800ExtraBold",fontWeight:"800",letterSpacing:1.1,color:"#9AA8BA",marginTop:18},
+ registrationCard:{backgroundColor:"#F9FBFF",borderWidth:1,borderColor:"#D9E3F0",borderRadius:20,padding:20,marginBottom:12},registrationEyebrow:{fontSize:9,fontFamily:"GoogleSansFlex_800ExtraBold",fontWeight:"800",letterSpacing:1.2,color:"#3E765D"},registrationTitle:{fontSize:18,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#1E2C42",marginTop:7},registrationNumber:{fontSize:28,fontFamily:"GoogleSansFlex_900Black",fontWeight:"900",color:"#123B86",letterSpacing:.5,marginTop:9},registrationHint:{fontSize:10,fontFamily:"GoogleSansFlex_400Regular",color:"#7B8790",lineHeight:16,marginTop:8,marginBottom:10}
 });
