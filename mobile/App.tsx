@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from "react";
-import {ActivityIndicator,Alert,SafeAreaView,ScrollView,StyleSheet,Text,TextInput,View,Pressable} from "react-native";
+import {ActivityIndicator,Alert,ScrollView,StyleSheet,Text,TextInput,View,Pressable} from "react-native";
+import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import {Platform} from "react-native";
@@ -38,7 +39,7 @@ type Transfer={paymentNumber:string;transactionNumber:string;status:string;curre
 type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 
 export default function App(){
- const [fontsLoaded]=useFonts({GoogleSansFlex_400Regular,GoogleSansFlex_500Medium,GoogleSansFlex_600SemiBold,GoogleSansFlex_700Bold,GoogleSansFlex_800ExtraBold,GoogleSansFlex_900Black});
+ const [fontsLoaded,fontError]=useFonts({GoogleSansFlex_400Regular,GoogleSansFlex_500Medium,GoogleSansFlex_600SemiBold,GoogleSansFlex_700Bold,GoogleSansFlex_800ExtraBold,GoogleSansFlex_900Black});
  const [auth,setAuth]=useState<Auth|null>(null);
  const [wallet,setWallet]=useState<Wallet|null>(null);
  const [entries,setEntries]=useState<Entry[]>([]);
@@ -176,10 +177,10 @@ export default function App(){
   setAuth(null);setWallet(null);setEntries([]);setBeneficiaries([]);
  }
 
- if(!fontsLoaded||loading)return <SafeAreaView style={x.loading}><ActivityIndicator size="large" color="#425F8E"/></SafeAreaView>;
- if(!auth)return <Auth mode={mode} registeredEpayNumber={registeredEpayNumber} onDismissRegistration={()=>setRegisteredEpayNumber(null)} busy={busy} user={user} password={password} first={first} last={last} phone={phone} otpChallenge={otpChallenge} otpCode={otpCode} setOtpCode={setOtpCode} setUser={setUser} setPassword={setPassword} setFirst={setFirst} setLast={setLast} onLogin={login} onVerifyDevice={verifyDevice} onRegister={register} setPhone={setPhone} onMode={setMode}/>;
+ if(!fontsLoaded&&!fontError)return <SafeAreaProvider><SafeAreaView style={x.loading}><ActivityIndicator size="large" color="#425F8E"/></SafeAreaView></SafeAreaProvider>;
+ if(!auth)return <SafeAreaProvider><Auth mode={mode} registeredEpayNumber={registeredEpayNumber} onDismissRegistration={()=>setRegisteredEpayNumber(null)} busy={busy} user={user} password={password} first={first} last={last} phone={phone} otpChallenge={otpChallenge} otpCode={otpCode} setOtpCode={setOtpCode} setUser={setUser} setPassword={setPassword} setFirst={setFirst} setLast={setLast} onLogin={login} onVerifyDevice={verifyDevice} onRegister={register} setPhone={setPhone} onMode={setMode}/></SafeAreaProvider>;
 
- return <SafeAreaView style={x.app}>
+ return <SafeAreaProvider><SafeAreaView style={x.app}>
   <StatusBar style="dark"/>
   <ReferenceBankingUI
    wallet={wallet}
@@ -194,20 +195,30 @@ export default function App(){
    onRemoveBeneficiary={removeBeneficiary}
    onPaymentDetail={paymentDetail}
   />
- </SafeAreaView>;
+ </SafeAreaView></SafeAreaProvider>;
 }
 
 function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,registeredEpayNumber,setOtpCode,setUser,setPassword,setFirst,setLast,setPhone,onLogin,onVerifyDevice,onRegister,onMode,onDismissRegistration}:{mode:"login"|"register";busy:boolean;user:string;password:string;first:string;last:string;phone:string;otpChallenge:string|null;otpCode:string;registeredEpayNumber:string|null;setOtpCode:(v:string)=>void;setUser:(v:string)=>void;setPassword:(v:string)=>void;setFirst:(v:string)=>void;setLast:(v:string)=>void;setPhone:(v:string)=>void;onLogin:()=>void;onVerifyDevice:()=>void;onRegister:()=>void;onMode:(v:"login"|"register")=>void;onDismissRegistration:()=>void}){
  return <SafeAreaView style={x.auth}><StatusBar style="dark"/><ScrollView contentContainerStyle={x.authBody}>
   <EpayLogo width={185} height={55} style={x.logo}/>
   <Text style={x.authTitle}>{mode==="login"?"Welcome Back":"Create your wallet"}</Text>
-  <Text style={x.authSub}>{mode==="login"?"Sign in to your e-Pay wallet.":"Open your e-Pay wallet."}</Text>
+  <Text style={x.authSub}>{mode==="login"?"Sign in to your e-Pay wallet.":"Open your e-Pay wallet. Your e-Pay number is created automatically."}</Text>
+  {registeredEpayNumber&&mode==="register"&&<View style={x.registrationCard}>
+   <Text style={x.registrationEyebrow}>ACCOUNT CREATED</Text>
+   <Text style={x.registrationTitle}>Your e-pay number</Text>
+   <Text style={x.registrationNumber}>{registeredEpayNumber}</Text>
+   <Text style={x.registrationHint}>Save this number. You will use it to sign in to your e-Pay wallet.</Text>
+   <Pressable style={x.button} onPress={()=>{setUser(registeredEpayNumber);onDismissRegistration();onMode("login")}}>
+    <Text style={x.buttonText}>Continue to sign in</Text>
+   </Pressable>
+  </View>}
   {otpChallenge?
    <><Text style={x.authSub}>Enter the 6-digit code sent to your registered mobile number.</Text><Field label="Verification code" value={otpCode} onChange={setOtpCode} placeholder="123456"/><Pressable style={x.button} onPress={onVerifyDevice} disabled={busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={x.buttonText}>Verify device</Text>}</Pressable><Pressable style={x.link} onPress={onLogin}><Text style={x.linkText}>Send another code</Text></Pressable></>
-   :
+   : registeredEpayNumber&&mode==="register"?null:
    <>
     {mode==="register"&&<><Field label="First name" value={first} onChange={setFirst}/><Field label="Last name" value={last} onChange={setLast}/><Field label="Mobile number" value={phone} onChange={setPhone} placeholder="+2637..."/></>}
-    <Field label="e-Pay number" value={user} onChange={setUser} placeholder="EPY-..."/>
+    {mode==="login"&&<Field label="e-Pay number" value={user} onChange={setUser} placeholder="EPY-..."/>
+    }
     <Field label="Password" value={password} onChange={setPassword} secure/>
     <Pressable style={x.button} onPress={mode==="login"?onLogin:onRegister} disabled={busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={x.buttonText}>{mode==="login"?"Sign in":"Create wallet"}</Text>}</Pressable>
    </>
