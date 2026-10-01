@@ -1,6 +1,7 @@
 import React,{useMemo,useState} from "react";
 import {ActivityIndicator,Alert,KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
+import EpayLogo from "./EpayLogo";
 
 type Wallet={walletNumber:string;availableBalance:number;currencyCode:string};
 type Entry={transactionNumber:string;transactionType:string;amount:number;currencyCode:string;direction:string;reference:string;createdAt:string};
@@ -73,7 +74,7 @@ export default function ReferenceBankingUI({
 
 function Home({wallet,entries,onSend,onFund,onReceive,onTransactions}:{wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onTransactions:()=>void}){
  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.home}>
-  <View style={s.header}><View><Text style={s.welcome}>Welcome back 👋</Text><Text style={s.name}>e-Pay Customer</Text></View><Avatar initials="EP"/></View>
+  <View style={s.header}><View><EpayLogo width={112} height={34}/><Text style={s.welcome}>Welcome back 👋</Text></View><Avatar initials="EP"/></View>
   <View style={s.balance}><View style={s.balanceTop}><View style={s.balanceLabel}><Ionicons name="wallet-outline" size={15} color="#53616D"/><Text style={s.balanceLabelText}>Available Balance</Text></View><Ionicons name="lock-closed-outline" size={14} color="#73818C"/></View><Text style={s.amount}>{wallet?money(wallet.availableBalance,wallet.currencyCode):"—"}</Text><Text style={s.walletRef}>{wallet?.walletNumber||"Wallet loading..."}</Text></View>
   <Text style={s.section}>Quick Actions</Text>
   <View style={s.quickRow}><Quick icon="paper-plane-outline" title="Send" onPress={onSend}/><Quick icon="add-circle-outline" title="Add Funds" onPress={onFund}/><Quick icon="download-outline" title="Receive" onPress={onReceive}/></View>
