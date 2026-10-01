@@ -46,6 +46,7 @@ export default function App(){
  const [entries,setEntries]=useState<Entry[]>([]);
  const [beneficiaries,setBeneficiaries]=useState<Beneficiary[]>([]);
  const [loading,setLoading]=useState(true);
+ const [splash,setSplash]=useState(true);
  const [mode,setMode]=useState<"login"|"register">("login");
  const [busy,setBusy]=useState(false);
  const [user,setUser]=useState("");
@@ -57,7 +58,12 @@ export default function App(){
  const [otpCode,setOtpCode]=useState("");
  const [registeredEpayNumber,setRegisteredEpayNumber]=useState<string|null>(null);
 
- useEffect(()=>{SecureStore.getItemAsync("epay.auth").then(v=>{if(v){try{setAuth(JSON.parse(v))}catch{SecureStore.deleteItemAsync("epay.auth")}}setLoading(false)})},[]);
+ useEffect(()=>{
+  let mounted=true;
+  SecureStore.getItemAsync("epay.auth").then(v=>{if(!mounted)return;if(v){try{setAuth(JSON.parse(v))}catch{SecureStore.deleteItemAsync("epay.auth")}}setLoading(false)});
+  const timer=setTimeout(()=>setSplash(false),1100);
+  return()=>{mounted=false;clearTimeout(timer)};
+ },[]);
  useEffect(()=>{if(auth)refresh()},[auth]);
 
  async function authApi(path:string,init:RequestInit={},current=auth){
@@ -178,7 +184,7 @@ export default function App(){
   setAuth(null);setWallet(null);setEntries([]);setBeneficiaries([]);
  }
 
- if((!fontsLoaded&&!fontError)||loading)return <SafeAreaProvider><SafeAreaView style={x.loading}><ActivityIndicator size="large" color="#425F8E"/></SafeAreaView></SafeAreaProvider>;
+ if((!fontsLoaded&&!fontError)||loading||splash)return <Splash/>;
  if(!auth)return <SafeAreaProvider><Auth mode={mode} registeredEpayNumber={registeredEpayNumber} onDismissRegistration={()=>setRegisteredEpayNumber(null)} busy={busy} user={user} password={password} first={first} last={last} phone={phone} otpChallenge={otpChallenge} otpCode={otpCode} setOtpCode={setOtpCode} setUser={setUser} setPassword={setPassword} setFirst={setFirst} setLast={setLast} onLogin={login} onVerifyDevice={verifyDevice} onRegister={register} setPhone={setPhone} onMode={setMode}/></SafeAreaProvider>;
 
  return <SafeAreaProvider><SafeAreaView style={x.app}>
@@ -197,6 +203,21 @@ export default function App(){
    onPaymentDetail={paymentDetail}
   />
  </SafeAreaView></SafeAreaProvider>;
+}
+
+function Splash(){
+ return <SafeAreaProvider><SafeAreaView style={x.splash}>
+  <StatusBar style="dark"/>
+  <View pointerEvents="none" style={x.splashArcOne}/>
+  <View pointerEvents="none" style={x.splashArcTwo}/>
+  <View pointerEvents="none" style={x.splashArcThree}/>
+  <EpayLogo width={300} height={120}/>
+  <Text style={x.splashTagline}>Send. Receive. Pay. Grow.</Text>
+  <View style={x.splashBottom}>
+   <View style={x.loaderRing}><View style={x.loaderGap}/></View>
+   <Text style={x.splashLoading}>Getting things ready...</Text>
+  </View>
+ </SafeAreaView></SafeAreaProvider>
 }
 
 function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,registeredEpayNumber,setOtpCode,setUser,setPassword,setFirst,setLast,setPhone,onLogin,onVerifyDevice,onRegister,onMode,onDismissRegistration}:{mode:"login"|"register";busy:boolean;user:string;password:string;first:string;last:string;phone:string;otpChallenge:string|null;otpCode:string;registeredEpayNumber:string|null;setOtpCode:(v:string)=>void;setUser:(v:string)=>void;setPassword:(v:string)=>void;setFirst:(v:string)=>void;setLast:(v:string)=>void;setPhone:(v:string)=>void;onLogin:()=>void;onVerifyDevice:()=>void;onRegister:()=>void;onMode:(v:"login"|"register")=>void;onDismissRegistration:()=>void}){
@@ -223,7 +244,16 @@ function Field({label,value,onChange,placeholder,secure}:{label:string;value:str
 
 const x=StyleSheet.create({
  app:{flex:1,backgroundColor:"#F5F8FC"},loading:{flex:1,backgroundColor:"#F5F8FC",alignItems:"center",justifyContent:"center"},
- auth:{flex:1,backgroundColor:"#FDFEFF"},authBody:{minHeight:"100%",paddingHorizontal:26,paddingTop:42,paddingBottom:32},
+ auth:{flex:1,backgroundColor:"#FDFEFF"},authBody:{minHeight:"100%",paddingHorizontal:26,paddingTop:26,paddingBottom:32},
+ splash:{flex:1,backgroundColor:"#FDFEFF",alignItems:"center",justifyContent:"center",overflow:"hidden"},
+ splashTagline:{fontSize:16,fontFamily:"GoogleSansFlex_400Regular",color:"#24365C",marginTop:2},
+ splashBottom:{position:"absolute",bottom:110,alignItems:"center"},
+ splashLoading:{fontSize:10,fontFamily:"GoogleSansFlex_400Regular",color:"#8793A5",marginTop:12},
+ loaderRing:{width:54,height:54,borderRadius:27,borderWidth:6,borderColor:"#DCE8FB",borderTopColor:"#0B63E8",transform:[{rotate:"-35deg"}],alignItems:"center",justifyContent:"center"},
+ loaderGap:{width:40,height:40,borderRadius:20,backgroundColor:"#FDFEFF"},
+ splashArcOne:{position:"absolute",width:300,height:300,borderRadius:150,borderWidth:28,borderColor:"#EEF4FD",left:-210,top:120},
+ splashArcTwo:{position:"absolute",width:270,height:270,borderRadius:135,borderWidth:28,borderColor:"#F1F6FD",right:-185,bottom:-100},
+ splashArcThree:{position:"absolute",width:190,height:190,borderRadius:95,borderWidth:24,borderColor:"#F5F8FD",left:-95,bottom:150},
  authLogo:{alignSelf:"center",marginBottom:30},authDecorOne:{position:"absolute",width:230,height:230,borderRadius:115,borderWidth:38,borderColor:"#EFF5FD",left:-155,top:85},authDecorTwo:{position:"absolute",width:220,height:220,borderRadius:110,borderWidth:32,borderColor:"#F2F6FC",right:-145,bottom:-80},authDecorThree:{position:"absolute",width:125,height:125,borderRadius:63,borderWidth:24,borderColor:"#F5F8FD",left:-80,bottom:150},
  authTitle:{fontSize:29,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#17346E",marginTop:4},authSub:{fontSize:14,fontFamily:"GoogleSansFlex_400Regular",color:"#7D8EA8",marginTop:7,marginBottom:25},
  field:{marginBottom:15},label:{fontSize:10,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#596B82",marginBottom:7},input:{height:54,borderWidth:1,borderColor:"#D9E3F0",borderRadius:13,backgroundColor:"#FFFFFF",paddingHorizontal:15,fontSize:14,fontFamily:"GoogleSansFlex_400Regular",color:"#172C49"},
