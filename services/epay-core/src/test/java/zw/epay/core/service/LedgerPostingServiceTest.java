@@ -49,7 +49,7 @@ class LedgerPostingServiceTest {
         when(accounts.findById(debit)).thenReturn(java.util.Optional.of(debitAccount));
         when(accounts.findById(credit)).thenReturn(java.util.Optional.of(creditAccount));
 
-        LedgerPostingService service = new LedgerPostingService(transactions, journals, lines);
+        LedgerPostingService service = new LedgerPostingService(transactions, journals, lines, accounts);
 
         var posted = service.post(
                 "TEST_TRANSFER", "TEST-1", "Test posting", "TEST",
