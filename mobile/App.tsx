@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store";
 import {Platform} from "react-native";
 import {StatusBar} from "expo-status-bar";
 import ReferenceBankingUI from "./ReferenceBankingUI";
+import EpayLogo from "./EpayLogo";
 
 const API=process.env.EXPO_PUBLIC_API_BASE_URL||"http://10.0.2.2:8090";
 const key=()=> "mobile-"+Date.now()+"-"+Math.random().toString(36).slice(2,12);
@@ -190,7 +191,7 @@ export default function App(){
 
 function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,setOtpCode,setUser,setPassword,setFirst,setLast,setPhone,onLogin,onVerifyDevice,onRegister,onMode}:{mode:"login"|"register";busy:boolean;user:string;password:string;first:string;last:string;phone:string;otpChallenge:string|null;otpCode:string;setOtpCode:(v:string)=>void;setUser:(v:string)=>void;setPassword:(v:string)=>void;setFirst:(v:string)=>void;setLast:(v:string)=>void;setPhone:(v:string)=>void;onLogin:()=>void;onVerifyDevice:()=>void;onRegister:()=>void;onMode:(v:"login"|"register")=>void}){
  return <SafeAreaView style={x.auth}><StatusBar style="dark"/><ScrollView contentContainerStyle={x.authBody}>
-  <View style={x.logo}><Text style={x.logoText}>e</Text></View>
+  <EpayLogo width={185} height={55} style={x.logo}/>
   <Text style={x.authTitle}>{mode==="login"?"Welcome Back":"Create your wallet"}</Text>
   <Text style={x.authSub}>{mode==="login"?"Sign in to your e-Pay wallet.":"Open your e-Pay wallet."}</Text>
   {otpChallenge?
@@ -213,5 +214,5 @@ function Field({label,value,onChange,placeholder,secure}:{label:string;value:str
 }
 
 const x=StyleSheet.create({
- app:{flex:1,backgroundColor:"#F1F5F9"},loading:{flex:1,backgroundColor:"#F1F5F9",alignItems:"center",justifyContent:"center"},auth:{flex:1,backgroundColor:"#F1F5F9"},authBody:{padding:25,paddingTop:65},logo:{width:54,height:54,borderRadius:17,backgroundColor:"#425F8E",alignItems:"center",justifyContent:"center",marginBottom:25},logoText:{fontSize:29,fontWeight:"900",color:"#fff"},authTitle:{fontSize:29,fontWeight:"600",color:"#17242E"},authSub:{fontSize:12,color:"#7B8790",marginTop:7,marginBottom:25},field:{marginBottom:14},label:{fontSize:10,fontWeight:"700",color:"#596772",marginBottom:6},input:{height:49,borderWidth:1,borderColor:"#DCE3E8",borderRadius:12,backgroundColor:"#FAFBFC",paddingHorizontal:14,fontSize:13,color:"#182633"},button:{height:50,borderRadius:13,backgroundColor:"#425F8E",alignItems:"center",justifyContent:"center",marginTop:5},buttonText:{fontSize:13,fontWeight:"800",color:"#fff"},link:{alignItems:"center",paddingVertical:16},linkText:{fontSize:11,fontWeight:"700",color:"#425F8E"},sandbox:{textAlign:"center",fontSize:8,fontWeight:"800",letterSpacing:1.1,color:"#9AA4AB",marginTop:22}
+ app:{flex:1,backgroundColor:"#F1F5F9"},loading:{flex:1,backgroundColor:"#F1F5F9",alignItems:"center",justifyContent:"center"},auth:{flex:1,backgroundColor:"#F1F5F9"},authBody:{padding:25,paddingTop:65},logo:{marginBottom:25},authTitle:{fontSize:29,fontWeight:"600",color:"#17242E"},authSub:{fontSize:12,color:"#7B8790",marginTop:7,marginBottom:25},field:{marginBottom:14},label:{fontSize:10,fontWeight:"700",color:"#596772",marginBottom:6},input:{height:49,borderWidth:1,borderColor:"#DCE3E8",borderRadius:12,backgroundColor:"#FAFBFC",paddingHorizontal:14,fontSize:13,color:"#182633"},button:{height:50,borderRadius:13,backgroundColor:"#425F8E",alignItems:"center",justifyContent:"center",marginTop:5},buttonText:{fontSize:13,fontWeight:"800",color:"#fff"},link:{alignItems:"center",paddingVertical:16},linkText:{fontSize:11,fontWeight:"700",color:"#425F8E"},sandbox:{textAlign:"center",fontSize:8,fontWeight:"800",letterSpacing:1.1,color:"#9AA4AB",marginTop:22}
 });
