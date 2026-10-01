@@ -222,7 +222,8 @@ function Splash(){
 }
 
 function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,registeredEpayNumber,setOtpCode,setUser,setPassword,setFirst,setLast,setPhone,onLogin,onVerifyDevice,onRegister,onMode,onDismissRegistration}:{mode:"login"|"register";busy:boolean;user:string;password:string;first:string;last:string;phone:string;otpChallenge:string|null;otpCode:string;registeredEpayNumber:string|null;setOtpCode:(v:string)=>void;setUser:(v:string)=>void;setPassword:(v:string)=>void;setFirst:(v:string)=>void;setLast:(v:string)=>void;setPhone:(v:string)=>void;onLogin:()=>void;onVerifyDevice:()=>void;onRegister:()=>void;onMode:(v:"login"|"register")=>void;onDismissRegistration:()=>void}){
- const inputIcon=mode==="login"?"mail-outline":"person-outline";
+ const [showPassword,setShowPassword]=useState(false);
+ const inputIcon=mode==="login"?"card-outline":"person-outline";
  return <SafeAreaView style={x.auth}>
   <StatusBar style="dark"/>
   <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={x.authBody}>
@@ -253,8 +254,8 @@ function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,reg
       <Field icon="person-outline" label="Last name" value={last} onChange={setLast} placeholder="Last name"/>
       <Field icon="call-outline" label="Mobile number" value={phone} onChange={setPhone} placeholder="+263 7..." keyboardType="phone-pad"/>
     </>}
-    {mode==="login"&&<Field icon={inputIcon} label="Phone number or email" value={user} onChange={setUser} placeholder="Phone number or email" keyboardType="default"/>}
-    <Field icon="lock-closed-outline" label="Password" value={password} onChange={setPassword} placeholder="Password" secure trailing/>
+    {mode==="login"&&<Field icon={inputIcon} label="e-Pay number" value={user} onChange={setUser} placeholder="EPY-..." keyboardType="default"/>}
+    <Field icon="lock-closed-outline" label="Password" value={password} onChange={setPassword} placeholder="Password" secure={!showPassword} trailing onTrailing={()=>setShowPassword(v=>!v)}/>
     {mode==="login"&&<Pressable style={x.forgot}><Text style={x.forgotText}>Forgot password?</Text></Pressable>}
     <Pressable style={x.button} onPress={mode==="login"?onLogin:onRegister} disabled={busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={x.buttonText}>{mode==="login"?"Sign in":"Create account"}</Text>}</Pressable>
     {mode==="login"&&<>
@@ -273,13 +274,13 @@ function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,reg
   </ScrollView>
  </SafeAreaView>
 }
-function Field({label,value,onChange,placeholder,secure,icon,trailing,keyboardType,maxLength}:{label:string;value:string;onChange:(v:string)=>void;placeholder?:string;secure?:boolean;icon?:any;trailing?:boolean;keyboardType?:any;maxLength?:number}){
+function Field({label,value,onChange,placeholder,secure,icon,trailing,onTrailing,keyboardType,maxLength}:{label:string;value:string;onChange:(v:string)=>void;placeholder?:string;secure?:boolean;icon?:any;trailing?:boolean;onTrailing?:()=>void;keyboardType?:any;maxLength?:number}){
  return <View style={x.field}>
   <Text style={x.label}>{label}</Text>
   <View style={x.inputWrap}>
    {icon&&<Ionicons name={icon} size={20} color="#667A93" style={x.inputIcon}/>}
    <TextInput style={[x.input,icon&&x.inputWithIcon]} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#98A6B8" secureTextEntry={secure} autoCapitalize="none" keyboardType={keyboardType} maxLength={maxLength}/>
-   {trailing&&<Pressable style={x.trailing}><Ionicons name="eye-outline" size={20} color="#667A93"/></Pressable>}
+   {trailing&&<Pressable style={x.trailing} onPress={onTrailing}><Ionicons name={secure?"eye-outline":"eye-off-outline"} size={20} color="#667A93"/></Pressable>}
   </View>
  </View>
 }
