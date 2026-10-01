@@ -114,8 +114,12 @@ class RefundServiceTest {
         setId(payment, paymentId);
         when(payments.findByPaymentNumberForUpdate("PAY-123")).thenReturn(Optional.of(payment));
 
+        UUID unauthorized = UUID.randomUUID();
+        var unauthorizedCustomer = new zw.epay.core.domain.Customer(unauthorized, "EPY-OTHER", "Other", null, "Customer", "ZWE", "ZWE");
+        when(customers.findById(unauthorized)).thenReturn(Optional.of(unauthorizedCustomer));
+
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                service.refund(UUID.randomUUID(), "PAY-123",
+                service.refund(unauthorized, "PAY-123",
                         new RefundRequest(new BigDecimal("10.00"), "USD", "test"), "refund-1", "1234"));
 
         assertEquals("REFUND_NOT_AUTHORIZED", ex.getMessage());
