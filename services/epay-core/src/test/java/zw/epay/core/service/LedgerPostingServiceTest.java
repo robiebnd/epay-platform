@@ -8,6 +8,8 @@ import zw.epay.core.domain.LedgerTransaction;
 import zw.epay.core.repository.JournalEntryRepository;
 import zw.epay.core.repository.JournalLineRepository;
 import zw.epay.core.repository.LedgerTransactionRepository;
+import zw.epay.core.repository.LedgerAccountRepository;
+import zw.epay.core.domain.LedgerAccount;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -23,6 +25,7 @@ class LedgerPostingServiceTest {
         LedgerTransactionRepository transactions = mock(LedgerTransactionRepository.class);
         JournalEntryRepository journals = mock(JournalEntryRepository.class);
         JournalLineRepository lines = mock(JournalLineRepository.class);
+        LedgerAccountRepository accounts = mock(LedgerAccountRepository.class);
 
         UUID txId = UUID.randomUUID();
         UUID journalId = UUID.randomUUID();
@@ -37,10 +40,17 @@ class LedgerPostingServiceTest {
             return entry;
         });
 
-        LedgerPostingService service = new LedgerPostingService(transactions, journals, lines);
-
         UUID debit = UUID.randomUUID();
         UUID credit = UUID.randomUUID();
+        LedgerAccount debitAccount = new LedgerAccount("A-DEBIT", "Debit", "LIABILITY", "CUSTOMER", UUID.randomUUID(), "USD");
+        LedgerAccount creditAccount = new LedgerAccount("A-CREDIT", "Credit", "LIABILITY", "CUSTOMER", UUID.randomUUID(), "USD");
+        setId(debitAccount, debit);
+        setId(creditAccount, credit);
+        when(accounts.findById(debit)).thenReturn(java.util.Optional.of(debitAccount));
+        when(accounts.findById(credit)).thenReturn(java.util.Optional.of(creditAccount));
+
+        LedgerPostingService service = new LedgerPostingService(transactions, journals, lines);
+
         var posted = service.post(
                 "TEST_TRANSFER", "TEST-1", "Test posting", "TEST",
                 debit, credit, new BigDecimal("100.00"), "USD");
@@ -70,6 +80,16 @@ class LedgerPostingServiceTest {
             var field = LedgerTransaction.class.getDeclaredField("id");
             field.setAccessible(true);
             field.set(tx, id);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static void setId(LedgerAccount account, UUID id) {
+        try {
+            var field = LedgerAccount.class.getDeclaredField("id");
+            field.setAccessible(true);
+            field.set(account, id);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
