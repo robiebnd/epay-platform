@@ -24,6 +24,8 @@ class RefundServiceTest {
     private LedgerPostingService ledger;
     private LedgerTransactionRepository transactions;
     private FinancialEventService events;
+    private TransactionPinService pinService;
+    private CustomerRepository customers;
     private RefundService service;
 
     private UUID payer;
@@ -38,11 +40,16 @@ class RefundServiceTest {
         ledger = mock(LedgerPostingService.class);
         transactions = mock(LedgerTransactionRepository.class);
         events = mock(FinancialEventService.class);
-        service = new RefundService(payments, refunds, accounts, ledger, transactions, events);
+        pinService = mock(TransactionPinService.class);
+        customers = mock(CustomerRepository.class);
+        service = new RefundService(payments, refunds, accounts, ledger, transactions, events, pinService, customers);
 
         payer = UUID.randomUUID();
         payee = UUID.randomUUID();
         paymentId = UUID.randomUUID();
+        var customer = new zw.epay.core.domain.Customer(payer, "EPY-TEST", "Test", null, "Payer", "ZWE", "ZWE");
+        when(customers.findById(payer)).thenReturn(Optional.of(customer));
+        doNothing().when(pinService).verify(eq(payer), anyString());
     }
 
     @Test
@@ -70,7 +77,7 @@ class RefundServiceTest {
 
         RefundResponseAssertions result = new RefundResponseAssertions(
                 service.refund(payer, "PAY-123",
-                        new RefundRequest(new BigDecimal("40.00"), "USD", null), "refund-1"));
+                        new RefundRequest(new BigDecimal("40.00"), "USD", null), "refund-1", "1234"));
 
         assertEquals("PAY-123", result.paymentNumber());
         assertEquals(new BigDecimal("40.00"), result.amount());
@@ -94,7 +101,7 @@ class RefundServiceTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
                 service.refund(payer, "PAY-123",
-                        new RefundRequest(new BigDecimal("30.00"), "USD", "too much"), "refund-1"));
+                        new RefundRequest(new BigDecimal("30.00"), "USD", "too much"), "refund-1", "1234"));
 
         assertEquals("REFUND_EXCEEDS_REMAINING_AMOUNT", ex.getMessage());
         verifyNoInteractions(ledger);
@@ -109,7 +116,7 @@ class RefundServiceTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
                 service.refund(UUID.randomUUID(), "PAY-123",
-                        new RefundRequest(new BigDecimal("10.00"), "USD", "test"), "refund-1"));
+                        new RefundRequest(new BigDecimal("10.00"), "USD", "test"), "refund-1", "1234"));
 
         assertEquals("REFUND_NOT_AUTHORIZED", ex.getMessage());
     }
@@ -131,7 +138,7 @@ class RefundServiceTest {
         when(refunds.sumCompletedAmount(paymentId)).thenReturn(new BigDecimal("25.00"));
 
         var result = service.refund(payer, "PAY-123",
-                new RefundRequest(new BigDecimal("25.00"), "USD", "duplicate"), "refund-1");
+                new RefundRequest(new BigDecimal("25.00"), "USD", "duplicate"), "refund-1", "1234");
 
         assertEquals("REF-123", result.refundNumber());
         assertEquals("TXN-REF-EXISTING", result.transactionNumber());
