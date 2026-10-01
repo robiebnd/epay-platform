@@ -55,6 +55,7 @@ public class SandboxFunding {
         createdAt = OffsetDateTime.now(java.time.ZoneOffset.UTC);
     }
 
+    public UUID getId() { return id; }
     public String getFundingNumber() { return fundingNumber; }
     public BigDecimal getAmount() { return amount; }
     public String getCurrencyCode() { return currencyCode; }
