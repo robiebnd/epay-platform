@@ -6,10 +6,12 @@ const logo=require("./assets/Epay-Logo.png");
 export default function EpayLogo({
   width=185,
   height=55,
+  tintColor,
   style
 }:{
   width?:number;
   height?:number;
+  tintColor?:string;
   style?:StyleProp<ImageStyle>
 }){
   return (
@@ -17,14 +19,12 @@ export default function EpayLogo({
       accessibilityLabel="e-pay"
       source={logo}
       resizeMode="contain"
+      tintColor={tintColor}
       style={[styles.logo,{width,height},style]}
     />
   );
 }
 
 const styles=StyleSheet.create({
-  logo:{
-    width:185,
-    height:55
-  }
+  logo:{width:185,height:55}
 });
