@@ -22,7 +22,9 @@
     "react-native": "0.86.3",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
-    "@expo-google-fonts/google-sans-flex": "^0.4.5"
+    "@expo-google-fonts/google-sans-flex": "^0.4.5",
+    "expo-image": "~57.0.5",
+    "expo-constants": "~18.0.14"
   },
   "devDependencies": {
     "@types/react": "~19.2.4",
