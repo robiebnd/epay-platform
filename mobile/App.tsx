@@ -17,7 +17,16 @@ import {GoogleSansFlex_700Bold} from "@expo-google-fonts/google-sans-flex/700Bol
 import {GoogleSansFlex_800ExtraBold} from "@expo-google-fonts/google-sans-flex/800ExtraBold";
 import {GoogleSansFlex_900Black} from "@expo-google-fonts/google-sans-flex/900Black";
 
-const API=process.env.EXPO_PUBLIC_API_BASE_URL||"http://10.0.2.2:8090";
+import Constants from "expo-constants";
+function resolveApiBase(){
+ const configured=process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+ if(configured)return configured.replace(/\\/+$/,"");
+ const hostUri=Constants.expoConfig?.hostUri;
+ const host=hostUri?.split(":")[0];
+ if(host&&host!=="localhost"&&host!=="127.0.0.1")return "http://"+host+":8090";
+ return Platform.OS==="android"?"http://10.0.2.2:8090":"http://localhost:8090";
+}
+const API=resolveApiBase();
 const key=()=> "mobile-"+Date.now()+"-"+Math.random().toString(36).slice(2,12);
 
 async function api(path:string,init:RequestInit={},token?:string){
