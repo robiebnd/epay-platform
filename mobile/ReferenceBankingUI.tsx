@@ -85,7 +85,7 @@ function Home({wallet,entries,onSend,onFund,onReceive,onTransactions}:{wallet:Wa
     <Quick icon="paper-plane-outline" title="Send" onPress={onSend}/><Quick icon="download-outline" title="Receive" onPress={onReceive}/><Quick icon="scan-outline" title="Scan" onPress={()=>Alert.alert("QR","QR payments will be connected to the QR payment domain.")}/><Quick icon="ellipsis-horizontal" title="More" onPress={()=>Alert.alert("More","More e-Pay services will appear here.")}/>
    </View>
   </View>
-  <View style={s.promo}><View style={s.promoIcon}><Ionicons name="shield-checkmark-outline" size={20} color="#FFFFFF"/></View><View style={s.promoMain}><Text style={s.promoTitle}>Faster, safer payments</Text><Text style={s.promoText}>Send money, pay bills and more{\n}with e-pay.</Text></View><Ionicons name="chevron-forward" size={18} color="#1D477D"/></View>
+  <View style={s.promo}><View style={s.promoIcon}><Ionicons name="shield-checkmark-outline" size={20} color="#FFFFFF"/></View><View style={s.promoMain}><Text style={s.promoTitle}>Faster, safer payments</Text><Text style={s.promoText}>Send money, pay bills and more{"\n"}with e-pay.</Text></View><Ionicons name="chevron-forward" size={18} color="#1D477D"/></View>
   <Text style={s.section}>Quick Actions</Text>
   <View style={s.actionGrid}>
    <Action icon="phone-portrait-outline" title="Airtime" onPress={()=>Alert.alert("Coming soon","Airtime services will be connected to the airtime domain.")}/>
