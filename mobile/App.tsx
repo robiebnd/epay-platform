@@ -20,7 +20,7 @@ import {GoogleSansFlex_900Black} from "@expo-google-fonts/google-sans-flex/900Bl
 import Constants from "expo-constants";
 function resolveApiBase(){
  const configured=process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
- if(configured)return configured.replace(/\\/+$/,"");
+ if(configured)return configured.replace(/\/+$/,"");
  const hostUri=Constants.expoConfig?.hostUri;
  const host=hostUri?.split(":")[0];
  if(host&&host!=="localhost"&&host!=="127.0.0.1")return "http://"+host+":8090";
