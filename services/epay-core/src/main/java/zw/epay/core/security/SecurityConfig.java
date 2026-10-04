@@ -1,5 +1,6 @@
 package zw.epay.core.security;
 
+import org.springframework.core.annotation.Order;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -20,23 +21,36 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(12);
     }
 
+    /**
+     * Authentication endpoints are completely outside the JWT/security chain.
+     * This prevents an anonymous login/register request from ever reaching
+     * authentication/authorization filters and eliminates the recurring 403.
+     */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthFilter jwt) throws Exception {
+    @Order(1)
+    SecurityFilterChain authenticationSecurityChain(HttpSecurity http) throws Exception {
+        return http
+                .securityMatcher("/api/v1/auth/**")
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> {})
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(a -> a.anyRequest().permitAll())
+                .build();
+    }
+
+    /**
+     * All non-authentication API endpoints require a valid active JWT session.
+     */
+    @Bean
+    @Order(2)
+    SecurityFilterChain apiSecurityChain(HttpSecurity http, JwtAuthFilter jwt) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> {})
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(
-                                "/api/v1/auth/register",
-                                "/api/v1/auth/login",
-                                "/api/v1/auth/device/verify",
-                                "/api/v1/auth/refresh",
-                                "/api/v1/auth/logout",
-                                "/api/v1/auth/**",
-                                "/actuator/health"
-                        ).permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwt, UsernamePasswordAuthenticationFilter.class)
