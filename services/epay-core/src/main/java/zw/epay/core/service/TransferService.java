@@ -21,9 +21,10 @@ public class TransferService {
  private final CustomerRepository customers;
  private final TransactionPinService pinService;
  private final TransferLimitService limits;
+ private final LedgerInvariantService ledgerInvariants;
 
- public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits){
-  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants){
+  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;this.ledgerInvariants=ledgerInvariants;
  }
 
  @Transactional
@@ -84,6 +85,8 @@ public class TransferService {
     destAccount,
     r.amount(),
     "USD");
+  ledgerInvariants.verifyWalletBalance(senderCustomer, source.getId(), "USD");
+  ledgerInvariants.verifyWalletBalance(dest.getOwnerId(), dest.getId(), "USD");
   Payment p=new Payment("PAY-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(),posted.transactionId(),senderCustomer,dest.getOwnerId(),r.amount(),"USD",idem,r.reference());
   p.transitionTo(Payment.PROCESSING);
   p.transitionTo(Payment.COMPLETED);
