@@ -20,6 +20,14 @@ public class OtpChallenge {
     @Column(name="created_at",nullable=false) private OffsetDateTime createdAt;
     @Column(name="verified_at") private OffsetDateTime verifiedAt;
     protected OtpChallenge(){}
+
+    @PrePersist
+    protected void onCreate(){
+        if(createdAt==null){
+            createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);
+        }
+    }
+
     public OtpChallenge(UUID userId,UUID contactId,String purpose,String codeHash,OffsetDateTime expiresAt){this(userId,contactId,purpose,codeHash,expiresAt,null);}
     public OtpChallenge(UUID userId,UUID contactId,String purpose,String codeHash,OffsetDateTime expiresAt,String deviceIdentifier){this.userId=userId;this.contactId=contactId;this.purpose=purpose;this.codeHash=codeHash;this.status="PENDING";this.expiresAt=expiresAt;this.maxAttempts=5;this.deviceIdentifier=deviceIdentifier;}
     public UUID getId(){return id;} public UUID getUserId(){return userId;} public String getPurpose(){return purpose;} public String getDeviceIdentifier(){return deviceIdentifier;} public UUID getContactId(){return contactId;} public String getCodeHash(){return codeHash;} public String getStatus(){return status;} public OffsetDateTime getExpiresAt(){return expiresAt;} public int getAttempts(){return attempts;}
