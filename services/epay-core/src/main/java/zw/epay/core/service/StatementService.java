@@ -44,7 +44,7 @@ public class StatementService {
         Wallet wallet = wallets.findByOwnerIdAndCurrencyCode(customerId, currencyCode)
                 .orElseThrow(() -> new IllegalArgumentException("WALLET_NOT_FOUND"));
 
-        WalletBalance balance = balances.findByWalletIdForUpdate(wallet.getId())
+        WalletBalance balance = balances.findByWalletId(wallet.getId())
                 .orElseThrow(() -> new IllegalArgumentException("BALANCE_NOT_FOUND"));
 
         UUID accountId = accounts.findByOwnerIdAndCurrencyCode(customerId, currencyCode)
