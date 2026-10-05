@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import zw.epay.core.domain.Wallet;
 import zw.epay.core.domain.WalletBalance;
@@ -29,6 +31,7 @@ class WalletBalanceConcurrencyTest {
     PlatformTransactionManager transactionManager;
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void pessimisticWalletLockPreventsConcurrentOverspend() throws Exception {
         UUID customerA = UUID.randomUUID();
         UUID customerB = UUID.randomUUID();
