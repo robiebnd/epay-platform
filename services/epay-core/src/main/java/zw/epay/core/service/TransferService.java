@@ -36,6 +36,18 @@ public class TransferService {
   limits.validateAmount(r.amount());
   if(!"USD".equals(r.currencyCode()))throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
   payments.lockIdempotencyKey(senderCustomer + ":" + idem);
+
+  var existing=payments.findByPayerIdAndIdempotencyKey(senderCustomer,idem);
+  if(existing.isPresent()){
+   var p=existing.get();
+   if(p.getAmount().compareTo(r.amount())!=0
+       || !p.getCurrencyCode().equals(r.currencyCode())
+       || !p.getPayeeId().equals(wallets.findByWalletNumber(r.recipientWalletNumber()).map(Wallet::getOwnerId).orElse(null))){
+    throw new IllegalArgumentException("IDEMPOTENCY_KEY_REUSED");
+   }
+   return new TransferResponse(p.getPaymentNumber(),"EXISTING",p.getStatus(),p.getCurrencyCode(),p.getAmount());
+  }
+
   var senderUserId=customers.findById(senderCustomer).orElseThrow(()->new IllegalArgumentException("CUSTOMER_NOT_FOUND")).getUserId();
   pinService.verify(senderUserId,transactionPin);
 
@@ -50,8 +62,6 @@ public class TransferService {
   WalletBalance secondBalance=balances.findByWalletIdForUpdate(second).orElseThrow(()->new IllegalArgumentException("DESTINATION_BALANCE_NOT_FOUND"));
   WalletBalance sourceBalance=source.getId().equals(first)?firstBalance:secondBalance;
   WalletBalance destinationBalance=dest.getId().equals(first)?firstBalance:secondBalance;
-  var existing=payments.findByPayerIdAndIdempotencyKey(senderCustomer,idem);
-  if(existing.isPresent())return new TransferResponse(existing.get().getPaymentNumber(),"EXISTING",existing.get().getStatus(),existing.get().getCurrencyCode(),existing.get().getAmount());
   OffsetDateTime dayStart=OffsetDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay().atOffset(ZoneOffset.UTC);
   BigDecimal sentToday=payments.sumCompletedAmountSince(senderCustomer,dayStart);
   limits.validateDaily(sentToday,r.amount());
