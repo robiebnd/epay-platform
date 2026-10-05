@@ -74,7 +74,7 @@ export default function ReferenceBankingUI({
  </View>;
 }
 
-function Home({customer,wallet,entries,onSend,onFund,onReceive,onTransactions}:{wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onTransactions:()=>void}){
+function Home({customer,wallet,entries,onSend,onFund,onReceive,onTransactions}:{customer:{firstName:string;lastName:string}|null;wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onTransactions:()=>void}){
  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.home}>
   <View style={s.homeHeader}>
    <View style={s.welcomeRow}><Avatar initials="EP"/><View style={s.welcomeText}><Text style={s.welcomeSmall}>Welcome back</Text><Text style={s.welcomeName}>{customer?.firstName ? customer.firstName+" "+(customer.lastName||"") : "e-Pay Customer"}</Text></View></View>
