@@ -19,4 +19,13 @@ public interface JournalLineRepository extends JpaRepository<JournalLine,UUID>{
     BigDecimal sumAmountByJournalEntryAndDirection(
             @Param("journalEntryId") UUID journalEntryId,
             @Param("direction") String direction);
+
+    @Query("""
+        select coalesce(sum(case when l.direction = 'CREDIT' then l.amount else -l.amount end), 0)
+        from JournalLine l
+        where l.ledgerAccountId = :accountId
+          and l.currencyCode = :currencyCode
+    """)
+    BigDecimal calculateNetBalance(@Param("accountId") UUID accountId,
+                                   @Param("currencyCode") String currencyCode);
 }
