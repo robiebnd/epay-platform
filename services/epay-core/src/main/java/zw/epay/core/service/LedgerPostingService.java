@@ -81,6 +81,13 @@ public class LedgerPostingService {
         lines.save(new JournalLine(
                 journal.getId(), creditAccountId, "CREDIT", amount, currencyCode, reference));
 
+        lines.flush();
+        BigDecimal debits = lines.sumAmountByJournalEntryAndDirection(journal.getId(), "DEBIT");
+        BigDecimal credits = lines.sumAmountByJournalEntryAndDirection(journal.getId(), "CREDIT");
+        if (debits.compareTo(credits) != 0 || debits.compareTo(amount) != 0) {
+            throw new IllegalStateException("UNBALANCED_LEDGER_JOURNAL");
+        }
+
         return new PostedJournal(tx.getId(), tx.getTransactionNumber(), journal.getId());
     }
 
