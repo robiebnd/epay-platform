@@ -46,6 +46,9 @@ public class SandboxFundingService {
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");
         }
+        if (request == null) {
+            throw new IllegalArgumentException("REQUEST_REQUIRED");
+        }
         if (request.amount() == null || request.amount().signum() <= 0) {
             throw new IllegalArgumentException("INVALID_AMOUNT");
         }
@@ -55,6 +58,8 @@ public class SandboxFundingService {
         if (!CURRENCY.equals(request.currencyCode())) {
             throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
         }
+
+        fundings.lockIdempotencyKey(customerId + ":" + idempotencyKey);
 
         var wallet = wallets.findByOwnerIdAndCurrencyCode(customerId, CURRENCY)
                 .orElseThrow(() -> new IllegalArgumentException("WALLET_NOT_FOUND"));
