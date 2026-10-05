@@ -21,9 +21,20 @@ import Constants from "expo-constants";
 function resolveApiBase(){
  const configured=process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
  if(configured)return configured.replace(/\/+$/,"");
+
+ // Physical Expo Go devices must reach the development machine over LAN.
+ // Expo SDK versions expose the debugger host through slightly different
+ // config locations, so support both forms before falling back to emulator
+ // and localhost addresses.
  const hostUri=Constants.expoConfig?.hostUri;
- const host=hostUri?.split(":")[0];
- if(host&&host!=="localhost"&&host!=="127.0.0.1")return "http://"+host+":8090";
+ const debuggerHost=(Constants as any).expoGoConfig?.debuggerHost;
+ const rawHost=hostUri||debuggerHost;
+ const host=rawHost?.split(":")[0];
+
+ if(host&&host!=="localhost"&&host!=="127.0.0.1"){
+   return "http://"+host+":8090";
+ }
+
  return Platform.OS==="android"?"http://10.0.2.2:8090":"http://localhost:8090";
 }
 const API=resolveApiBase();
