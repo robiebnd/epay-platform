@@ -23,6 +23,7 @@ public class SandboxFundingService {
     private final LedgerPostingService ledger;
     private final LedgerTransactionRepository transactions;
     private final FinancialEventService events;
+    private final LedgerInvariantService ledgerInvariants;
 
     public SandboxFundingService(
             WalletLookupRepository wallets,
@@ -31,7 +32,8 @@ public class SandboxFundingService {
             SandboxFundingRepository fundings,
             LedgerPostingService ledger,
             LedgerTransactionRepository transactions,
-            FinancialEventService events) {
+            FinancialEventService events,
+            LedgerInvariantService ledgerInvariants) {
         this.wallets = wallets;
         this.balances = balances;
         this.accounts = accounts;
@@ -39,6 +41,7 @@ public class SandboxFundingService {
         this.ledger = ledger;
         this.transactions = transactions;
         this.events = events;
+        this.ledgerInvariants = ledgerInvariants;
     }
 
     @Transactional
