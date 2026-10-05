@@ -69,6 +69,7 @@ class TransferServiceTest {
         var customers = mock(CustomerRepository.class);
         var pin = mock(TransactionPinService.class);
         var limits = mock(TransferLimitService.class);
+        var ledgerInvariants = mock(LedgerInvariantService.class);
 
         UUID sender = UUID.randomUUID();
         UUID recipient = UUID.randomUUID();
@@ -85,7 +86,7 @@ class TransferServiceTest {
                 .thenReturn(Optional.of(existing));
 
         var service = new TransferService(wallets, balances, accounts, payments, ledger,
-                events, customers, pin, limits);
+                events, customers, pin, limits, ledgerInvariants);
 
         var request = new TransferRequest("WLT-DEST", new BigDecimal("125.00"), "USD", "test");
 
