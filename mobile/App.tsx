@@ -43,6 +43,7 @@ async function api(path:string,init:RequestInit={},token?:string){
 
 type Auth={token:string;refreshToken:string;userNumber:string};
 type Wallet={walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
+type Customer={firstName:string;lastName:string;customerNumber:string};
 type Entry={transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
 type Statement={entries:Entry[]};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string};
@@ -53,6 +54,7 @@ export default function App(){
  const [fontsLoaded,fontError]=useFonts({GoogleSansFlex_400Regular,GoogleSansFlex_500Medium,GoogleSansFlex_600SemiBold,GoogleSansFlex_700Bold,GoogleSansFlex_800ExtraBold,GoogleSansFlex_900Black});
  const [auth,setAuth]=useState<Auth|null>(null);
  const [wallet,setWallet]=useState<Wallet|null>(null);
+ const [customer,setCustomer]=useState<Customer|null>(null);
  const [entries,setEntries]=useState<Entry[]>([]);
  const [beneficiaries,setBeneficiaries]=useState<Beneficiary[]>([]);
  const [loading,setLoading]=useState(true);
@@ -98,14 +100,16 @@ export default function App(){
  async function refresh(){
   if(!auth)return;
   try{
-   const [w,s,b]=await Promise.all([
+   const [w,s,b,cust]=await Promise.all([
     authApi("/api/v1/wallets/me"),
     authApi("/api/v1/wallets/me/statement"),
-    authApi("/api/v1/beneficiaries")
+    authApi("/api/v1/beneficiaries"),
+    authApi("/api/v1/customers/me")
    ]);
    setWallet(w);
    setEntries((s as Statement).entries||[]);
    setBeneficiaries((b as Beneficiary[])||[]);
+   setCustomer(cust as Customer);
   }catch(e:any){Alert.alert("e-Pay",e.message)}
  }
 
