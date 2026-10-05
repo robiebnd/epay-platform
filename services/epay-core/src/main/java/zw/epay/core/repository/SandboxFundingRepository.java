@@ -10,6 +10,7 @@ import java.util.UUID;
 
 public interface SandboxFundingRepository extends JpaRepository<SandboxFunding, UUID> {
     @Query(value = "select pg_advisory_xact_lock(hashtextextended(:lockKey, 0))", nativeQuery = true)
-    Long lockIdempotencyKey(@Param("lockKey") String lockKey);
+    void lockIdempotencyKey(@Param("lockKey") String lockKey);
+
     Optional<SandboxFunding> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
 }
