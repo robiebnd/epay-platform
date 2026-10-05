@@ -70,6 +70,10 @@ public class SandboxFundingService {
         var existing = fundings.findByCustomerIdAndIdempotencyKey(customerId, idempotencyKey);
         if (existing.isPresent()) {
             var funding = existing.get();
+            if (funding.getAmount().compareTo(request.amount()) != 0
+                    || !funding.getCurrencyCode().equals(request.currencyCode())) {
+                throw new IllegalArgumentException("IDEMPOTENCY_KEY_REUSED");
+            }
             var tx = transactions.findById(funding.getTransactionId())
                     .orElseThrow(() -> new IllegalStateException("FUNDING_TRANSACTION_NOT_FOUND"));
             return new FundingResponse(
