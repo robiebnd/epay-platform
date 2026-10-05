@@ -17,6 +17,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class LedgerPostingServiceTest {
@@ -48,6 +49,8 @@ class LedgerPostingServiceTest {
         setId(creditAccount, credit);
         when(accounts.findById(debit)).thenReturn(java.util.Optional.of(debitAccount));
         when(accounts.findById(credit)).thenReturn(java.util.Optional.of(creditAccount));
+        when(lines.sumAmountByJournalEntryAndDirection(any(UUID.class), eq("DEBIT"))).thenReturn(new BigDecimal("100.00"));
+        when(lines.sumAmountByJournalEntryAndDirection(any(UUID.class), eq("CREDIT"))).thenReturn(new BigDecimal("100.00"));
 
         LedgerPostingService service = new LedgerPostingService(transactions, journals, lines, accounts);
 
