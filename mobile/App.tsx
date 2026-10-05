@@ -80,12 +80,18 @@ export default function App(){
   if(!current)throw new Error("NOT_AUTHENTICATED");
   try{return await api(path,init,current.token)}
   catch(e:any){
-   if(e.status!==401)throw e;
-   const next=await api("/api/v1/auth/refresh",{method:"POST",body:JSON.stringify({refreshToken:current.refreshToken})});
+   if(e.status!==401&&e.status!==403)throw e;
+   try{
+    const next=await api("/api/v1/auth/refresh",{method:"POST",body:JSON.stringify({refreshToken:current.refreshToken})});
    const a={token:next.token,refreshToken:next.refreshToken,userNumber:next.userNumber};
    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
-   setAuth(a);
-   return api(path,init,a.token);
+    setAuth(a);
+    return api(path,init,a.token);
+   }catch(refreshError){
+    await SecureStore.deleteItemAsync("epay.auth");
+    setAuth(null);
+    throw new Error("SESSION_EXPIRED");
+   }
   }
  }
 
