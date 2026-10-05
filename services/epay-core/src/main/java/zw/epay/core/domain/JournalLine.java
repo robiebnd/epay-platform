@@ -20,5 +20,5 @@ public class JournalLine {
         this.journalEntryId=journalEntryId;this.ledgerAccountId=ledgerAccountId;this.direction=direction;this.amount=amount;this.currencyCode=currencyCode;this.lineReference=ref;
     }
     @PrePersist void p(){createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
-    public BigDecimal getAmount(){return amount;} public String getDirection(){return direction;} public UUID getJournalEntryId(){return journalEntryId;}
+    public UUID getLedgerAccountId(){return ledgerAccountId;} public String getCurrencyCode(){return currencyCode;} public BigDecimal getAmount(){return amount;} public String getDirection(){return direction;} public UUID getJournalEntryId(){return journalEntryId;}
 }
