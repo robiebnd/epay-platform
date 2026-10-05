@@ -210,6 +210,7 @@ export default function App(){
  return <SafeAreaProvider><SafeAreaView style={x.app}>
   <StatusBar style="dark"/>
   <ReferenceBankingUI
+   customer={customer}
    wallet={wallet}
    entries={entries}
    beneficiaries={beneficiaries}
