@@ -25,5 +25,5 @@ public class Customer {
     }
     @PrePersist void p(){var n=OffsetDateTime.now(java.time.ZoneOffset.UTC);createdAt=n;updatedAt=n;}
     @PreUpdate void u(){updatedAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
-    public UUID getId(){return id;} public UUID getUserId(){return userId;} public String getFirstName(){return firstName;} public String getLastName(){return lastName;}
+    public UUID getId(){return id;} public UUID getUserId(){return userId;} public String getCustomerNumber(){return customerNumber;} public String getFirstName(){return firstName;} public String getLastName(){return lastName;}
 }
