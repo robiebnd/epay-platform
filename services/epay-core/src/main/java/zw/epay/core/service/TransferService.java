@@ -32,8 +32,10 @@ public class TransferService {
  @Transactional
  public TransferResponse transfer(UUID senderCustomer,TransferRequest r,String idem,String transactionPin){
   if(idem==null||idem.isBlank())throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");
+  if(r==null)throw new IllegalArgumentException("REQUEST_REQUIRED");
   limits.validateAmount(r.amount());
   if(!"USD".equals(r.currencyCode()))throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
+  payments.lockIdempotencyKey(senderCustomer + ":" + idem);
   var senderUserId=customers.findById(senderCustomer).orElseThrow(()->new IllegalArgumentException("CUSTOMER_NOT_FOUND")).getUserId();
   pinService.verify(senderUserId,transactionPin);
 
