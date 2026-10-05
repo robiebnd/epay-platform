@@ -29,5 +29,5 @@ public interface PaymentRepository extends JpaRepository<Payment,UUID> {
     Optional<Payment> findByPaymentNumberForUpdate(@Param("paymentNumber") String paymentNumber);
 
     @Query(value = "select pg_advisory_xact_lock(hashtextextended(:lockKey, 0))", nativeQuery = true)
-    Long lockIdempotencyKey(@Param("lockKey") String lockKey);
+    void lockIdempotencyKey(@Param("lockKey") String lockKey);
 }
