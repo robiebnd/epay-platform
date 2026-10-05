@@ -14,8 +14,8 @@ type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;
 const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
 
 export default function ReferenceBankingUI({
- wallet,entries,beneficiaries,busy,onSendMoney,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail
-}:{wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>}){
+ customer, wallet,entries,beneficiaries,busy,onSendMoney,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail
+}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>}){
  const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
@@ -60,7 +60,7 @@ export default function ReferenceBankingUI({
  };
 
  return <View style={s.root}><StatusBar style={screen==="home"?"light":"dark"}/>
-  {screen==="home"&&<Home wallet={wallet} entries={entries} onSend={()=>setScreen("send")} onFund={()=>setSheet("fund")} onReceive={()=>Alert.alert("Receive money",wallet?"Your e-Pay wallet number is\n\n"+wallet.walletNumber:"Wallet is not available.")} onTransactions={()=>setScreen("transactions")}/>}
+  {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} onSend={()=>setScreen("send")} onFund={()=>setSheet("fund")} onReceive={()=>Alert.alert("Receive money",wallet?"Your e-Pay wallet number is\n\n"+wallet.walletNumber:"Wallet is not available.")} onTransactions={()=>setScreen("transactions")}/>}
   {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
   {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} onBack={goHome} onSend={()=>setScreen("send")}/>}
   {screen==="profile"&&<Profile wallet={wallet} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")}/>}
@@ -74,10 +74,10 @@ export default function ReferenceBankingUI({
  </View>;
 }
 
-function Home({wallet,entries,onSend,onFund,onReceive,onTransactions}:{wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onTransactions:()=>void}){
+function Home({customer,wallet,entries,onSend,onFund,onReceive,onTransactions}:{wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onTransactions:()=>void}){
  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.home}>
   <View style={s.homeHeader}>
-   <View style={s.welcomeRow}><Avatar initials="EP"/><View style={s.welcomeText}><Text style={s.welcomeSmall}>Welcome back</Text><Text style={s.welcomeName}>e-Pay Customer</Text></View></View>
+   <View style={s.welcomeRow}><Avatar initials="EP"/><View style={s.welcomeText}><Text style={s.welcomeSmall}>Welcome back</Text><Text style={s.welcomeName}>{customer?.firstName ? customer.firstName+" "+(customer.lastName||"") : "e-Pay Customer"}</Text></View></View>
    <Pressable style={s.notificationButton} onPress={()=>Alert.alert("Notifications","No new notifications.")}><Ionicons name="notifications-outline" size={21} color="#17346E"/><View style={s.notificationDot}/></Pressable>
   </View>
   <View style={s.balanceCard}>
