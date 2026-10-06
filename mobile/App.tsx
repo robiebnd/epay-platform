@@ -89,20 +89,45 @@ export default function App(){
  },[]);
  useEffect(()=>{if(auth)refresh()},[auth]);
 
- async function authApi(path:string,init:RequestInit={},current=auth){
-  if(!current)throw new Error("NOT_AUTHENTICATED");
-  try{return await api(path,init,current.token)}
-  catch(e:any){
-   if(e.status!==401&&e.status!==403)throw e;
+ let refreshPromise:Promise<Auth>|null=null;
+
+ async function persistAuth(a:Auth){
+  await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
+  setAuth(a);
+ }
+
+ async function refreshSession(current:Auth):Promise<Auth>{
+  if(refreshPromise)return refreshPromise;
+  refreshPromise=(async()=>{
    try{
     const next=await api("/api/v1/auth/refresh",{method:"POST",body:JSON.stringify({refreshToken:current.refreshToken})});
-   const a={token:next.token,refreshToken:next.refreshToken,userNumber:next.userNumber};
-   await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
+    const a={token:next.token,refreshToken:next.refreshToken,userNumber:next.userNumber};
+    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
     setAuth(a);
-    return api(path,init,a.token);
+    return a;
+   }finally{
+    refreshPromise=null;
+   }
+  })();
+  return refreshPromise;
+ }
+
+ async function authApi(path:string,init:RequestInit={},current=auth){
+  if(!current)throw new Error("NOT_AUTHENTICATED");
+  try{
+   return await api(path,init,current.token);
+  }catch(e:any){
+   if(e.status!==401&&e.status!==403)throw e;
+   try{
+    const next=await refreshSession(current);
+    return await api(path,init,next.token);
    }catch(refreshError){
     await SecureStore.deleteItemAsync("epay.auth");
     setAuth(null);
+    setWallet(null);
+    setEntries([]);
+    setBeneficiaries([]);
+    setCustomer(null);
     throw new Error("SESSION_EXPIRED");
    }
   }
@@ -111,19 +136,18 @@ export default function App(){
  async function refresh(){
   if(!auth)return;
   try{
-   const [w,s,b,cust]=await Promise.all([
-    authApi("/api/v1/wallets/me"),
-    authApi("/api/v1/wallets/me/statement"),
-    authApi("/api/v1/beneficiaries"),
-    authApi("/api/v1/customers/me")
-   ]);
+   const w=await authApi("/api/v1/wallets/me");
+   const s=await authApi("/api/v1/wallets/me/statement");
+   const b=await authApi("/api/v1/beneficiaries");
+   const cust=await authApi("/api/v1/customers/me");
    setWallet(w);
    setEntries((s as Statement).entries||[]);
    setBeneficiaries((b as Beneficiary[])||[]);
    setCustomer(cust as Customer);
-  }catch(e:any){Alert.alert("e-Pay",e.message)}
+  }catch(e:any){
+   if(e.message!=="SESSION_EXPIRED")Alert.alert("e-Pay",e.message);
+  }
  }
-
  async function login(){
   try{
    setBusy(true);
