@@ -10,7 +10,7 @@ import zw.epay.core.api.StatementResponse;
 import zw.epay.core.repository.*;
 
 import java.math.BigDecimal;
-import java.time.OffsetDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -53,7 +53,7 @@ class StatementServiceTest {
         when(row.getCurrencyCode()).thenReturn("USD");
         when(row.getReference()).thenReturn("TEST");
         when(row.getDescription()).thenReturn("Wallet to wallet transfer");
-        when(row.getCreatedAt()).thenReturn(OffsetDateTime.now());
+        when(row.getCreatedAt()).thenReturn(Instant.now());
 
         when(statements.findStatement(eq(accountId), any(PageRequest.class)))
                 .thenReturn(new PageImpl<>(List.of(row), PageRequest.of(0, 25), 1));
