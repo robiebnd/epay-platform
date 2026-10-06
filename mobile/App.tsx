@@ -70,6 +70,7 @@ export default function App(){
  const [beneficiaries,setBeneficiaries]=useState<Beneficiary[]>([]);
  const [loading,setLoading]=useState(true);
  const [splash,setSplash]=useState(true);
+ const [onboarding,setOnboarding]=useState<boolean|null>(null);
  const [mode,setMode]=useState<"login"|"register">("login");
  const [busy,setBusy]=useState(false);
  const [user,setUser]=useState("");
@@ -90,6 +91,9 @@ export default function App(){
    try{
     const v=await SecureStore.getItemAsync("epay.auth");
     if(!mounted)return;
+    const seen=await AsyncStorage.getItem("epay.onboarding.done");
+    if(!mounted)return;
+    setOnboarding(seen==="1");
     if(v){
      const a=JSON.parse(v) as Auth;
      authRef.current=a;
@@ -252,7 +256,7 @@ export default function App(){
   setAuth(null);setWallet(null);setCustomer(null);setWallet(null);setEntries([]);setBeneficiaries([]);
  }
 
- if((!fontsLoaded&&!fontError)||loading||splash)return <Splash/>;
+ if((!fontsLoaded&&!fontError)||loading||splash||onboarding===null)return <Splash/>;\n if(!onboarding)return <Onboarding onDone={async()=>{await AsyncStorage.setItem("epay.onboarding.done","1");setOnboarding(true)}}/>;
  if(!auth)return <SafeAreaProvider><Auth mode={mode} registeredEpayNumber={registeredEpayNumber} onDismissRegistration={()=>setRegisteredEpayNumber(null)} busy={busy} user={user} password={password} first={first} last={last} phone={phone} otpChallenge={otpChallenge} otpCode={otpCode} setOtpCode={setOtpCode} setUser={setUser} setPassword={setPassword} setFirst={setFirst} setLast={setLast} onLogin={login} onVerifyDevice={verifyDevice} onRegister={register} setPhone={setPhone} onMode={setMode}/></SafeAreaProvider>;
 
  return <SafeAreaProvider><SafeAreaView style={x.app}>
@@ -288,6 +292,34 @@ function Splash(){
   </View>
  </SafeAreaView></SafeAreaProvider>
 }
+
+function Onboarding({onDone}:{onDone:()=>void}){
+ const [page,setPage]=useState(0);
+ const pages=[
+  {title:"Your Financial\nGrowth Hub",sub:"Manage your money, cards, bills, and transfers\nfrom one secure mobile wallet.",eyebrow:"Money Insights",headline:"Track Financial Progress",kind:"growth"},
+  {title:"Your Money,\nAll in One Place",sub:"Keep your balances, payments, and everyday spending\norganized from one secure wallet.",eyebrow:"Wallet Overview",headline:"Manage Your Money",kind:"wallet"},
+  {title:"Pay Your Saved\nBills Instantly",sub:"Make secure payments anytime using saved billers\nfor faster everyday transactions.",eyebrow:"Easy Bill Pay",headline:"Secure Bill Payments",kind:"bills"},
+  {title:"Your Card,\nYour Control",sub:"Manage your card, monitor spending, and enjoy\nsecure payments confidently.",eyebrow:"Flexible Spending",headline:"Spend Smarter Every Day",kind:"card"}
+ ];
+ const p=pages[page];
+ const next=()=>page===pages.length-1?onDone():setPage(page+1);
+ return <SafeAreaView style={x.onboarding}>
+  <StatusBar style="dark"/>
+  <View style={x.onboardingTop}><View style={x.onboardingProgress}>{pages.map((_,i)=><View key={i} style={[x.onboardingLine,i<=page&&x.onboardingLineActive]}/>)}</View><Text style={x.onboardingCount}>{page+1}/4</Text></View>
+  <ScrollView contentContainerStyle={x.onboardingBody} showsVerticalScrollIndicator={false}>
+   <Text style={x.onboardingTitle}>{p.title}</Text><Text style={x.onboardingSub}>{p.sub}</Text>
+   <View style={x.onboardingEyebrow}><Text style={x.onboardingEyebrowText}>{p.eyebrow}</Text></View>
+   <Text style={x.onboardingHeadline}>{p.headline}</Text>
+   <View style={x.onboardingVisual}>{p.kind==="growth"?<GrowthVisual/>:p.kind==="wallet"?<WalletVisual/>:p.kind==="bills"?<BillsVisual/>:<CardVisual/>}</View>
+  </ScrollView>
+  <View style={x.onboardingBottom}><Pressable style={x.skipButton} onPress={onDone}><Text style={x.skipText}>Skip</Text></Pressable><Pressable style={x.nextButton} onPress={next}><Text style={x.nextText}>{page===3?"Get Started":"Next"}</Text></Pressable></View>
+ </SafeAreaView>
+}
+function GrowthVisual(){return <View style={x.growthPanel}><View style={x.visualRow}><Text style={x.visualLabel}>Earning Activity</Text><Text style={x.visualLabel}>This Week⌄</Text></View><Text style={x.growthAmount}>$7.3K</Text><Text style={x.growthUp}>↗ +4.2%</Text><View style={x.chart}><View style={x.chartBar}/><View style={x.chartDot}/>{[1,2,3,4,5,6,7].map(i=><Text key={i} style={x.day}>{["S","M","T","W","T","F","S"][i-1]}</Text>)}</View><View style={x.metricRow}><Metric label="Total Revenue" value="$19,270.56" up="+8%"/><Metric label="Monthly Expense" value="$7,142.81" up="-3%"/></View></View>}
+function Metric({label,value,up}:{label:string;value:string;up:string}){return <View style={x.metric}><Text style={x.metricLabel}>{label}</Text><Text style={x.metricValue}>{value}</Text><Text style={x.metricPill}>{up}</Text></View>}
+function WalletVisual(){return <View style={x.walletVisual}><View style={x.walletCard}><View style={x.walletChip}><Text style={x.flag}>🇺🇸</Text><Text style={x.walletCurrency}>US Dollar</Text></View><Text style={x.visa}>VISA</Text><Text style={x.walletLabel}>Your balance</Text><Text style={x.walletAmount}>$40,500.80</Text><View style={x.walletMeta}><Text style={x.walletMetaText}>Account number\n**** 9934</Text><Text style={x.walletMetaText}>Valid Thru\n05/28</Text></View></View></View>}
+function BillsVisual(){return <View style={x.billsVisual}><View style={x.billOrbit}><Ionicons name="flash-outline" size={20} color="#183E76"/></View><View style={x.billCard}><View style={x.billLogo}><Ionicons name="cafe-outline" size={18} color="#FFFFFF"/></View><View style={{flex:1}}><Text style={x.billName}>Saved Biller</Text><Text style={x.billSub}>Coffee & Bakery</Text></View><Text style={x.billPrice}>$1.99</Text></View></View>}
+function CardVisual(){return <View style={x.cardVisual}><View style={x.bankCard}><Text style={x.cardBrand}>VISA</Text><View style={x.cardChip}/><Text style={x.cardNumber}>e-pay</Text></View></View>}
 
 function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,registeredEpayNumber,setOtpCode,setUser,setPassword,setFirst,setLast,setPhone,onLogin,onVerifyDevice,onRegister,onMode,onDismissRegistration}:{mode:"login"|"register";busy:boolean;user:string;password:string;first:string;last:string;phone:string;otpChallenge:string|null;otpCode:string;registeredEpayNumber:string|null;setOtpCode:(v:string)=>void;setUser:(v:string)=>void;setPassword:(v:string)=>void;setFirst:(v:string)=>void;setLast:(v:string)=>void;setPhone:(v:string)=>void;onLogin:()=>void;onVerifyDevice:()=>void;onRegister:()=>void;onMode:(v:"login"|"register")=>void;onDismissRegistration:()=>void}){
  const [showPassword,setShowPassword]=useState(false);
@@ -353,7 +385,7 @@ function Field({label,value,onChange,placeholder,secure,icon,trailing,onTrailing
  </View>
 }
 const x=StyleSheet.create({
- app:{flex:1,backgroundColor:"#F5F8FC"},loading:{flex:1,backgroundColor:"#F5F8FC",alignItems:"center",justifyContent:"center"},
+ app:{flex:1,backgroundColor:"#F5F8FC"}, onboarding:{flex:1,backgroundColor:"#EEF4F9"},onboardingTop:{flexDirection:"row",alignItems:"center",paddingHorizontal:25,paddingTop:8},onboardingProgress:{flex:1,flexDirection:"row",gap:5},onboardingLine:{height:2,flex:1,backgroundColor:"#C9D5E1"},onboardingLineActive:{backgroundColor:"#1C5AA4"},onboardingCount:{fontSize:10,fontFamily:"GoogleSansFlex_400Regular",color:"#52657A",marginLeft:8},onboardingBody:{alignItems:"center",paddingHorizontal:24,paddingTop:32,paddingBottom:20},onboardingTitle:{fontSize:31,lineHeight:37,fontFamily:"GoogleSansFlex_400Regular",color:"#101D35",textAlign:"center"},onboardingSub:{fontSize:10,lineHeight:16,fontFamily:"GoogleSansFlex_400Regular",color:"#76879B",textAlign:"center",marginTop:10},onboardingEyebrow:{marginTop:28,borderWidth:1,borderColor:"#D9E3EC",backgroundColor:"#F9FBFD",paddingHorizontal:10,paddingVertical:4,borderRadius:12},onboardingEyebrowText:{fontSize:7,fontFamily:"GoogleSansFlex_500Medium",color:"#77889B"},onboardingHeadline:{fontSize:16,fontFamily:"GoogleSansFlex_400Regular",color:"#1D2B42",marginTop:8},onboardingVisual:{width:"100%",minHeight:360,justifyContent:"center",alignItems:"center"},onboardingBottom:{flexDirection:"row",gap:10,paddingHorizontal:24,paddingBottom:18},skipButton:{flex:1,height:48,borderRadius:25,backgroundColor:"#D9E6F3",alignItems:"center",justifyContent:"center"},nextButton:{flex:1,height:48,borderRadius:25,backgroundColor:"#2C5D9D",alignItems:"center",justifyContent:"center"},skipText:{fontSize:13,fontFamily:"GoogleSansFlex_500Medium",color:"#17283D"},nextText:{fontSize:13,fontFamily:"GoogleSansFlex_600SemiBold",color:"#FFFFFF"},growthPanel:{width:"92%",backgroundColor:"#FFFFFF",borderRadius:22,padding:16,shadowOpacity:.08,shadowRadius:18,elevation:2},visualRow:{flexDirection:"row",justifyContent:"space-between"},visualLabel:{fontSize:8,fontFamily:"GoogleSansFlex_400Regular",color:"#73859A"},growthAmount:{fontSize:31,fontFamily:"GoogleSansFlex_400Regular",color:"#172033",marginTop:22},growthUp:{fontSize:8,fontFamily:"GoogleSansFlex_500Medium",color:"#2C7A5A"},chart:{height:95,marginTop:10,position:"relative",borderBottomWidth:1,borderBottomColor:"#E7EDF2"},chartBar:{position:"absolute",height:63,width:12,borderRadius:8,backgroundColor:"#2D609F",left:"51%",bottom:0},chartDot:{position:"absolute",width:9,height:9,borderRadius:5,backgroundColor:"#2D609F",left:"50.5%",top:21},day:{position:"relative",fontSize:7,fontFamily:"GoogleSansFlex_400Regular",color:"#718297",marginLeft:30,marginTop:72},metricRow:{flexDirection:"row",gap:8,marginTop:12},metric:{flex:1,backgroundColor:"#EEF4F9",borderRadius:14,padding:11},metricLabel:{fontSize:7,fontFamily:"GoogleSansFlex_400Regular",color:"#718297"},metricValue:{fontSize:12,fontFamily:"GoogleSansFlex_500Medium",color:"#172033",marginTop:7},metricPill:{fontSize:7,fontFamily:"GoogleSansFlex_500Medium",color:"#24734F",marginTop:4},walletVisual:{width:"94%"},walletCard:{backgroundColor:"#FFFFFF",borderRadius:25,padding:22,minHeight:235,shadowOpacity:.08,shadowRadius:18,elevation:2},walletChip:{flexDirection:"row",alignItems:"center",gap:8,alignSelf:"flex-start",backgroundColor:"#F6F8FA",borderRadius:18,paddingHorizontal:12,paddingVertical:7},flag:{fontSize:18},walletCurrency:{fontSize:11,fontFamily:"GoogleSansFlex_500Medium",color:"#172033"},visa:{position:"absolute",right:22,top:23,fontSize:22,fontFamily:"GoogleSansFlex_900Black",fontStyle:"italic",color:"#111827"},walletLabel:{fontSize:11,fontFamily:"GoogleSansFlex_400Regular",color:"#9AA7B5",marginTop:30},walletAmount:{fontSize:31,fontFamily:"GoogleSansFlex_400Regular",color:"#121B29",marginTop:7},walletMeta:{flexDirection:"row",justifyContent:"space-between",marginTop:35},walletMetaText:{fontSize:8,lineHeight:14,fontFamily:"GoogleSansFlex_400Regular",color:"#657589"},billsVisual:{width:"94%",height:250,justifyContent:"center",alignItems:"center"},billOrbit:{width:60,height:60,borderRadius:30,backgroundColor:"#FFFFFF",alignItems:"center",justifyContent:"center",shadowOpacity:.06,shadowRadius:10,elevation:2},billCard:{position:"absolute",bottom:20,left:0,right:0,height:64,borderRadius:18,backgroundColor:"#FFFFFF",padding:12,flexDirection:"row",alignItems:"center",gap:10},billLogo:{width:36,height:36,borderRadius:18,backgroundColor:"#24654B",alignItems:"center",justifyContent:"center"},billName:{fontSize:11,fontFamily:"GoogleSansFlex_600SemiBold",color:"#172033"},billSub:{fontSize:8,fontFamily:"GoogleSansFlex_400Regular",color:"#8793A0",marginTop:3},billPrice:{fontSize:12,fontFamily:"GoogleSansFlex_500Medium",color:"#172033"},cardVisual:{width:"94%",height:260,alignItems:"center",justifyContent:"center"},bankCard:{width:"82%",height:170,borderRadius:20,backgroundColor:"#5578A7",transform:[{rotate:"-6deg"}],padding:20,shadowOpacity:.12,shadowRadius:16,elevation:3},cardBrand:{alignSelf:"flex-end",fontSize:17,fontFamily:"GoogleSansFlex_900Black",fontStyle:"italic",color:"#FFFFFF"},cardChip:{width:38,height:27,borderRadius:7,backgroundColor:"#D8E0E8",marginTop:50},cardNumber:{fontSize:17,fontFamily:"GoogleSansFlex_500Medium",color:"#FFFFFF",marginTop:28},loading:{flex:1,backgroundColor:"#F5F8FC",alignItems:"center",justifyContent:"center"},
  auth:{flex:1,backgroundColor:"#FFFFFF"},authBody:{minHeight:"100%",paddingHorizontal:26,paddingTop:28,paddingBottom:28},
  authLogo:{alignSelf:"center",marginTop:8,marginBottom:28},authDecorOne:{position:"absolute",width:220,height:220,borderRadius:110,borderWidth:34,borderColor:"#F0F5FD",left:-140,top:10},authDecorTwo:{position:"absolute",width:250,height:250,borderRadius:125,borderWidth:38,borderColor:"#F2F6FC",right:-160,bottom:-105},authDecorThree:{position:"absolute",width:140,height:140,borderRadius:70,borderWidth:24,borderColor:"#F5F8FD",left:-90,bottom:95},
  authTitle:{fontSize:29,fontFamily:"GoogleSansFlex_700Bold",fontWeight:"700",color:"#17346E",marginTop:2},authSub:{fontSize:15,fontFamily:"GoogleSansFlex_400Regular",color:"#7D8EA8",marginTop:7,marginBottom:24},formArea:{width:"100%"},
