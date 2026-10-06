@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from "react";
+import React,{useEffect,useRef,useState} from "react";
 import {ActivityIndicator,Alert,ScrollView,StyleSheet,View,Pressable,Platform} from "react-native";
 import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -81,47 +81,78 @@ export default function App(){
  const [otpCode,setOtpCode]=useState("");
  const [registeredEpayNumber,setRegisteredEpayNumber]=useState<string|null>(null);
 
+ const authRef=useRef<Auth|null>(null);
+ const refreshPromiseRef=useRef<Promise<Auth>|null>(null);
+
  useEffect(()=>{
   let mounted=true;
-  SecureStore.getItemAsync("epay.auth").then(v=>{if(!mounted)return;if(v){try{setAuth(JSON.parse(v))}catch{SecureStore.deleteItemAsync("epay.auth")}}setLoading(false)});
+  const load=async()=>{
+   try{
+    const v=await SecureStore.getItemAsync("epay.auth");
+    if(!mounted)return;
+    if(v){
+     const a=JSON.parse(v) as Auth;
+     authRef.current=a;
+     setAuth(a);
+     await refresh(a);
+    }
+   }catch(e:any){
+    if(mounted){
+     await SecureStore.deleteItemAsync("epay.auth");
+     authRef.current=null;
+     setAuth(null);
+    }
+   }finally{
+    if(mounted)setLoading(false);
+   }
+  };
+  load();
   const timer=setTimeout(()=>setSplash(false),1100);
   return()=>{mounted=false;clearTimeout(timer)};
  },[]);
- useEffect(()=>{if(auth)refresh()},[auth]);
 
- async function authApi(path:string,init:RequestInit={},current=auth){
-  if(!current)throw new Error("NOT_AUTHENTICATED");
-  try{return await api(path,init,current.token)}
-  catch(e:any){
-   if(e.status!==401&&e.status!==403)throw e;
-   try{
-    const next=await api("/api/v1/auth/refresh",{method:"POST",body:JSON.stringify({refreshToken:current.refreshToken})});
+ async function refreshSession(current:Auth):Promise<Auth>{
+  if(refreshPromiseRef.current)return refreshPromiseRef.current;
+  refreshPromiseRef.current=(async()=>{
+   const next=await api("/api/v1/auth/refresh",{
+    method:"POST",
+    body:JSON.stringify({refreshToken:current.refreshToken})
+   });
    const a={token:next.token,refreshToken:next.refreshToken,userNumber:next.userNumber};
    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
-    setAuth(a);
-    return api(path,init,a.token);
-   }catch(refreshError){
-    await SecureStore.deleteItemAsync("epay.auth");
-    setAuth(null);
-    throw new Error("SESSION_EXPIRED");
-   }
+   authRef.current=a;
+   setAuth(a);
+   return a;
+  })().finally(()=>{refreshPromiseRef.current=null});
+  return refreshPromiseRef.current;
+ }
+
+ async function authApi(path:string,init:RequestInit={},current:Auth|null=authRef.current){
+  if(!current)throw new Error("NOT_AUTHENTICATED");
+  try{
+   return await api(path,init,current.token);
+  }catch(e:any){
+   if(e.status!==401&&e.status!==403)throw e;
+   const next=await refreshSession(current);
+   return await api(path,init,next.token);
   }
  }
 
- async function refresh(){
-  if(!auth)return;
+ async function refresh(current:Auth|null=authRef.current){
+  if(!current)return;
   try{
-   const [w,s,b,cust]=await Promise.all([
-    authApi("/api/v1/wallets/me"),
-    authApi("/api/v1/wallets/me/statement"),
-    authApi("/api/v1/beneficiaries"),
-    authApi("/api/v1/customers/me")
-   ]);
+   const w=await authApi("/api/v1/wallets/me",{},current);
+   const s=await authApi("/api/v1/wallets/me/statement",{},current);
+   const b=await authApi("/api/v1/beneficiaries",{},current);
+   const cust=await authApi("/api/v1/customers/me",{},current);
    setWallet(w);
    setEntries((s as Statement).entries||[]);
    setBeneficiaries((b as Beneficiary[])||[]);
    setCustomer(cust as Customer);
-  }catch(e:any){Alert.alert("e-Pay",e.message)}
+  }catch(e:any){
+   if(e.message==="NOT_AUTHENTICATED")return;
+   Alert.alert("e-Pay",e.message);
+  }
  }
 
  async function login(){
@@ -133,7 +164,9 @@ export default function App(){
    if(r.otpRequired){setOtpChallenge(r.challengeId);Alert.alert("Verify this device","We sent a verification code to your registered mobile number.");return}
    const a={token:r.token,refreshToken:r.refreshToken,userNumber:r.userNumber};
    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
+   authRef.current=a;
    setAuth(a);
+   await refresh(a);
   }catch(e:any){Alert.alert("Sign in failed",e.message)}finally{setBusy(false)}
  }
 
@@ -145,7 +178,9 @@ export default function App(){
    const r=await api("/api/v1/auth/device/verify",{method:"POST",body:JSON.stringify({userNumber:user,challengeId:otpChallenge,code:otpCode,deviceIdentifier:deviceId,deviceFingerprint:"mobile-installation",platform:Platform.OS,model:"unknown",osVersion:"unknown",appVersion:"0.1.0"})});
    const a={token:r.token,refreshToken:r.refreshToken,userNumber:r.userNumber};
    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
+   authRef.current=a;
    setOtpChallenge(null);setOtpCode("");setAuth(a);
+   await refresh(a);
   }catch(e:any){Alert.alert("Verification failed",e.message)}finally{setBusy(false)}
  }
 
@@ -210,9 +245,11 @@ export default function App(){
  }
 
  async function logout(){
-  if(auth){try{await api("/api/v1/auth/logout",{method:"POST"},auth.token)}catch{}}
+  const current=authRef.current;
+  if(current){try{await api("/api/v1/auth/logout",{method:"POST"},current.token)}catch{}}
   await SecureStore.deleteItemAsync("epay.auth");
-  setAuth(null);setWallet(null);setEntries([]);setBeneficiaries([]);
+  authRef.current=null;
+  setAuth(null);setWallet(null);setCustomer(null);setWallet(null);setEntries([]);setBeneficiaries([]);
  }
 
  if((!fontsLoaded&&!fontError)||loading||splash)return <Splash/>;
