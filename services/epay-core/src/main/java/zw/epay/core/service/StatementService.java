@@ -66,7 +66,7 @@ public class StatementService {
                         x.getCurrencyCode(),
                         x.getReference(),
                         x.getDescription(),
-                        x.getCreatedAt()))
+                        x.getCreatedAt() == null ? null : x.getCreatedAt().atOffset(java.time.ZoneOffset.UTC)))
                 .toList();
 
         return new StatementResponse(
