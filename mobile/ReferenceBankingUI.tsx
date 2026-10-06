@@ -60,7 +60,7 @@ export default function ReferenceBankingUI({
  };
 
  return <View style={s.root}><StatusBar style={screen==="home"?"light":"dark"}/>
-  {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} onSend={()=>setScreen("send")} onFund={()=>setSheet("fund")} onReceive={()=>Alert.alert("Receive money",wallet?"Your e-Pay wallet number is\n\n"+wallet.walletNumber:"Wallet is not available.")} onTransactions={()=>setScreen("transactions")}/>}
+  {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} onSend={()=>setScreen("send")} onFund={()=>{setFundAmount("100");setSheet("fund")}} onReceive={()=>Alert.alert("Receive money",wallet?"Your e-Pay wallet number is\n\n"+wallet.walletNumber:"Wallet is not available.")} onTransactions={()=>setScreen("transactions")}/>}
   {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
   {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} onBack={goHome} onSend={()=>setScreen("send")}/>}
   {screen==="profile"&&<Profile wallet={wallet} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")}/>}
