@@ -83,74 +83,47 @@ export default function App(){
 
  useEffect(()=>{
   let mounted=true;
-  SecureStore.getItemAsync("epay.auth").then(async v=>{if(!mounted)return;if(v){try{const a=JSON.parse(v) as Auth;setAuth(a);authRef.current=a;await refresh(a)}catch{await SecureStore.deleteItemAsync("epay.auth");setAuth(null);authRef.current=null}}setLoading(false)});
+  SecureStore.getItemAsync("epay.auth").then(v=>{if(!mounted)return;if(v){try{setAuth(JSON.parse(v))}catch{SecureStore.deleteItemAsync("epay.auth")}}setLoading(false)});
   const timer=setTimeout(()=>setSplash(false),1100);
   return()=>{mounted=false;clearTimeout(timer)};
  },[]);
- const authRef=React.useRef<Auth|null>(null);
- const refreshPromiseRef=React.useRef<Promise<Auth>|null>(null);
+ useEffect(()=>{if(auth)refresh()},[auth]);
 
- useEffect(()=>{authRef.current=auth},[auth]);
-
- let refreshPromise:Promise<Auth>|null=refreshPromiseRef.current;
-
- async function persistAuth(a:Auth){
-  await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
-  setAuth(a);
- }
-
- async function refreshSession(current:Auth):Promise<Auth>{
-  if(refreshPromiseRef.current)return refreshPromiseRef.current;
-  refreshPromiseRef.current=(async()=>{
-   try{
-    const next=await api("/api/v1/auth/refresh",{method:"POST",body:JSON.stringify({refreshToken:current.refreshToken})});
-    const a={token:next.token,refreshToken:next.refreshToken,userNumber:next.userNumber};
-    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
-    setAuth(a);
-    return a;
-   }finally{
-    refreshPromise=null;
-   }
-  })();
-  return refreshPromise;
- }
-
- async function authApi(path:string,init:RequestInit={},current=authRef.current){
+ async function authApi(path:string,init:RequestInit={},current=auth){
   if(!current)throw new Error("NOT_AUTHENTICATED");
-  try{
-   return await api(path,init,current.token);
-  }catch(e:any){
+  try{return await api(path,init,current.token)}
+  catch(e:any){
    if(e.status!==401&&e.status!==403)throw e;
    try{
-    const next=await refreshSession(current);
-    return await api(path,init,next.token);
+    const next=await api("/api/v1/auth/refresh",{method:"POST",body:JSON.stringify({refreshToken:current.refreshToken})});
+   const a={token:next.token,refreshToken:next.refreshToken,userNumber:next.userNumber};
+   await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
+    setAuth(a);
+    return api(path,init,a.token);
    }catch(refreshError){
     await SecureStore.deleteItemAsync("epay.auth");
     setAuth(null);
-    setWallet(null);
-    setEntries([]);
-    setBeneficiaries([]);
-    setCustomer(null);
     throw new Error("SESSION_EXPIRED");
    }
   }
  }
 
- async function refresh(current:Auth|null=authRef.current){
-  if(!current)return;
+ async function refresh(){
+  if(!auth)return;
   try{
-   const w=await authApi("/api/v1/wallets/me",{},current);
-   const s=await authApi("/api/v1/wallets/me/statement",{},current);
-   const b=await authApi("/api/v1/beneficiaries",{},current);
-   const cust=await authApi("/api/v1/customers/me",{},current);
+   const [w,s,b,cust]=await Promise.all([
+    authApi("/api/v1/wallets/me"),
+    authApi("/api/v1/wallets/me/statement"),
+    authApi("/api/v1/beneficiaries"),
+    authApi("/api/v1/customers/me")
+   ]);
    setWallet(w);
    setEntries((s as Statement).entries||[]);
    setBeneficiaries((b as Beneficiary[])||[]);
    setCustomer(cust as Customer);
-  }catch(e:any){
-   if(e.message!=="SESSION_EXPIRED")Alert.alert("e-Pay",e.message);
-  }
+  }catch(e:any){Alert.alert("e-Pay",e.message)}
  }
+
  async function login(){
   try{
    setBusy(true);
@@ -161,7 +134,6 @@ export default function App(){
    const a={token:r.token,refreshToken:r.refreshToken,userNumber:r.userNumber};
    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
    setAuth(a);
-   await refresh(a);
   }catch(e:any){Alert.alert("Sign in failed",e.message)}finally{setBusy(false)}
  }
 
@@ -174,7 +146,6 @@ export default function App(){
    const a={token:r.token,refreshToken:r.refreshToken,userNumber:r.userNumber};
    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
    setOtpChallenge(null);setOtpCode("");setAuth(a);
-   await refresh(a);
   }catch(e:any){Alert.alert("Verification failed",e.message)}finally{setBusy(false)}
  }
 
