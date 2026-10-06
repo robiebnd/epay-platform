@@ -115,7 +115,7 @@ export default function App(){
   return refreshPromise;
  }
 
- async function authApi(path:string,init:RequestInit={},current=auth){
+ async function authApi(path:string,init:RequestInit={},current=authRef.current){
   if(!current)throw new Error("NOT_AUTHENTICATED");
   try{
    return await api(path,init,current.token);
@@ -139,10 +139,10 @@ export default function App(){
  async function refresh(current:Auth|null=authRef.current){
   if(!current)return;
   try{
-   const w=await authApi("/api/v1/wallets/me");
-   const s=await authApi("/api/v1/wallets/me/statement");
-   const b=await authApi("/api/v1/beneficiaries");
-   const cust=await authApi("/api/v1/customers/me");
+   const w=await authApi("/api/v1/wallets/me",{},current);
+   const s=await authApi("/api/v1/wallets/me/statement",{},current);
+   const b=await authApi("/api/v1/beneficiaries",{},current);
+   const cust=await authApi("/api/v1/customers/me",{},current);
    setWallet(w);
    setEntries((s as Statement).entries||[]);
    setBeneficiaries((b as Beneficiary[])||[]);
