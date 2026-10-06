@@ -79,12 +79,14 @@ export default function ReferenceBankingUI({
 
 function Home({customer,wallet,entries,onSend,onFund,onReceive,onTransactions}:{customer:{firstName:string;lastName:string}|null;wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onTransactions:()=>void}){
  const [showBalance,setShowBalance]=useState(true);
- const profileImage="https://i.pravatar.cc/160?u="+encodeURIComponent(customer?.customerNumber||"epay");
+ const [profileImage,setProfileImage]=useState("");
+ const fallbackProfileImage="https://i.pravatar.cc/160?u="+encodeURIComponent(customer?.customerNumber||wallet?.walletNumber||"epay");
+ useEffect(()=>{AsyncStorage.getItem("epay.profile.image").then(v=>{if(v)setProfileImage(v)}).catch(()=>{})},[]);
  return <View style={s.dashboardRoot}>
   <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.dashboardPage}>
    <View style={s.dashboardHeader}>
     <View style={s.dashboardUser}>
-     <Image source={{uri:profileImage}} style={s.dashboardAvatar}/>
+     <Image source={{uri:profileImage||fallbackProfileImage}} style={s.dashboardAvatar}/>
      <View><Text style={s.dashboardWelcome}>Welcome back,</Text><Text style={s.dashboardName}>{customer?.firstName ? customer.firstName+" "+(customer.lastName||"") : "e-Pay Customer"}</Text></View>
     </View>
     <Pressable style={s.dashboardBell} onPress={()=>Alert.alert("Notifications","No new notifications.")}><Ionicons name="notifications-outline" size={23} color="#172033"/><View style={s.dashboardDot}/></Pressable>
