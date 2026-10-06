@@ -256,7 +256,8 @@ export default function App(){
   setAuth(null);setWallet(null);setCustomer(null);setWallet(null);setEntries([]);setBeneficiaries([]);
  }
 
- if((!fontsLoaded&&!fontError)||loading||splash||onboarding===null)return <Splash/>;\n if(!onboarding)return <Onboarding onDone={async()=>{await AsyncStorage.setItem("epay.onboarding.done","1");setOnboarding(true)}}/>;
+ if((!fontsLoaded&&!fontError)||loading||splash||onboarding===null)return <Splash/>;
+ if(!onboarding)return <Onboarding onDone={async()=>{await AsyncStorage.setItem("epay.onboarding.done","1");setOnboarding(true)}}/>;
  if(!auth)return <SafeAreaProvider><Auth mode={mode} registeredEpayNumber={registeredEpayNumber} onDismissRegistration={()=>setRegisteredEpayNumber(null)} busy={busy} user={user} password={password} first={first} last={last} phone={phone} otpChallenge={otpChallenge} otpCode={otpCode} setOtpCode={setOtpCode} setUser={setUser} setPassword={setPassword} setFirst={setFirst} setLast={setLast} onLogin={login} onVerifyDevice={verifyDevice} onRegister={register} setPhone={setPhone} onMode={setMode}/></SafeAreaProvider>;
 
  return <SafeAreaProvider><SafeAreaView style={x.app}>
