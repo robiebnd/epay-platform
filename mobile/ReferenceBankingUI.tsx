@@ -66,7 +66,7 @@ export default function ReferenceBankingUI({
   {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} onSend={()=>setScreen("send")} onFund={()=>{setFundAmount("100");setSheet("fund")}} onReceive={()=>Alert.alert("Receive money",wallet?"Your e-Pay wallet number is\n\n"+wallet.walletNumber:"Wallet is not available.")} onTransactions={()=>setScreen("transactions")}/>}
   {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
   {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} onBack={goHome} onSend={()=>setScreen("send")}/>}
-  {screen==="profile"&&<Profile customer={customer} wallet={wallet} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")}/>}
+  {screen==="profile"&&<Profile customer={customer} wallet={wallet} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")} onStatements={()=>setScreen("transactions")}/>}
   {screen==="receipt"&&receipt&&<Receipt receipt={receipt} onHome={goHome} onDetails={()=>openDetail(receipt.paymentNumber)}/>}
   {screen==="payment"&&detail&&<PaymentDetailView detail={detail} onBack={()=>setScreen("receipt")}/>}
   {screen!=="send"&&screen!=="receipt"&&screen!=="payment"&&<Bottom tab={screen==="transactions"?"wallet":screen==="profile"?"profile":"home"} go={(x)=>{if(x==="home")setScreen("home");if(x==="wallet")setScreen("transactions");if(x==="profile")setScreen("profile");if(x==="pay")setScreen("send")}}/>}
@@ -224,7 +224,7 @@ function Transactions({entries,beneficiaries,onBack,onSend}:{entries:Entry[];ben
   <View style={s.txCard}>{entries.map((x,i)=><Tx key={x.transactionNumber+i} item={x}/>)}{!entries.length&&<View style={s.empty}><Text style={s.emptyText}>No transactions yet</Text></View>}</View>
  </ScrollView>;
 }
-function Profile({customer,wallet,onBack,onLogout,onSetPin}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;onBack:()=>void;onLogout:()=>void;onSetPin:()=>void}){
+function Profile({customer,wallet,onBack,onLogout,onSetPin,onStatements}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;onBack:()=>void;onLogout:()=>void;onSetPin:()=>void}){
  const [profileImage,setProfileImage]=useState("");
  useEffect(()=>{AsyncStorage.getItem("epay.profile.image").then(v=>{if(v)setProfileImage(v)}).catch(()=>{})},[]);
  const displayName=customer?.firstName ? customer.firstName+" "+(customer.lastName||"") : "e-Pay Customer";
@@ -236,7 +236,7 @@ function Profile({customer,wallet,onBack,onLogout,onSetPin}:{customer:{firstName
   if(!result.canceled&&result.assets?.[0]?.uri){const uri=result.assets[0].uri;setProfileImage(uri);await AsyncStorage.setItem("epay.profile.image",uri)}
  };
  const personalDetails=()=>Alert.alert("Personal details",displayName+"\n\nCustomer number\n"+(customer?.customerNumber||"—")+"\n\nWallet\n"+(wallet?.walletNumber||"—"));
- const statements=()=>Alert.alert("Statements","Your transaction statements are available in Transactions.",[{text:"Cancel",style:"cancel"},{text:"View transactions",onPress:onBack}]);
+ const statements=()=>onStatements();
  const support=()=>Alert.alert("Help & support","How can we help?\n\nFor account, payment or transaction support, contact e-Pay support.");
  return <ScrollView contentContainerStyle={s.profilePage}>
   <PageHead title="Profile" onBack={onBack}/>
