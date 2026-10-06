@@ -20,7 +20,7 @@ public interface StatementRepository extends JpaRepository<JournalLine, UUID> {
         String getCurrencyCode();
         String getReference();
         String getDescription();
-        java.time.OffsetDateTime getCreatedAt();
+        java.time.Instant getCreatedAt();
     }
 
     @Query(value = """
