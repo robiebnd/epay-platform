@@ -165,7 +165,7 @@ function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,re
   {pinOpen&&<Sheet title="Authorize Transfer" onClose={()=>setPinOpen(false)}><Text style={s.sheetHint}>Enter your transaction PIN to authorize this transfer.</Text><Field label="Transaction PIN" value={pin} onChangeText={setPin} placeholder="••••" secure keyboardType="number-pad" maxLength={6}/><Primary title="Authorize & Send" busy={busy} disabled={pin.length<4} onPress={submit}/></Sheet>}
  </View>;
  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.sendPage}>
-  <PageHead title="Amount" onBack={stage==="amount"?onBack:()=>setStage("select")}/>
+  <PageHead title="Amount" onBack={stage==="select"?onBack:()=>setStage("select")}/>
   {stage==="select"&&<>
    <View style={s.stepHead}><Text style={s.stepLabel}>Select Recipient</Text><Text style={s.stepCount}>Step 1 of 3</Text></View><View style={s.stepProgress}><View style={s.stepProgressSelect}/></View>
    <Text style={s.section}>Recipient</Text>
