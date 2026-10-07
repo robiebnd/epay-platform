@@ -1,0 +1,9 @@
+package zw.epay.core.service;
+import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional; import zw.epay.core.api.*; import zw.epay.core.domain.*; import zw.epay.core.repository.*; import java.util.UUID;
+@Service public class BusinessService {
+ private final MerchantRepository merchants; private final PayoutRepository payouts; private final InvoiceRepository invoices;
+ public BusinessService(MerchantRepository merchants,PayoutRepository payouts,InvoiceRepository invoices){this.merchants=merchants;this.payouts=payouts;this.invoices=invoices;}
+ @Transactional public Payout createPayout(PayoutCreateRequest r,String idem){var m=merchants.findByMerchantNumber(r.merchantNumber()).orElseThrow(()->new IllegalArgumentException("MERCHANT_NOT_FOUND"));if(r.amount()==null||r.amount().signum()<=0)throw new IllegalArgumentException("INVALID_AMOUNT");return payouts.findByMerchantIdAndIdempotencyKey(m.getId(),idem).orElseGet(()->payouts.save(new Payout("PO-"+UUID.randomUUID().toString().replace("-","").substring(0,18).toUpperCase(),m.getId(),r.destinationType(),r.destinationReference(),r.amount(),r.currencyCode(),idem)));}
+ @Transactional public Invoice createInvoice(InvoiceCreateRequest r){var m=merchants.findByMerchantNumber(r.merchantNumber()).orElseThrow(()->new IllegalArgumentException("MERCHANT_NOT_FOUND"));if(r.amount()==null||r.amount().signum()<=0)throw new IllegalArgumentException("INVALID_AMOUNT");return invoices.save(new Invoice("INV-"+UUID.randomUUID().toString().replace("-","").substring(0,18).toUpperCase(),m.getId(),r.customerReference(),r.description(),r.amount(),r.currencyCode(),r.dueAt()));}
+ @Transactional(readOnly=true) public java.util.List<Invoice> invoices(String merchantNumber){var m=merchants.findByMerchantNumber(merchantNumber).orElseThrow(()->new IllegalArgumentException("MERCHANT_NOT_FOUND"));return invoices.findByMerchantIdOrderByCreatedAtDesc(m.getId());}
+}
