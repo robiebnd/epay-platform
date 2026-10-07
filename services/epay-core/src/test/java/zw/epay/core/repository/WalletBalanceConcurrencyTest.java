@@ -99,8 +99,8 @@ class WalletBalanceConcurrencyTest {
         executor.shutdownNow();
 
         WalletBalance finalBalance = balances.findByWalletId(wallet.getId()).orElseThrow();
-        assertEquals(new BigDecimal("25.00"), finalBalance.getAvailableBalance().stripTrailingZeros());
-        assertEquals(new BigDecimal("25.00"), finalBalance.getLedgerBalance().stripTrailingZeros());
+        assertEquals(0, new BigDecimal("25.00").compareTo(finalBalance.getAvailableBalance()));
+        assertEquals(0, new BigDecimal("25.00").compareTo(finalBalance.getLedgerBalance()));
     }
 
     private static Throwable rootCause(Throwable error) {
