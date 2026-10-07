@@ -68,7 +68,7 @@ public class RefundService {
         Payment payment = payments.findByPaymentNumberForUpdate(paymentNumber)
                 .orElseThrow(() -> new IllegalArgumentException("PAYMENT_NOT_FOUND"));
 
-        if (!"COMPLETED".equals(payment.getStatus())) {
+        if (!"COMPLETED".equals(payment.getStatus()) && !Payment.PARTIALLY_REFUNDED.equals(payment.getStatus())) {
             throw new IllegalArgumentException("PAYMENT_NOT_REFUNDABLE");
         }
         boolean payerAuthorized = payment.getPayerId().equals(initiatorId);
