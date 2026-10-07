@@ -22,9 +22,20 @@ public class TransferService {
  private final TransactionPinService pinService;
  private final TransferLimitService limits;
  private final LedgerInvariantService ledgerInvariants;
+ private final FeeService fees;
 
- public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants){
-  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;this.ledgerInvariants=ledgerInvariants;
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants,FeeService fees){
+  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;this.ledgerInvariants=ledgerInvariants;this.fees=fees;
+ }
+
+ @Transactional(readOnly = true)
+ public FeeQuoteResponse quote(TransferRequest r){
+  if(r==null)throw new IllegalArgumentException("REQUEST_REQUIRED");
+  limits.validateAmount(r.amount());
+  if(!"USD".equals(r.currencyCode()))throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
+  var destination=wallets.findByWalletNumber(r.recipientWalletNumber()).orElseThrow(()->new IllegalArgumentException("RECIPIENT_NOT_FOUND"));
+  if(!"USD".equals(destination.getCurrencyCode()))throw new IllegalArgumentException("CURRENCY_MISMATCH");
+  return fees.quote(r.amount(),"USD","WALLET","EPAY_WALLET");
  }
 
  @Transactional
@@ -54,6 +65,7 @@ public class TransferService {
 
   Wallet source=wallets.findByOwnerIdAndCurrencyCode(senderCustomer,"USD").orElseThrow(()->new IllegalArgumentException("SOURCE_WALLET_NOT_FOUND"));
   Wallet dest=wallets.findByWalletNumber(r.recipientWalletNumber()).orElseThrow(()->new IllegalArgumentException("RECIPIENT_NOT_FOUND"));
+  var quote=fees.quote(r.amount(),"USD","WALLET","EPAY_WALLET");
   if(source.getId().equals(dest.getId()))throw new IllegalArgumentException("SELF_TRANSFER_NOT_ALLOWED");
   if(!source.getCurrencyCode().equals(dest.getCurrencyCode()))throw new IllegalArgumentException("CURRENCY_MISMATCH");
 
@@ -68,7 +80,7 @@ public class TransferService {
   limits.validateDaily(sentToday,r.amount());
 
 
-  sourceBalance.debit(r.amount());
+  sourceBalance.debit(quote.total());
   destinationBalance.credit(r.amount());
 
   UUID sourceAccount=accounts.findByOwnerIdAndCurrencyCode(senderCustomer,"USD").orElseThrow(()->new IllegalArgumentException("SOURCE_LEDGER_ACCOUNT_NOT_FOUND")).getId();
@@ -76,18 +88,31 @@ public class TransferService {
 
   if (!source.getCurrencyCode().equals("USD") || !"USD".equals(dest.getCurrencyCode())) throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
 
-  var posted = ledger.post(
+  var postingLines = new java.util.ArrayList<LedgerPostingService.PostingLine>();
+  postingLines.add(new LedgerPostingService.PostingLine(sourceAccount, "DEBIT", quote.total()));
+  postingLines.add(new LedgerPostingService.PostingLine(destAccount, "CREDIT", quote.amount()));
+
+  if (quote.fee().signum() > 0) {
+    UUID feeAccount = accounts.findByAccountNumber("EPAY-FEE-USD")
+        .orElseThrow(()->new IllegalArgumentException("FEE_LEDGER_ACCOUNT_NOT_FOUND")).getId();
+    postingLines.add(new LedgerPostingService.PostingLine(feeAccount, "CREDIT", quote.fee()));
+  }
+  if (quote.tax().signum() > 0) {
+    UUID taxAccount = accounts.findByAccountNumber("EPAY-TAX-USD")
+        .orElseThrow(()->new IllegalArgumentException("TAX_LEDGER_ACCOUNT_NOT_FOUND")).getId();
+    postingLines.add(new LedgerPostingService.PostingLine(taxAccount, "CREDIT", quote.tax()));
+  }
+
+  var posted = ledger.postBalanced(
     "WALLET_TRANSFER",
     r.reference(),
     "Wallet to wallet transfer",
     "TRANSFER",
-    sourceAccount,
-    destAccount,
-    r.amount(),
+    postingLines,
     "USD");
   ledgerInvariants.verifyWalletBalance(senderCustomer, source.getId(), "USD");
   ledgerInvariants.verifyWalletBalance(dest.getOwnerId(), dest.getId(), "USD");
-  Payment p=new Payment("PAY-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(),posted.transactionId(),senderCustomer,dest.getOwnerId(),r.amount(),"USD",idem,r.reference());
+  Payment p=new Payment("PAY-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(),posted.transactionId(),senderCustomer,dest.getOwnerId(),r.amount(),quote.fee(),quote.tax(),quote.total(),"USD",idem,r.reference());
   p.transitionTo(Payment.PROCESSING);
   p.transitionTo(Payment.COMPLETED);
   p=payments.save(p);
