@@ -69,6 +69,7 @@ class RefundServiceTest {
         when(payments.findByPaymentNumberForUpdate("PAY-123")).thenReturn(Optional.of(payment));
         when(refunds.findByPaymentIdAndIdempotencyKey(paymentId, "refund-1")).thenReturn(Optional.empty());
         when(refunds.sumCompletedAmount(paymentId)).thenReturn(new BigDecimal("0.00"));
+        when(refunds.save(any(Refund.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(accounts.findByOwnerIdAndCurrencyCode(payer, "USD")).thenReturn(Optional.of(payerAccount));
         when(accounts.findByOwnerIdAndCurrencyCode(payee, "USD")).thenReturn(Optional.of(payeeAccount));
 
