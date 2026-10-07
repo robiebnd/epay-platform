@@ -39,7 +39,26 @@ public class Payment {
     @Column(name="completed_at") private OffsetDateTime completedAt;
     protected Payment(){}
     public Payment(String number,UUID tx,UUID payer,UUID payee,BigDecimal amount,String currency,String idem,String reference){
-        this.paymentNumber=number;this.transactionId=tx;this.payerType="CUSTOMER";this.payerId=payer;this.payeeType="CUSTOMER";this.payeeId=payee;this.amount=amount;this.totalAmount=amount;this.currencyCode=currency;this.channel="WALLET";this.paymentMethod="EPAY_WALLET";this.status=INITIATED;this.idempotencyKey=idem;this.reference=reference;
+        this(number,tx,payer,payee,amount,BigDecimal.ZERO,BigDecimal.ZERO,amount,currency,idem,reference);
+    }
+
+    public Payment(String number,UUID tx,UUID payer,UUID payee,BigDecimal amount,BigDecimal fee,BigDecimal tax,BigDecimal total,String currency,String idem,String reference){
+        this.paymentNumber=number;
+        this.transactionId=tx;
+        this.payerType="CUSTOMER";
+        this.payerId=payer;
+        this.payeeType="CUSTOMER";
+        this.payeeId=payee;
+        this.amount=amount;
+        this.feeAmount=fee;
+        this.taxAmount=tax;
+        this.totalAmount=total;
+        this.currencyCode=currency;
+        this.channel="WALLET";
+        this.paymentMethod="EPAY_WALLET";
+        this.status=INITIATED;
+        this.idempotencyKey=idem;
+        this.reference=reference;
     }
     @PrePersist void p(){createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);if(COMPLETED.equals(status))completedAt=createdAt;}
     public void transitionTo(String nextStatus) {
