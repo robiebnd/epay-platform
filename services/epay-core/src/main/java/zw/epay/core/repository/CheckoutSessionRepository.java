@@ -1,0 +1,3 @@
+package zw.epay.core.repository;
+import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import zw.epay.core.domain.CheckoutSession;
+public interface CheckoutSessionRepository extends JpaRepository<CheckoutSession,UUID>{Optional<CheckoutSession> findByMerchantIdAndIdempotencyKey(UUID merchantId,String key); Optional<CheckoutSession> findByCheckoutReference(String reference);}
