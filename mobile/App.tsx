@@ -59,6 +59,7 @@ type Entry={transactionNumber:string;transactionType:string;status:string;direct
 type Statement={entries:Entry[]};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
+type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
 type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 
 export default function App(){
@@ -196,6 +197,14 @@ export default function App(){
   }catch(e:any){Alert.alert("Registration failed",e.message)}finally{setBusy(false)}
  }
 
+ async function quoteTransfer(recipient:string,amount:number):Promise<FeeQuote|null>{
+  if(!auth)return null;
+  try{
+   const r=await authApi("/api/v1/transfers/quote",{method:"POST",body:JSON.stringify({recipientWalletNumber:recipient,amount,currencyCode:"USD",reference:"Fee quote"})});
+   return r as FeeQuote;
+  }catch(e:any){Alert.alert("Fee quote unavailable",e.message);return null}
+ }
+
  async function send(recipient:string,amount:number,reference:string,pin:string):Promise<Transfer|null>{
   if(!auth)return null;
   try{
@@ -269,6 +278,7 @@ export default function App(){
    beneficiaries={beneficiaries}
    busy={busy}
    onSendMoney={send}
+   onQuoteTransfer={quoteTransfer}
    onFundMoney={fund}
    onSetPin={setPin}
    onLogout={logout}
