@@ -38,7 +38,7 @@ class StatementServiceTest {
         WalletBalance balance = mock(WalletBalance.class);
         when(balance.getLedgerBalance()).thenReturn(new BigDecimal("125.00"));
         when(balance.getAvailableBalance()).thenReturn(new BigDecimal("125.00"));
-        when(balances.findByWalletIdForUpdate(walletId)).thenReturn(java.util.Optional.of(balance));
+        when(balances.findByWalletId(walletId)).thenReturn(java.util.Optional.of(balance));
 
         LedgerAccount account = mock(LedgerAccount.class);
         when(account.getId()).thenReturn(accountId);
