@@ -124,8 +124,8 @@ public class RefundService {
                 refundNumber,
                 request.reason(),
                 "REFUND",
-                debitAccount,
-                creditAccount,
+                payeeAccount,
+                payerAccount,
                 request.amount(),
                 payment.getCurrencyCode());
 
