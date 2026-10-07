@@ -11,13 +11,14 @@ type Wallet={walletNumber:string;availableBalance:number;currencyCode:string};
 type Entry={transactionNumber:string;transactionType:string;amount:number;currencyCode:string;direction:string;reference:string;createdAt:string};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string;imageUrl?:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
+type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
 type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 
 const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
 
 export default function ReferenceBankingUI({
  customer, wallet,entries,beneficiaries,busy,onSendMoney,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail
-}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>}){
+}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>}){
  const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
@@ -64,7 +65,7 @@ export default function ReferenceBankingUI({
 
  return <View style={s.root}><StatusBar style={screen==="home"?"light":"dark"}/>
   {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} onSend={()=>setScreen("send")} onFund={()=>{setFundAmount("100");setSheet("fund")}} onReceive={()=>Alert.alert("Receive money",wallet?"Your e-Pay wallet number is\n\n"+wallet.walletNumber:"Wallet is not available.")} onTransactions={()=>setScreen("transactions")}/>}
-  {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
+  {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onQuoteTransfer={onQuoteTransfer} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
   {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} onBack={goHome} onSend={()=>setScreen("send")}/>}
   {screen==="profile"&&<Profile customer={customer} wallet={wallet} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")} onStatements={()=>setScreen("transactions")}/>}
   {screen==="receipt"&&receipt&&<Receipt receipt={receipt} onHome={goHome} onDetails={()=>openDetail(receipt.paymentNumber)}/>}
@@ -131,11 +132,13 @@ function DashboardAction({icon,title,onPress}:{icon:any;title:string;onPress:()=
 function DashboardTx({item}:{item:Entry}){return <View style={s.dashboardTx}><View style={s.txLogo}><Ionicons name={item.direction==="DEBIT"?"arrow-up-outline":"arrow-down-outline"} size={17} color="#FFFFFF"/></View><View style={s.txMain}><Text style={s.txTitle}>{item.reference||item.transactionType||"Transaction"}</Text><Text style={s.txSub}>{item.description||item.transactionType||"e-Pay"}</Text></View><View style={s.txRight}><Text style={s.txAmount}>{item.direction==="DEBIT"?"-":"+"}{money(item.amount,item.currencyCode)}</Text><Text style={s.txDate}>{new Date(item.createdAt).toLocaleDateString("en-US",{month:"short",day:"2-digit",year:"numeric"})}</Text></View></View>}
 
 
-function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,reference,setReference,pin,setPin,canContinue,busy,onBack,onAdd,onContinue,onSubmit,onRemove}:{wallet:Wallet|null;beneficiaries:Beneficiary[];selected:Beneficiary|null;setSelected:(b:Beneficiary)=>void;amount:string;setAmount:(v:string)=>void;reference:string;setReference:(v:string)=>void;pin:string;setPin:(v:string)=>void;canContinue:boolean;busy:boolean;onBack:()=>void;onAdd:()=>void;onContinue:()=>void;onSubmit:()=>Promise<Transfer|null>;onRemove:(id:string)=>void}){
+function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,reference,setReference,pin,setPin,canContinue,busy,onBack,onAdd,onContinue,onSubmit,onRemove,onQuoteTransfer}:{wallet:Wallet|null;beneficiaries:Beneficiary[];selected:Beneficiary|null;setSelected:(b:Beneficiary)=>void;amount:string;setAmount:(v:string)=>void;reference:string;setReference:(v:string)=>void;pin:string;setPin:(v:string)=>void;canContinue:boolean;busy:boolean;onBack:()=>void;onAdd:()=>void;onContinue:()=>void;onSubmit:()=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onRemove:(id:string)=>void}){
  const [stage,setStage]=useState<"select"|"amount"|"review"|"status">("select");
  const [confirmed,setConfirmed]=useState(true);
  const [pinOpen,setPinOpen]=useState(false);
  const [result,setResult]=useState<Transfer|null>(null);
+ const [feeQuote,setFeeQuote]=useState<FeeQuote|null>(null);
+ const [quoting,setQuoting]=useState(false);
  const imageUrl=selected?.imageUrl||"https://i.pravatar.cc/160?u="+encodeURIComponent(selected?.walletNumber||selected?.nickname||"epay");
  const amountValue=Number(amount);
  const maskedRecipient=selected?maskWallet(selected.walletNumber):"";
@@ -152,15 +155,15 @@ function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,re
    <View style={s.stepHead}><Text style={s.stepLabel}>Review</Text><Text style={s.stepCount}>Step 2 of 3</Text></View>
    <View style={s.stepProgress}><View style={s.stepProgressFull}/></View>
    <Text style={s.totalLabel}>Total Amount</Text>
-   <Text style={s.totalAmount}>{money(amountValue, wallet?.currencyCode||"USD").replace("$","")}</Text>
+   <Text style={s.totalAmount}>{money(feeQuote?.total??amountValue, wallet?.currencyCode||"USD").replace("$","")}</Text>
    <View style={s.reviewAccountCard}>
     <View style={s.accountRow}><View style={s.accountIcon}><Ionicons name="wallet-outline" size={21} color="#078EA0"/></View><View style={s.accountMain}><Text style={s.accountMuted}>From</Text><Text style={s.accountName}>Personal Account</Text><Text style={s.accountNumber}>{maskedFrom}</Text></View><Ionicons name="create-outline" size={16} color="#5C6970"/></View>
     <View style={s.accountDivider}><View style={s.downCircle}><Ionicons name="arrow-down" size={13} color="#68757D"/></View></View>
     <View style={s.accountRow}><Image source={{uri:imageUrl}} style={s.reviewRecipientImage}/><View style={s.accountMain}><Text style={s.accountMuted}>To</Text><Text style={s.accountName}>{selected.nickname||"e-Pay Customer"}</Text><Text style={s.accountNumber}>e-Pay {maskedRecipient}</Text></View><Ionicons name="create-outline" size={16} color="#5C6970"/></View>
    </View>
-   <View style={s.reviewDetailsCard}><Line a="Transaction Fee" b="$0.00"/><Line a="Delivery Speed" b="Instant"/><Line a="Note" b={reference.trim()||"Personal Gift"}/></View>
+   <View style={s.reviewDetailsCard}><Line a="Transfer Amount" b={money(feeQuote?.amount??amountValue, wallet?.currencyCode||"USD")}/><Line a="Transaction Fee" b={money(feeQuote?.fee??0, wallet?.currencyCode||"USD")}/><Line a="Tax" b={money(feeQuote?.tax??0, wallet?.currencyCode||"USD")}/><Line a="Total" b={money(feeQuote?.total??amountValue, wallet?.currencyCode||"USD")} strong/><Line a="Delivery Speed" b="Instant"/><Line a="Note" b={reference.trim()||"Personal Gift"}/></View>
    <Pressable style={s.confirmCheckRow} onPress={()=>setConfirmed(!confirmed)}><View style={[s.confirmCheck,confirmed&&s.confirmCheckOn]}>{confirmed&&<Ionicons name="checkmark" size={13} color="#FFFFFF"/>}</View><Text style={s.confirmCheckText}>I confirm all details are correct and authorize this transfer</Text></Pressable>
-   <Primary title={"Confirm & Send "+money(amountValue, wallet?.currencyCode||"USD")+"  →"} busy={busy} disabled={!confirmed||amountValue<=0} onPress={submit}/>
+   <Primary title={"Confirm & Send "+money(amountValue, wallet?.currencyCode||"USD")+"  →"} busy={busy} disabled={!confirmed||amountValue<=0||!feeQuote} onPress={submit}/>
   </ScrollView>
   {pinOpen&&<Sheet title="Authorize Transfer" onClose={()=>setPinOpen(false)}><Text style={s.sheetHint}>Enter your transaction PIN to authorize this transfer.</Text><Field label="Transaction PIN" value={pin} onChangeText={setPin} placeholder="••••" secure keyboardType="number-pad" maxLength={6}/><Primary title="Authorize & Send" busy={busy} disabled={pin.length<4} onPress={submit}/></Sheet>}
  </View>;
@@ -184,7 +187,7 @@ function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,re
    <View style={s.amountChips}>{["50","100","250","500"].map(v=><Pressable key={v} style={s.amountChip} onPress={()=>setAmount(v)}><Text style={s.amountChipText}>{"$"+v}</Text></Pressable>)}</View>
    <Text style={s.transferSpeedTitle}>Transfer Speed</Text><View style={s.speedRow}><View style={[s.speedCard,s.speedActive]}><Ionicons name="flash-outline" size={19} color="#16252D"/><View><Text style={s.speedName}>Instant</Text><Text style={s.speedSub}>Arrives in seconds</Text></View></View><View style={s.speedCard}><Ionicons name="time-outline" size={19} color="#53616D"/><View><Text style={s.speedName}>Standard</Text><Text style={s.speedSub}>1-3 Working days - Free</Text></View></View></View>
    <Text style={s.noteLabel}>Add a Note (Optional)</Text><View style={s.largeNoteBox}><TextInput style={s.largeNoteInput} value={reference} onChangeText={setReference} placeholder="Add your text" placeholderTextColor="#A0AABA" multiline maxLength={80}/></View>
-   <Primary title="Continue" busy={busy} disabled={!canContinue||!selected} onPress={()=>{setPin("");setStage("review")}}/>
+   <Primary title="Continue" busy={busy||quoting} disabled={!canContinue||!selected||quoting} onPress={async()=>{if(!selected)return;setQuoting(true);const q=await onQuoteTransfer(selected.walletNumber,amountValue);setQuoting(false);if(q){setFeeQuote(q);setPin("");setStage("review")}}}/>
   </>}
  </ScrollView>;
 }
