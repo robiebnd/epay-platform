@@ -36,6 +36,18 @@ public class RefundService {
             LedgerTransactionRepository transactions,
             FinancialEventService events,
             TransactionPinService pinService,
+            CustomerRepository customers) {
+        this(payments, refunds, accounts, ledger, transactions, events, pinService, customers, null);
+    }
+
+    public RefundService(
+            PaymentRepository payments,
+            RefundRepository refunds,
+            LedgerAccountRepository accounts,
+            LedgerPostingService ledger,
+            LedgerTransactionRepository transactions,
+            FinancialEventService events,
+            TransactionPinService pinService,
             CustomerRepository customers,
             MerchantRepository merchants) {
         this.payments = payments;
@@ -73,7 +85,7 @@ public class RefundService {
         }
         boolean payerAuthorized = payment.getPayerId().equals(initiatorId);
         boolean merchantAuthorized = "MERCHANT".equals(payment.getPayeeType())
-                && merchants.findById(payment.getPayeeId()).map(m -> initiatorId.equals(m.getCustomerId())).orElse(false);
+                && merchants != null && merchants.findById(payment.getPayeeId()).map(m -> initiatorId.equals(m.getCustomerId())).orElse(false);
         if (!payerAuthorized && !merchantAuthorized) {
             throw new IllegalArgumentException("REFUND_NOT_AUTHORIZED");
         }
