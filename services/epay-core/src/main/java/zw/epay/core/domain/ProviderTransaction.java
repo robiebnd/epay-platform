@@ -1,0 +1,11 @@
+package zw.epay.core.domain;
+import jakarta.persistence.*; import java.math.BigDecimal; import java.time.OffsetDateTime; import java.util.UUID;
+@Entity @Table(name="provider_transactions",schema="epay_integration",uniqueConstraints=@UniqueConstraint(name="ux_provider_internal_reference",columnNames={"provider_id","internal_reference"}))
+public class ProviderTransaction {
+ @Id @GeneratedValue(strategy=GenerationType.UUID) private UUID id; @Column(name="provider_id",nullable=false) private UUID providerId; @Column(name="internal_reference",nullable=false) private String internalReference; @Column(name="external_reference") private String externalReference; @Column(nullable=false) private String operation; @Column(nullable=false) private String status; @Column(name="request_hash") private String requestHash; @Column(columnDefinition="jsonb") private String responsePayload; @Column(name="amount",precision=20,scale=6) private BigDecimal amount; @Column(name="currency_code",length=3) private String currencyCode; @Column(name="created_at",nullable=false) private OffsetDateTime createdAt; @Column(name="updated_at",nullable=false) private OffsetDateTime updatedAt;
+ protected ProviderTransaction(){}
+ public ProviderTransaction(UUID providerId,String internalReference,String externalReference,String operation,String status,BigDecimal amount,String currency){this.providerId=providerId;this.internalReference=internalReference;this.externalReference=externalReference;this.operation=operation;this.status=status;this.amount=amount;this.currencyCode=currency;}
+ @PrePersist void p(){createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);updatedAt=createdAt;} @PreUpdate void u(){updatedAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
+ public UUID getId(){return id;} public UUID getProviderId(){return providerId;} public String getInternalReference(){return internalReference;} public String getExternalReference(){return externalReference;} public String getOperation(){return operation;} public String getStatus(){return status;} public BigDecimal getAmount(){return amount;} public String getCurrencyCode(){return currencyCode;}
+ public void mark(String status){this.status=status;}
+}
