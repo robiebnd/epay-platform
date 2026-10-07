@@ -1,6 +1,7 @@
 package zw.epay.core.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import zw.epay.core.domain.*;
 import zw.epay.core.repository.*;
@@ -28,6 +29,7 @@ public class TransferService {
   this(wallets,balances,accounts,payments,ledger,events,customers,pinService,limits,ledgerInvariants,null,null);
  }
 
+ @Autowired
  public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants,FeeService fees,RiskService risk){
   this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;this.ledgerInvariants=ledgerInvariants;this.fees=fees;this.risk=risk;
  }
