@@ -1,6 +1,14 @@
 package zw.epay.core.service;
-import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional; import zw.epay.core.api.SettlementExceptionResponse; import zw.epay.core.domain.*; import zw.epay.core.repository.*; import java.math.BigDecimal; import java.util.*;
-@Service public class SettlementReconciliationService {
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import zw.epay.core.api.SettlementExceptionResponse;
+import zw.epay.core.domain.*;
+import zw.epay.core.repository.*;
+import java.math.BigDecimal;
+import java.util.*;
+
+@Service
+public class SettlementReconciliationService {
  private final SettlementBatchRepository batches; private final SettlementItemRepository items; private final SettlementExceptionRepository exceptions; private final ProviderTransactionRepository providerTransactions;
  public SettlementReconciliationService(SettlementBatchRepository batches,SettlementItemRepository items,SettlementExceptionRepository exceptions,ProviderTransactionRepository providerTransactions){this.batches=batches;this.items=items;this.exceptions=exceptions;this.providerTransactions=providerTransactions;}
  @Transactional public List<SettlementExceptionResponse> reconcile(String ref){
