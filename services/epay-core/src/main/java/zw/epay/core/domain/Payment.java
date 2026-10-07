@@ -8,12 +8,15 @@ import java.util.UUID;
 @Entity @Table(name="payments",schema="epay_payment")
 public class Payment {
     public static final String INITIATED = "INITIATED";
+    public static final String REQUIRES_ACTION = "REQUIRES_ACTION";
     public static final String PENDING = "PENDING";
     public static final String PROCESSING = "PROCESSING";
     public static final String COMPLETED = "COMPLETED";
     public static final String FAILED = "FAILED";
     public static final String REVERSED = "REVERSED";
     public static final String REFUNDED = "REFUNDED";
+    public static final String PARTIALLY_REFUNDED = "PARTIALLY_REFUNDED";
+    public static final String CANCELLED = "CANCELLED";
     @Id @GeneratedValue(strategy=GenerationType.UUID) private UUID id;
     @Column(name="payment_number",nullable=false,unique=true) private String paymentNumber;
     @Column(name="transaction_id",nullable=false) private UUID transactionId;
@@ -43,11 +46,13 @@ public class Payment {
         if (nextStatus == null || nextStatus.isBlank()) throw new IllegalArgumentException("PAYMENT_STATUS_REQUIRED");
         if (status.equals(nextStatus)) return;
         boolean allowed = switch (status) {
-            case INITIATED -> nextStatus.equals(PENDING) || nextStatus.equals(PROCESSING) || nextStatus.equals(FAILED);
-            case PENDING -> nextStatus.equals(PROCESSING) || nextStatus.equals(FAILED);
+            case INITIATED -> nextStatus.equals(REQUIRES_ACTION) || nextStatus.equals(PENDING) || nextStatus.equals(PROCESSING) || nextStatus.equals(FAILED) || nextStatus.equals(CANCELLED);
+            case REQUIRES_ACTION -> nextStatus.equals(PENDING) || nextStatus.equals(FAILED) || nextStatus.equals(CANCELLED);
+            case PENDING -> nextStatus.equals(PROCESSING) || nextStatus.equals(FAILED) || nextStatus.equals(CANCELLED);
             case PROCESSING -> nextStatus.equals(COMPLETED) || nextStatus.equals(FAILED) || nextStatus.equals(REVERSED);
-            case COMPLETED -> nextStatus.equals(REFUNDED) || nextStatus.equals(REVERSED);
-            case FAILED, REVERSED, REFUNDED -> false;
+            case COMPLETED -> nextStatus.equals(PARTIALLY_REFUNDED) || nextStatus.equals(REFUNDED) || nextStatus.equals(REVERSED);
+            case PARTIALLY_REFUNDED -> nextStatus.equals(REFUNDED);
+            case FAILED, REVERSED, REFUNDED, CANCELLED -> false;
             default -> false;
         };
         if (!allowed) throw new IllegalStateException("INVALID_PAYMENT_STATE_TRANSITION");
