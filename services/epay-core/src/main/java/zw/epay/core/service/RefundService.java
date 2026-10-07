@@ -10,6 +10,7 @@ import zw.epay.core.repository.LedgerAccountRepository;
 import zw.epay.core.repository.LedgerTransactionRepository;
 import zw.epay.core.repository.PaymentRepository;
 import zw.epay.core.repository.CustomerRepository;
+import zw.epay.core.repository.MerchantRepository;
 import zw.epay.core.repository.RefundRepository;
 
 import java.math.BigDecimal;
@@ -25,6 +26,7 @@ public class RefundService {
     private final FinancialEventService events;
     private final TransactionPinService pinService;
     private final CustomerRepository customers;
+    private final MerchantRepository merchants;
 
     public RefundService(
             PaymentRepository payments,
@@ -34,7 +36,8 @@ public class RefundService {
             LedgerTransactionRepository transactions,
             FinancialEventService events,
             TransactionPinService pinService,
-            CustomerRepository customers) {
+            CustomerRepository customers,
+            MerchantRepository merchants) {
         this.payments = payments;
         this.refunds = refunds;
         this.accounts = accounts;
@@ -43,6 +46,7 @@ public class RefundService {
         this.events = events;
         this.pinService = pinService;
         this.customers = customers;
+        this.merchants = merchants;
     }
 
     @Transactional
@@ -67,7 +71,10 @@ public class RefundService {
         if (!"COMPLETED".equals(payment.getStatus())) {
             throw new IllegalArgumentException("PAYMENT_NOT_REFUNDABLE");
         }
-        if (!payment.getPayerId().equals(initiatorId)) {
+        boolean payerAuthorized = payment.getPayerId().equals(initiatorId);
+        boolean merchantAuthorized = "MERCHANT".equals(payment.getPayeeType())
+                && merchants.findById(payment.getPayeeId()).map(m -> initiatorId.equals(m.getCustomerId())).orElse(false);
+        if (!payerAuthorized && !merchantAuthorized) {
             throw new IllegalArgumentException("REFUND_NOT_AUTHORIZED");
         }
         if (!payment.getCurrencyCode().equals(request.currencyCode())) {
@@ -103,8 +110,8 @@ public class RefundService {
                 refundNumber,
                 request.reason(),
                 "REFUND",
-                payeeAccount,
-                payerAccount,
+                debitAccount,
+                creditAccount,
                 request.amount(),
                 payment.getCurrencyCode());
 
@@ -122,8 +129,10 @@ public class RefundService {
         BigDecimal remainingAfterRefund = remaining.subtract(request.amount());
         if (remainingAfterRefund.signum() == 0) {
             payment.transitionTo(Payment.REFUNDED);
-            payments.save(payment);
+        } else if (payment.getStatus().equals(Payment.COMPLETED)) {
+            payment.transitionTo(Payment.PARTIALLY_REFUNDED);
         }
+        payments.save(payment);
 
         events.record(
                 "PAYMENT_REFUNDED",
