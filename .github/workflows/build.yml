@@ -7,6 +7,20 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: epay
+          POSTGRES_USER: epay
+          POSTGRES_PASSWORD: epay_dev_password
+        ports:
+          - 5437:5432
+        options: >-
+          --health-cmd "pg_isready -U epay -d epay"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
