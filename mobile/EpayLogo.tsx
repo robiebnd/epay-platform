@@ -1,5 +1,5 @@
 import React from "react";
-import {StyleProp,StyleSheet,ViewStyle} from "react-native";
+import {StyleProp,StyleSheet,ImageStyle} from "react-native";
 import {Image} from "expo-image";
 
 const logo=require("./assets/Epay-Logo.png");
@@ -11,7 +11,7 @@ export default function EpayLogo({
 }:{
   width?:number;
   height?:number;
-  style?:StyleProp<ViewStyle>
+  style?:StyleProp<ImageStyle>
 }){
   return <Image
     accessibilityLabel="e-pay"
