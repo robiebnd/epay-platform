@@ -1,0 +1,3 @@
+package zw.epay.core.repository;
+import org.springframework.data.jpa.repository.JpaRepository; import java.util.*; import zw.epay.core.domain.ProviderTransaction;
+public interface ProviderTransactionRepository extends JpaRepository<ProviderTransaction,UUID>{Optional<ProviderTransaction> findByProviderIdAndInternalReference(UUID providerId,String internalReference);List<ProviderTransaction> findByInternalReference(String internalReference);}
