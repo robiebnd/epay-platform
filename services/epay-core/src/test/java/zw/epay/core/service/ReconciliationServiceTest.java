@@ -29,6 +29,8 @@ class ReconciliationServiceTest {
 
         when(repo.journalBalances()).thenReturn(List.of(journal));
         when(repo.walletBalances()).thenReturn(List.of(wallet));
+        when(repo.countTransactions()).thenReturn(1L);
+        when(repo.countJournalEntries()).thenReturn(1L);
         when(repo.countTransactionsWithoutJournal()).thenReturn(0L);
         when(repo.countJournalsWithoutTransaction()).thenReturn(0L);
 
