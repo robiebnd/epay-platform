@@ -34,6 +34,23 @@ Implemented:
 
 No production money movement is enabled by Phase 1.
 
+## Roadmap foundation status
+
+The backend has now progressed beyond the initial wallet sandbox:
+
+- **Phase 3 — Payment engine and fees:** fee policies, fee quotes, tax fields, payment state transitions, multi-line balanced ledger postings.
+- **Phase 4 — P2P:** wallet transfer flow remains the primary controlled internal payment path, with idempotency, PIN enforcement, balance concurrency controls and risk screening.
+- **Phase 5 — Merchant and QR:** merchant accounts and QR code domain/API foundations.
+- **Phase 6 — Gateway:** checkout sessions, payment links, payment-rail abstraction and signed webhook primitives.
+- **Phase 7 — Payouts and invoices:** payout and invoice domain/API foundations.
+- **Phase 8 — Fraud and AML:** risk cases, transaction thresholds and AML alert foundations.
+- **Phase 9 — Settlement and reconciliation:** settlement batches and exception structures.
+- **Phase 10 — Admin and reporting:** administrative action and report-run structures.
+- **Phase 11 — External rails:** provider registry and provider-transaction tracking structures.
+- **Phase 12 — Scale and internationalization:** ZWG currency, FX-rate and regional structures.
+
+These are **engineering foundations, not a claim of production readiness**. Provider credentials, live rails, RBZ/EMVCo certification, production AML/KYC workflows, operational controls, load/DR testing and full end-to-end acceptance remain required before real-money activation.
+
 ## Local sandbox
 
 Requirements:
