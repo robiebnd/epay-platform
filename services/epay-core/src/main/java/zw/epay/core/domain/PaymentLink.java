@@ -1,0 +1,8 @@
+package zw.epay.core.domain;
+import jakarta.persistence.*; import java.math.BigDecimal; import java.time.OffsetDateTime; import java.util.UUID;
+@Entity @Table(name="payment_links",schema="epay_gateway")
+public class PaymentLink {
+ @Id @GeneratedValue(strategy=GenerationType.UUID) private UUID id; @Column(name="link_reference",nullable=false,unique=true) private String linkReference; @Column(name="merchant_id",nullable=false) private UUID merchantId; @Column(nullable=false,precision=20,scale=6) private BigDecimal amount; @Column(name="currency_code",nullable=false) private String currencyCode; private String description; @Column(nullable=false) private String status; @Column(name="checkout_reference") private String checkoutReference; @Column(name="expires_at") private OffsetDateTime expiresAt; @Column(name="created_at",nullable=false) private OffsetDateTime createdAt;
+ protected PaymentLink(){} public PaymentLink(String ref,UUID merchantId,BigDecimal amount,String currency,String description,OffsetDateTime expires){this.linkReference=ref;this.merchantId=merchantId;this.amount=amount;this.currencyCode=currency;this.description=description;this.status="ACTIVE";this.expiresAt=expires;} @PrePersist void p(){createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
+ public String getLinkReference(){return linkReference;} public BigDecimal getAmount(){return amount;} public String getCurrencyCode(){return currencyCode;} public String getDescription(){return description;} public String getStatus(){return status;} public OffsetDateTime getExpiresAt(){return expiresAt;}
+}
