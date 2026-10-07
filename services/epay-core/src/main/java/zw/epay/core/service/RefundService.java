@@ -1,6 +1,7 @@
 package zw.epay.core.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import zw.epay.core.api.RefundRequest;
 import zw.epay.core.api.RefundResponse;
@@ -40,6 +41,7 @@ public class RefundService {
         this(payments, refunds, accounts, ledger, transactions, events, pinService, customers, null);
     }
 
+    @Autowired
     public RefundService(
             PaymentRepository payments,
             RefundRepository refunds,
