@@ -22,14 +22,14 @@ public class TransferService {
  private final TransactionPinService pinService;
  private final TransferLimitService limits;
  private final LedgerInvariantService ledgerInvariants;
- private final FeeService fees;
+ private final FeeService fees; private final RiskService risk;
 
  public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants){
-  this(wallets,balances,accounts,payments,ledger,events,customers,pinService,limits,ledgerInvariants,null);
+  this(wallets,balances,accounts,payments,ledger,events,customers,pinService,limits,ledgerInvariants,null,null);
  }
 
- public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants,FeeService fees){
-  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;this.ledgerInvariants=ledgerInvariants;this.fees=fees;
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants,FeeService fees,RiskService risk){
+  this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;this.ledgerInvariants=ledgerInvariants;this.fees=fees;this.risk=risk;
  }
 
  @Transactional(readOnly = true)
@@ -70,6 +70,7 @@ public class TransferService {
   Wallet source=wallets.findByOwnerIdAndCurrencyCode(senderCustomer,"USD").orElseThrow(()->new IllegalArgumentException("SOURCE_WALLET_NOT_FOUND"));
   Wallet dest=wallets.findByWalletNumber(r.recipientWalletNumber()).orElseThrow(()->new IllegalArgumentException("RECIPIENT_NOT_FOUND"));
   var quote=calculateQuote(r.amount(),"USD","WALLET","EPAY_WALLET");
+  if(risk!=null){var decision=risk.evaluate(senderCustomer,null,r.amount(),"USD");if("HIGH".equals(decision.level()))throw new IllegalStateException("PAYMENT_REQUIRES_REVIEW");}
   if(source.getId().equals(dest.getId()))throw new IllegalArgumentException("SELF_TRANSFER_NOT_ALLOWED");
   if(!source.getCurrencyCode().equals(dest.getCurrencyCode()))throw new IllegalArgumentException("CURRENCY_MISMATCH");
 
