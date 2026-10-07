@@ -1,0 +1,2 @@
+ALTER TABLE epay_integration.provider_transactions ADD COLUMN IF NOT EXISTS amount NUMERIC(20,6), ADD COLUMN IF NOT EXISTS currency_code VARCHAR(3);
+CREATE INDEX IF NOT EXISTS idx_provider_tx_internal_reference ON epay_integration.provider_transactions(internal_reference);
