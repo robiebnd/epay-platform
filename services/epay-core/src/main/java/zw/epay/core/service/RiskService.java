@@ -1,0 +1,8 @@
+package zw.epay.core.service;
+import org.springframework.stereotype.Service; import org.springframework.transaction.annotation.Transactional; import zw.epay.core.domain.*; import zw.epay.core.repository.*; import java.math.*; import java.util.*;
+@Service public class RiskService {
+ private final RiskCaseRepository cases; private final AmlAlertRepository alerts;
+ public RiskService(RiskCaseRepository cases,AmlAlertRepository alerts){this.cases=cases;this.alerts=alerts;}
+ @Transactional public RiskDecision evaluate(UUID subjectId,UUID transactionId,BigDecimal amount,String currency){if(amount==null||amount.signum()<=0)throw new IllegalArgumentException("INVALID_AMOUNT");double score=0;String reason="NORMAL";if(amount.compareTo(new BigDecimal("5000"))>=0){score+=80;reason="HIGH_VALUE_TRANSACTION";}else if(amount.compareTo(new BigDecimal("1000"))>=0){score+=35;reason="ELEVATED_VALUE_TRANSACTION";}String level=score>=70?"HIGH":score>=30?"MEDIUM":"LOW";if(!"LOW".equals(level)){var c=cases.save(new RiskCase("RISK-"+UUID.randomUUID().toString().replace("-","").substring(0,18).toUpperCase(),"CUSTOMER",subjectId,transactionId,BigDecimal.valueOf(score),level,reason));if("HIGH".equals(level))alerts.save(new AmlAlert("AML-"+UUID.randomUUID().toString().replace("-","").substring(0,18).toUpperCase(),"CUSTOMER",subjectId,transactionId,"HIGH_VALUE_TRANSACTION", "HIGH","{\"amount\":"+amount+",\"currency\":\""+currency+"\"}"));return new RiskDecision(level,score,reason,c.getId());}return new RiskDecision(level,score,reason,null);}
+ public record RiskDecision(String level,double score,String reason,UUID caseId){}
+}
