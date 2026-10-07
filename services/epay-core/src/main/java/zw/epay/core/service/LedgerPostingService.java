@@ -135,6 +135,8 @@ public class LedgerPostingService {
         }
 
         return new PostedJournal(tx.getId(), tx.getTransactionNumber(), journal.getId());
+    }
+
     private String token() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
     }
