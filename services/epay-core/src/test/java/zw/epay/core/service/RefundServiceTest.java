@@ -56,6 +56,9 @@ class RefundServiceTest {
     void partialRefundCreatesReverseLedgerPostingAndLeavesRemainingAmount() {
         Payment payment = new Payment("PAY-123", UUID.randomUUID(), payer, payee,
                 new BigDecimal("100.00"), "USD", "transfer-key", "order-1");
+        payment.transitionTo(Payment.PENDING);
+        payment.transitionTo(Payment.PROCESSING);
+        payment.transitionTo(Payment.COMPLETED);
         setId(payment, paymentId);
 
         LedgerAccount payerAccount = new LedgerAccount("A-PAYER", "Payer", "LIABILITY", "CUSTOMER", payer, "USD");
@@ -70,7 +73,7 @@ class RefundServiceTest {
         when(accounts.findByOwnerIdAndCurrencyCode(payee, "USD")).thenReturn(Optional.of(payeeAccount));
 
         UUID txId = UUID.randomUUID();
-        when(ledger.post("PAYMENT_REFUND", anyString(), eq(null), eq("REFUND"),
+        when(ledger.post(eq("PAYMENT_REFUND"), anyString(), eq(null), eq("REFUND"),
                 eq(payeeAccount.getId()), eq(payerAccount.getId()),
                 eq(new BigDecimal("40.00")), eq("USD")))
                 .thenReturn(new LedgerPostingService.PostedJournal(txId, "TXN-REF-1", UUID.randomUUID()));
@@ -93,6 +96,9 @@ class RefundServiceTest {
     void overRefundIsRejected() {
         Payment payment = new Payment("PAY-123", UUID.randomUUID(), payer, payee,
                 new BigDecimal("100.00"), "USD", "transfer-key", "order-1");
+        payment.transitionTo(Payment.PENDING);
+        payment.transitionTo(Payment.PROCESSING);
+        payment.transitionTo(Payment.COMPLETED);
         setId(payment, paymentId);
 
         when(payments.findByPaymentNumberForUpdate("PAY-123")).thenReturn(Optional.of(payment));
@@ -111,6 +117,9 @@ class RefundServiceTest {
     void onlyOriginalPayerCanRefundWalletPayment() {
         Payment payment = new Payment("PAY-123", UUID.randomUUID(), payer, payee,
                 new BigDecimal("100.00"), "USD", "transfer-key", "order-1");
+        payment.transitionTo(Payment.PENDING);
+        payment.transitionTo(Payment.PROCESSING);
+        payment.transitionTo(Payment.COMPLETED);
         setId(payment, paymentId);
         when(payments.findByPaymentNumberForUpdate("PAY-123")).thenReturn(Optional.of(payment));
 
@@ -129,6 +138,9 @@ class RefundServiceTest {
     void idempotentReplayDoesNotCreateAnotherLedgerPosting() {
         Payment payment = new Payment("PAY-123", UUID.randomUUID(), payer, payee,
                 new BigDecimal("100.00"), "USD", "transfer-key", "order-1");
+        payment.transitionTo(Payment.PENDING);
+        payment.transitionTo(Payment.PROCESSING);
+        payment.transitionTo(Payment.COMPLETED);
         setId(payment, paymentId);
 
         UUID refundTxId = UUID.randomUUID();
