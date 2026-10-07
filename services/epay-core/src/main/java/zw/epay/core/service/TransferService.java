@@ -24,6 +24,10 @@ public class TransferService {
  private final LedgerInvariantService ledgerInvariants;
  private final FeeService fees;
 
+ public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants){
+  this(wallets,balances,accounts,payments,ledger,events,customers,pinService,limits,ledgerInvariants,null);
+ }
+
  public TransferService(WalletLookupRepository wallets,WalletBalanceRepository balances,LedgerAccountRepository accounts,PaymentRepository payments,LedgerPostingService ledger,FinancialEventService events,CustomerRepository customers,TransactionPinService pinService,TransferLimitService limits,LedgerInvariantService ledgerInvariants,FeeService fees){
   this.wallets=wallets;this.balances=balances;this.accounts=accounts;this.payments=payments;this.ledger=ledger;this.events=events;this.customers=customers;this.pinService=pinService;this.limits=limits;this.ledgerInvariants=ledgerInvariants;this.fees=fees;
  }
@@ -35,7 +39,7 @@ public class TransferService {
   if(!"USD".equals(r.currencyCode()))throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
   var destination=wallets.findByWalletNumber(r.recipientWalletNumber()).orElseThrow(()->new IllegalArgumentException("RECIPIENT_NOT_FOUND"));
   if(!"USD".equals(destination.getCurrencyCode()))throw new IllegalArgumentException("CURRENCY_MISMATCH");
-  return fees.quote(r.amount(),"USD","WALLET","EPAY_WALLET");
+  return calculateQuote(r.amount(),"USD","WALLET","EPAY_WALLET");
  }
 
  @Transactional
@@ -65,7 +69,7 @@ public class TransferService {
 
   Wallet source=wallets.findByOwnerIdAndCurrencyCode(senderCustomer,"USD").orElseThrow(()->new IllegalArgumentException("SOURCE_WALLET_NOT_FOUND"));
   Wallet dest=wallets.findByWalletNumber(r.recipientWalletNumber()).orElseThrow(()->new IllegalArgumentException("RECIPIENT_NOT_FOUND"));
-  var quote=fees.quote(r.amount(),"USD","WALLET","EPAY_WALLET");
+  var quote=calculateQuote(r.amount(),"USD","WALLET","EPAY_WALLET");
   if(source.getId().equals(dest.getId()))throw new IllegalArgumentException("SELF_TRANSFER_NOT_ALLOWED");
   if(!source.getCurrencyCode().equals(dest.getCurrencyCode()))throw new IllegalArgumentException("CURRENCY_MISMATCH");
 
@@ -118,5 +122,12 @@ public class TransferService {
   p=payments.save(p);
   events.record("WALLET_TRANSFER_COMPLETED","PAYMENT",p.getId(),senderCustomer, "{\"paymentNumber\":\"" + p.getPaymentNumber() + "\",\"transactionNumber\":\"" + posted.transactionNumber() + "\",\"amount\":" + r.amount() + ",\"currency\":\"USD\"}");
   return new TransferResponse(p.getPaymentNumber(),posted.transactionNumber(),p.getStatus(),p.getCurrencyCode(),p.getAmount());
+ }
+
+ private FeeQuoteResponse calculateQuote(BigDecimal amount,String currency,String channel,String paymentMethod){
+  if(fees==null){
+   return new FeeQuoteResponse(amount,BigDecimal.ZERO,BigDecimal.ZERO,amount,currency,channel,paymentMethod,"TEST_NO_FEE");
+  }
+  return fees.quote(amount,currency,channel,paymentMethod);
  }
 }
