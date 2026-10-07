@@ -117,7 +117,20 @@ public class TransferService {
     "USD");
   ledgerInvariants.verifyWalletBalance(senderCustomer, source.getId(), "USD");
   ledgerInvariants.verifyWalletBalance(dest.getOwnerId(), dest.getId(), "USD");
-  Payment p=new Payment("PAY-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(),posted.transactionId(),senderCustomer,dest.getOwnerId(),r.amount(),quote.fee(),quote.tax(),quote.total(),"USD",idem,r.reference());
+  Payment p=new Payment(
+      "PAY-"+UUID.randomUUID().toString().replace("-","").substring(0,16).toUpperCase(),
+      posted.transactionId(),
+      "CUSTOMER",
+      senderCustomer,
+      "CUSTOMER",
+      dest.getOwnerId(),
+      r.amount(),
+      quote.fee(),
+      quote.tax(),
+      quote.total(),
+      "USD",
+      idem,
+      r.reference());
   p.transitionTo(Payment.PROCESSING);
   p.transitionTo(Payment.COMPLETED);
   p=payments.save(p);
