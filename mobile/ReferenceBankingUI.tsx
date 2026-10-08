@@ -79,7 +79,7 @@ export default function ReferenceBankingUI({
   {sheet==="fund"&&<Sheet title="Add sandbox funds" onClose={()=>setSheet(null)}><Text style={s.sheetHint}>Controlled USD funding only. This does not move real money.</Text><Field label="Amount" value={fundAmount} onChangeText={setFundAmount} placeholder="100.00" keyboardType="decimal-pad"/><Primary title="Add funds" busy={busy} disabled={!fundAmount} onPress={fund}/></Sheet>}
   {sheet==="pin"&&<Sheet title="Set transaction PIN" onClose={()=>setSheet(null)}><Text style={s.sheetHint}>Use 4–6 digits. The PIN is required for wallet transfers and beneficiary changes.</Text><Field label="Transaction PIN" value={sheetPin} onChangeText={setSheetPin} placeholder="••••" secure keyboardType="number-pad"/><Primary title="Set PIN" busy={busy} disabled={sheetPin.length<4} onPress={async()=>{const ok=await onSetPin(sheetPin);if(ok){setSheet(null);setSheetPin("");}}}/></Sheet>}
   {servicePanel==="receive"&&<ReceiveQrSheet wallet={wallet} onClose={()=>setServicePanel(null)}/>}\n  {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScannedWallet={(walletNumber)=>{setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}}/>}
-  {servicePanel&&servicePanel!=="receive"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
+  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
  </View>;
 }
 
