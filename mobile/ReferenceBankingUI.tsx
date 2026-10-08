@@ -383,43 +383,6 @@ function SupportChat({onClose}:{onClose:()=>void}){
  </KeyboardAvoidingView>;
 }
 
-function ReceiveQrSheet({wallet,onClose}:{wallet:Wallet|null;onClose:()=>void}){
- const walletNumber=wallet?.walletNumber||"";
- const payload=walletNumber ? "epay://receive?wallet="+encodeURIComponent(walletNumber)+"&currency="+encodeURIComponent(wallet?.currencyCode||"USD") : "";
- return <View style={s.modalOverlay}>
-  <View style={s.qrSheet}>
-   <View style={s.modalHandle}/>
-   <View style={s.qrHeader}><View><Text style={s.qrEyebrow}>RECEIVE MONEY</Text><Text style={s.qrTitle}>Your e-Pay QR</Text></View><Pressable style={s.modalClose} onPress={onClose}><Ionicons name="close" size={20} color="#52616D"/></Pressable></View>
-   <Text style={s.qrHint}>Let someone scan this code to send money to your wallet.</Text>
-   <View style={s.qrCard}>{payload?<QRCode value={payload} size={205} backgroundColor="#FFFFFF" color="#12233F"/>:<View style={s.qrUnavailable}><Ionicons name="wallet-outline" size={34} color="#8796A8"/><Text style={s.qrUnavailableText}>Wallet unavailable</Text></View>}</View>
-   <Text style={s.qrWalletLabel}>e-Pay wallet number</Text>
-   <Text style={s.qrWallet}>{walletNumber||"Not available"}</Text>
-   <View style={s.qrSecure}><Ionicons name="shield-checkmark-outline" size={16} color="#2D7B59"/><Text style={s.qrSecureText}>Share only with the person paying you.</Text></View>
-   <Pressable style={s.qrDone} onPress={onClose}><Text style={s.qrDoneText}>Done</Text></Pressable>
-  </View>
- </View>;
-}
-
-function ServiceSheet({kind,onClose}:{kind:"airtime"|"data"|"bills"|"more"|"notifications";onClose:()=>void}){
- const content={
-  airtime:{icon:"phone-portrait-outline",eyebrow:"MOBILE SERVICES",title:"Airtime",text:"Buy mobile airtime directly from your e-Pay wallet. The airtime service is being connected to the payment rails.",items:["Choose mobile network","Select airtime amount","Confirm with your transaction PIN"]},
-  data:{icon:"wifi-outline",eyebrow:"MOBILE SERVICES",title:"Data bundles",text:"Purchase data bundles from your e-Pay wallet. Network bundle options will appear here once the service connector is enabled.",items:["Choose mobile network","Select a data bundle","Confirm and pay"]},
-  bills:{icon:"document-text-outline",eyebrow:"PAYMENTS",title:"Pay bills",text:"Manage electricity, water, TV and other bill payments from one place. Biller connections will be surfaced here.",items:["Select a saved biller","Enter the customer reference","Review amount and confirm"]},
-  more:{icon:"apps-outline",eyebrow:"e-PAY SERVICES",title:"More services",text:"Your additional e-Pay services will be organised here instead of opening separate system dialogs.",items:["Cards and card controls","Merchant and QR payments","Statements and account tools"]},
-  notifications:{icon:"notifications-outline",eyebrow:"ACCOUNT",title:"Notifications",text:"You have no new account notifications.",items:["Payment confirmations appear here","Security alerts appear here","Service updates appear here"]}
- }[kind];
- return <View style={s.modalOverlay}>
-  <View style={s.serviceSheet}>
-   <View style={s.modalHandle}/>
-   <View style={s.serviceHeader}><View style={s.serviceIcon}><Ionicons name={content.icon as any} size={22} color="#0B63E8"/></View><View style={s.serviceHeadText}><Text style={s.serviceEyebrow}>{content.eyebrow}</Text><Text style={s.serviceTitle}>{content.title}</Text></View><Pressable style={s.modalClose} onPress={onClose}><Ionicons name="close" size={20} color="#52616D"/></Pressable></View>
-   <Text style={s.serviceText}>{content.text}</Text>
-   <View style={s.serviceList}>{content.items.map((item,i)=><View key={item} style={s.serviceItem}><View style={s.serviceNumber}><Text style={s.serviceNumberText}>{i+1}</Text></View><Text style={s.serviceItemText}>{item}</Text><Ionicons name="chevron-forward" size={16} color="#A1AAB5"/></View>)}</View>
-   <View style={s.serviceStatus}><View style={s.statusDot}/><Text style={s.serviceStatusText}>Service connection in progress</Text></View>
-   <Pressable style={s.qrDone} onPress={onClose}><Text style={s.qrDoneText}>Close</Text></Pressable>
-  </View>
- </View>;
-}
-
 function Receipt({receipt,onHome,onDetails}:{receipt:Transfer;onHome:()=>void;onDetails:()=>void}){
  return <ScrollView contentContainerStyle={s.receiptPage}><View style={s.successCircle}><Ionicons name="checkmark" size={38} color="#fff"/></View><Text style={s.receiptTitle}>Payment sent</Text><Text style={s.receiptAmount}>{money(receipt.amount,receipt.currencyCode)}</Text><Text style={s.receiptStatus}>{receipt.status}</Text><View style={s.receiptCard}><Line a="Payment number" b={receipt.paymentNumber}/><Line a="Transaction" b={receipt.transactionNumber}/><Line a="Currency" b={receipt.currencyCode}/><Line a="Amount" b={money(receipt.amount,receipt.currencyCode)} strong/></View><Primary title="View payment details" onPress={onDetails}/><Pressable style={s.secondaryButton} onPress={onHome}><Text style={s.secondaryText}>Back to wallet</Text></Pressable></ScrollView>;
 }
