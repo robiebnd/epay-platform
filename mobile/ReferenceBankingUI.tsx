@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from "react";
-import {ActivityIndicator,Alert,Image,KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,View} from "react-native";
+import {ActivityIndicator,Alert,Image,KeyboardAvoidingView,Platform,Pressable,ScrollView,Share,StyleSheet,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import EpayLogo from "./EpayLogo";
 import {Text,TextInput} from "./Typography";
@@ -66,7 +66,7 @@ export default function ReferenceBankingUI({
   if(d){setDetail(d);setScreen("payment")}
  };
 
- return <View style={s.root}><StatusBar style={screen==="home"?"light":"dark"}/>
+ return <View style={s.root}><StatusBar style="dark" backgroundColor="#F7F8FA" translucent={false}/>
   {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} onSend={()=>setScreen("send")} onFund={()=>{setFundAmount("100");setSheet("fund")}} onReceive={()=>setServicePanel("receive")} onService={(key)=>setServicePanel(key)} onTransactions={()=>setScreen("transactions")}/>}
   {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onQuoteTransfer={onQuoteTransfer} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
   {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} onBack={goHome} onSend={()=>setScreen("send")}/>}
@@ -105,7 +105,7 @@ function Home({customer,wallet,entries,onSend,onFund,onReceive,onService,onTrans
      <View style={s.cardTop}><View style={s.currencyPill}><Text style={s.currencyEmoji}>🇺🇸</Text><Text style={s.currencyName}>US Dollar</Text></View><Text style={s.visaText}>VISA</Text></View>
      <Text style={s.balanceLabel}>Your balance</Text>
      <View style={s.balanceLine}><Text style={s.dashboardBalance}>{wallet?(showBalance?money(wallet.availableBalance,wallet.currencyCode):"••••••"): "—"}</Text><Pressable style={s.balanceEye} onPress={()=>setShowBalance(v=>!v)} accessibilityRole="button" accessibilityLabel={showBalance?"Hide balance":"Show balance"}><Ionicons name={showBalance?"eye-outline":"eye-off-outline"} size={22} color="#9AA7B5"/></Pressable></View>
-     <View style={s.accountMeta}><View><Text style={s.metaLabel}>Account number</Text><Text style={s.metaValue}>{maskWallet(wallet?.walletNumber||"")}</Text></View><View><Text style={s.metaLabel}>Valid Thru</Text><Text style={s.metaValue}>05/28</Text></View></View>
+     <View style={s.accountMeta}><View><Text style={s.metaLabel}>Account number</Text><Text style={s.metaValue}>{(wallet?.walletNumber||"Not available")}</Text></View><View><Text style={s.metaLabel}>Valid Thru</Text><Text style={s.metaValue}>05/28</Text></View></View>
     </View>
     <View style={[s.accountCard,s.secondaryAccountCard]}>
      <View style={s.cardTop}><View style={s.currencyPill}><Text style={s.currencyEmoji}>🇿🇼</Text><Text style={s.currencyName}>ZWG</Text></View><Text style={s.visaText}>e-PAY</Text></View>
@@ -266,7 +266,7 @@ function TransferStatus({result,selected,wallet,onHome}:{result:Transfer;selecte
   <PageHead title="Transfer Status" onBack={onHome}/>
   <View style={s.statusIcon}><Ionicons name="checkmark" size={35} color="#FFFFFF"/></View><Text style={s.statusTitle}>Transfer Successful</Text><Text style={s.statusAmount}>{money(result.amount,result.currencyCode).replace("$","")}</Text><View style={s.completedPill}><Text style={s.completedText}>Completed</Text></View>
   <View style={s.statusCard}><Line a="Transaction ID" b={"#"+result.transactionNumber}/><Line a="Date & Time" b={timestamp}/><View style={s.statusDivider}/><Line a="Sent to" b={selected.nickname||"e-Pay Customer"}/><Text style={s.statusSub}>{maskWallet(selected.walletNumber)}</Text><Line a="From Account" b="Personal Account"/><Text style={s.statusSub}>{maskWallet(wallet?.walletNumber||"")}</Text></View>
-  <Primary title="←  Back to Home" onPress={onHome}/><Pressable style={s.downloadButton} onPress={()=>Alert.alert("Receipt","Receipt download will be connected to the receipt service.")}><Ionicons name="download-outline" size={16} color="#087F8D"/><Text style={s.downloadText}>Download Receipt</Text></Pressable>
+  <Primary title="←  Back to Home" onPress={onHome}/><Pressable style={s.downloadButton} onPress={async()=>{const receiptText=["e-Pay Transfer Receipt","Status: Completed","Amount: "+money(result.amount,result.currencyCode),"Transaction ID: "+result.transactionNumber,"Payment reference: "+result.paymentNumber,"Recipient: "+(selected.nickname||"e-Pay Customer"),"Recipient wallet: "+selected.walletNumber,"Sender wallet: "+(wallet?.walletNumber||"Not available"),"Generated: "+timestamp].join("\n");try{await Share.share({title:"e-Pay Transfer Receipt",message:receiptText});}catch(e){Alert.alert("Receipt unavailable","Could not open the receipt sharing options. Please try again.");}}}><Ionicons name="share-outline" size={16} color="#087F8D"/><Text style={s.downloadText}>Share Receipt</Text></Pressable>
  </ScrollView>;
 }
 
