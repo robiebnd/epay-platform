@@ -351,7 +351,7 @@ function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,reg
    <View pointerEvents="none" style={x.loginGlowTop}/><View pointerEvents="none" style={x.loginGlowBottom}/>
    <View style={x.loginBrand}><EpayLogo width={112} height={48}/></View>
    <Text style={x.authTitle}>{otpChallenge?"Verify your device":mode==="login"?"Welcome Back":"Create Account"}</Text>
-   <Text style={x.authSub}>{otpChallenge?"Enter the 6-digit code sent to your registered mobile number.":mode==="login"?"Sign in to manage payments, cards, transfers, and your finances securely.":"Open your e-Pay wallet. Your e-Pay number is created automatically."}</Text>
+   <Text style={x.authSub}>{otpChallenge?"Enter the 6-digit code sent to your registered mobile number.":mode==="login"?"Sign in to manage payments, cards, transfers, and your finances securely.":"Create your e-Pay account to enjoy secure banking and instant payments."}</Text>
 
    {registeredEpayNumber&&mode==="register"&&<View style={x.registrationCard}>
     <Text style={x.registrationEyebrow}>ACCOUNT CREATED</Text><Text style={x.registrationTitle}>Your e-Pay number</Text><Text style={x.registrationNumber}>{registeredEpayNumber}</Text><Text style={x.registrationHint}>Save this number. You will use it to sign in to your e-Pay wallet.</Text>
@@ -364,19 +364,18 @@ function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,reg
     <Pressable style={x.link} onPress={onLogin}><Text style={x.linkText}>Send another code</Text></Pressable>
    </View>:registeredEpayNumber&&mode==="register"?null:<View style={x.formArea}>
     {mode==="register"&&<>
-      <Field icon="person-outline" label="First name" value={first} onChange={setFirst} placeholder="Enter your first name"/>
-      <Field icon="person-outline" label="Last name" value={last} onChange={setLast} placeholder="Enter your last name"/>
-      <Field icon="call-outline" label="Mobile number" value={phone} onChange={setPhone} placeholder="+263 7..." keyboardType="phone-pad"/>
+      <Field icon="person-outline" label="Full name" value={first} onChange={setFirst} placeholder="Enter your full name"/>
+      <Field icon="mail-outline" label="Email address" value={phone} onChange={setPhone} placeholder="example@gmail.com" keyboardType="email-address"/>
     </>}
     {mode==="login"&&<Field icon="mail-outline" label="e-Pay number" value={user} onChange={setUser} placeholder="Enter your e-Pay number" keyboardType="default"/>}
     <Field icon="lock-closed-outline" label="Password" value={password} onChange={setPassword} placeholder="Enter Password" secure={!showPassword} trailing onTrailing={()=>setShowPassword(v=>!v)}/>
-    {mode==="login"&&<View style={x.loginOptions}><Pressable style={x.rememberRow} onPress={()=>setRemember(v=>!v)}><View style={[x.rememberBox,remember&&x.rememberBoxChecked]}>{remember&&<Ionicons name="checkmark" size={12} color="#FFFFFF"/>}</View><Text style={x.rememberText}>Remember Password</Text></Pressable><Pressable onPress={()=>Alert.alert("Forgot password","Password recovery will be available when the account recovery service is connected.")}><Text style={x.forgotText}>Forgot Password</Text></Pressable></View>}
+    <View style={x.loginOptions}><Pressable style={x.rememberRow} onPress={()=>setRemember(v=>!v)}><View style={[x.rememberBox,remember&&x.rememberBoxChecked]}>{remember&&<Ionicons name="checkmark" size={12} color="#FFFFFF"/>}</View><Text style={x.rememberText}>Remember Password</Text></Pressable>{mode==="login"&&<Pressable onPress={()=>Alert.alert("Forgot password","Password recovery will be available when the account recovery service is connected.")}><Text style={x.forgotText}>Forgot Password</Text></Pressable>}</View>
     <Pressable style={x.button} onPress={mode==="login"?onLogin:onRegister} disabled={busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={x.buttonText}>{mode==="login"?"Sign In":"Create Account"}</Text>}</Pressable>
-    {mode==="login"&&<>
+    <>
       <View style={x.orRow}><View style={x.orLine}/><Text style={x.orText}>Or</Text><View style={x.orLine}/></View>
       <Pressable style={x.socialButton} onPress={()=>Alert.alert("Google sign-in","Google sign-in is not connected yet.")}><Ionicons name="logo-google" size={19} color="#4285F4"/><Text style={x.socialText}>Continue with Google</Text></Pressable>
       <Pressable style={[x.socialButton,x.appleButton]} onPress={()=>Alert.alert("Apple sign-in","Apple sign-in is not connected yet.")}><Ionicons name="logo-apple" size={21} color="#111827"/><Text style={x.socialText}>Continue with Apple</Text></Pressable>
-    </>}
+    </>
    </View>}
    <Pressable style={x.link} onPress={()=>onMode(mode==="login"?"register":"login")}><Text style={x.footerPrompt}>{mode==="login"?"Don't have an account? ":"Already have an account? "}<Text style={x.linkText}>{mode==="login"?"Sign Up":"Sign In"}</Text></Text></Pressable>
    <Text style={x.sandbox}>SANDBOX · NO REAL MONEY MOVEMENT</Text>
