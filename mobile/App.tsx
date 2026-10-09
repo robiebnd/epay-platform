@@ -346,7 +346,7 @@ function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,reg
  const [showPassword,setShowPassword]=useState(false);
  const [remember,setRemember]=useState(true);
  return <SafeAreaView style={x.auth}>
-  <StatusBar style="dark" backgroundColor="#EAF0F5" translucent={false}/>
+  <StatusBar style="dark"/>
   <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={x.authBody}>
    <View pointerEvents="none" style={x.loginGlowTop}/><View pointerEvents="none" style={x.loginGlowBottom}/>
    <View style={x.loginBrand}><EpayLogo width={112} height={48}/></View>
