@@ -67,6 +67,7 @@ public class QrVoucher {
         if (failedPasswordAttempts >= 5) status = "LOCKED";
     }
     public void markExpired() { status = "EXPIRED"; }
+    public void markCancelled() { status = "CANCELLED"; }
     public void claim(UUID customerId) {
         if (!"ACTIVE".equals(status)) throw new IllegalStateException("VOUCHER_NOT_ACTIVE");
         if (creatorCustomerId.equals(customerId)) throw new IllegalArgumentException("VOUCHER_CREATOR_CANNOT_CLAIM");
