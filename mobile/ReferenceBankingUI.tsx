@@ -36,7 +36,8 @@ export default function ReferenceBankingUI({
  const [beneficiaryName,setBeneficiaryName]=useState("");
  const [sheetPin,setSheetPin]=useState("");
  const [fundAmount,setFundAmount]=useState("");
- const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"airtime"|"data"|"bills"|"more"|"notifications"|null>(null);
+ const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"voucherCreate"|"voucherClaim"|"airtime"|"data"|"bills"|"more"|"notifications"|null>(null);
+ const [scannedVoucher,setScannedVoucher]=useState("");
 
  const sorted=useMemo(()=>beneficiaries.filter(b=>b.status==="ACTIVE"),[beneficiaries]);
  const numericAmount=Number(amount);
