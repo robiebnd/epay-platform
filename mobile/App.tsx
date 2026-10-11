@@ -92,9 +92,9 @@ export default function App(){
    try{
     const v=await SecureStore.getItemAsync("epay.auth");
     if(!mounted)return;
-    const seen=await AsyncStorage.getItem("epay.onboarding.done");
+    const seen=await AsyncStorage.getItem("epay.onboarding.version");
     if(!mounted)return;
-    setOnboarding(seen==="1");
+    setOnboarding(seen==="v2");
     if(v){
      const a=JSON.parse(v) as Auth;
      authRef.current=a;
@@ -266,7 +266,7 @@ export default function App(){
  }
 
  if((!fontsLoaded&&!fontError)||loading||splash||onboarding===null)return <Splash/>;
- if(!onboarding)return <Onboarding onDone={async()=>{await AsyncStorage.setItem("epay.onboarding.done","1");setOnboarding(true)}}/>;
+ if(!onboarding)return <Onboarding onDone={async()=>{await AsyncStorage.setItem("epay.onboarding.version","v2");setOnboarding(true)}}/>;
  if(!auth)return <SafeAreaProvider><Auth mode={mode} registeredEpayNumber={registeredEpayNumber} onDismissRegistration={()=>setRegisteredEpayNumber(null)} busy={busy} user={user} password={password} first={first} last={last} phone={phone} otpChallenge={otpChallenge} otpCode={otpCode} setOtpCode={setOtpCode} setUser={setUser} setPassword={setPassword} setFirst={setFirst} setLast={setLast} onLogin={login} onVerifyDevice={verifyDevice} onRegister={register} setPhone={setPhone} onMode={setMode}/></SafeAreaProvider>;
 
  return <SafeAreaProvider><SafeAreaView style={x.app}>
