@@ -26,6 +26,11 @@ public class QrVoucherController {
         return service.claim(authentication.getName(), request);
     }
 
+    @PostMapping("/{reference}/cancel")
+    public QrVoucherResponse cancel(@PathVariable String reference, Authentication authentication) {
+        return service.cancel(authentication.getName(), reference);
+    }
+
     @GetMapping("/{reference}")
     public QrVoucherResponse get(@PathVariable String reference) {
         return service.get(reference);
