@@ -251,6 +251,26 @@ export default function App(){
   }catch(e:any){Alert.alert("Beneficiary removal failed",e.message);return false}finally{setBusy(false)}
  }
 
+ async function createQrVoucher(amount:number,password:string,transactionPin:string,expiresInMinutes:number){
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  setBusy(true);
+  try{
+   const result=await authApi("/api/v1/qr-vouchers",{method:"POST",headers:{"Idempotency-Key":key()},body:JSON.stringify({amount,currencyCode:"USD",password,transactionPin,expiresInMinutes})});
+   await refresh();
+   return result;
+  }finally{setBusy(false)}
+ }
+
+ async function claimQrVoucher(voucherReference:string,password:string){
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  setBusy(true);
+  try{
+   const result=await authApi("/api/v1/qr-vouchers/claim",{method:"POST",body:JSON.stringify({voucherReference,password})});
+   await refresh();
+   return result;
+  }finally{setBusy(false)}
+ }
+
  async function paymentDetail(paymentNumber:string):Promise<PaymentDetail|null>{
   if(!auth)return null;
   try{return await authApi("/api/v1/payments/"+encodeURIComponent(paymentNumber)) as PaymentDetail}
@@ -285,6 +305,8 @@ export default function App(){
    onAddBeneficiary={addBeneficiary}
    onRemoveBeneficiary={removeBeneficiary}
    onPaymentDetail={paymentDetail}
+   onCreateQrVoucher={createQrVoucher}
+   onClaimQrVoucher={claimQrVoucher}
   />
  </SafeAreaView></SafeAreaProvider>;
 }
