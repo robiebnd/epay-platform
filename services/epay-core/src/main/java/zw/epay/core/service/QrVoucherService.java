@@ -47,7 +47,8 @@ public class QrVoucherService {
         var prior = vouchers.findByCreatorCustomerIdAndIdempotencyKey(creator.getId(), idempotencyKey);
         if (prior.isPresent()) {
             QrVoucher v = prior.get();
-            if (v.getAmount().compareTo(request.amount()) != 0 || !v.getCurrencyCode().equals(request.currencyCode()))
+            if (v.getAmount().compareTo(request.amount()) != 0 || !v.getCurrencyCode().equals(request.currencyCode())
+                    || !passwords.matches(request.password(), v.getPasswordHash()))
                 throw new IllegalArgumentException("IDEMPOTENCY_KEY_REUSED");
             return response(v);
         }
