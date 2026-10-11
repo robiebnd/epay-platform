@@ -428,8 +428,13 @@ function TransactionReceipt({entry,onBack}:{entry:Entry;onBack:()=>void}) {
   if(busy)return;
   setBusy(true);
   try{
-   // Prefer a shareable PDF file. Some Android/Expo Go combinations cannot
-   // create the temporary PDF file, but can still open the native print dialog.
+   if(Platform.OS==="android"){
+    // Android's native print sheet includes "Save as PDF". Use it directly
+    // instead of first creating a cache file, which is failing in this device.
+    await Print.printAsync({html});
+    return;
+   }
+   // iOS supports exporting a PDF file and opening the native share sheet.
    const file=await Print.printToFileAsync({html,base64:false});
    const canShare=await Sharing.isAvailableAsync();
    if(canShare){
@@ -437,14 +442,10 @@ function TransactionReceipt({entry,onBack}:{entry:Entry;onBack:()=>void}) {
    }else{
     await Print.printAsync({html});
    }
-  }catch(fileError){
-   try{
-    await Print.printAsync({html});
-   }catch(printError){
-    const reason=printError instanceof Error?printError.message:"Unknown print error";
-    console.error("e-Pay receipt PDF generation failed",fileError,printError);
-    Alert.alert("Receipt unavailable","Your receipt could not be exported on this device. Please update/restart Expo Go and try again. Details: "+reason.slice(0,180));
-   }
+  }catch(error){
+   const reason=error instanceof Error?error.message:"Unknown print error";
+   console.error("e-Pay receipt export failed",error);
+   Alert.alert("Receipt unavailable","Could not open the receipt export screen. "+reason.slice(0,180));
   }finally{
    setBusy(false);
   }
