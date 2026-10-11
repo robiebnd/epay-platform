@@ -84,8 +84,10 @@ export default function ReferenceBankingUI({
   {sheet==="fund"&&<Sheet title="Add sandbox funds" onClose={()=>setSheet(null)}><Text style={s.sheetHint}>Controlled USD funding only. This does not move real money.</Text><Field label="Amount" value={fundAmount} onChangeText={setFundAmount} placeholder="100.00" keyboardType="decimal-pad"/><Primary title="Add funds" busy={busy} disabled={!fundAmount} onPress={fund}/></Sheet>}
   {sheet==="pin"&&<Sheet title="Set transaction PIN" onClose={()=>setSheet(null)}><Text style={s.sheetHint}>Use 4–6 digits. The PIN is required for wallet transfers and beneficiary changes.</Text><Field label="Transaction PIN" value={sheetPin} onChangeText={setSheetPin} placeholder="••••" secure keyboardType="number-pad"/><Primary title="Set PIN" busy={busy} disabled={sheetPin.length<4} onPress={async()=>{const ok=await onSetPin(sheetPin);if(ok){setSheet(null);setSheetPin("");}}}/></Sheet>}
   {servicePanel==="receive"&&<ReceiveQrSheet wallet={wallet} onClose={()=>setServicePanel(null)}/>}
+  {servicePanel==="voucherCreate"&&<VoucherCreateSheet busy={busy} onClose={()=>setServicePanel(null)} onCreate={onCreateQrVoucher}/>}
+  {servicePanel==="voucherClaim"&&<VoucherClaimSheet busy={busy} initialReference={scannedVoucher} onClose={()=>{setServicePanel(null);setScannedVoucher("")}} onClaim={onClaimQrVoucher}/>}
   {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScanned={(data)=>{if(data.startsWith("epay://voucher/")){setScannedVoucher(data.slice("epay://voucher/".length));setServicePanel("voucherClaim");return}const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);if(match){const walletNumber=decodeURIComponent(match[1]);setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}else Alert.alert("Unsupported QR","This QR code is not recognised.")}}/>
-  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
+  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
  </View>;
 }
 
@@ -126,6 +128,7 @@ function Home({customer,wallet,entries,onSend,onFund,onReceive,onService,onTrans
     <DashboardAction icon="paper-plane-outline" title="Send Money" onPress={onSend}/>
     <DashboardAction icon="download-outline" title="Receive" onPress={onReceive}/>
     <DashboardAction icon="time-outline" title="History" onPress={onTransactions}/>
+    <DashboardAction icon="qr-code-outline" title="QR Voucher" onPress={()=>onService("voucherCreate")}/>
     <DashboardAction icon="ellipsis-horizontal" title="More" onPress={()=>onService("more")}/>
    </View>
 
