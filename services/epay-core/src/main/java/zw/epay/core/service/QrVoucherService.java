@@ -86,6 +86,7 @@ public class QrVoucherService {
                 .orElseThrow(() -> new IllegalArgumentException("VOUCHER_NOT_FOUND"));
         if (!"ACTIVE".equals(voucher.getStatus())) throw new IllegalStateException("VOUCHER_NOT_ACTIVE");
         if (!voucher.getExpiresAt().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
+            releaseToCreator(voucher, "QR_VOUCHER_EXPIRE");
             voucher.markExpired();
             return response(voucher);
         }
@@ -113,6 +114,37 @@ public class QrVoucherService {
         destinationBalance.credit(voucher.getAmount());
         voucher.claim(recipient.getId());
         return response(voucher);
+    }
+
+    @Transactional
+    public QrVoucherResponse cancel(String userNumber, String reference) {
+        Customer actor = customerForUser(userNumber);
+        QrVoucher voucher = vouchers.findByVoucherReferenceForUpdate(reference)
+                .orElseThrow(() -> new IllegalArgumentException("VOUCHER_NOT_FOUND"));
+        if (!voucher.getCreatorCustomerId().equals(actor.getId()))
+            throw new IllegalArgumentException("VOUCHER_OWNER_REQUIRED");
+        if (!"ACTIVE".equals(voucher.getStatus()))
+            throw new IllegalStateException("VOUCHER_NOT_ACTIVE");
+        releaseToCreator(voucher, "QR_VOUCHER_CANCEL");
+        voucher.markCancelled();
+        return response(voucher);
+    }
+
+    private void releaseToCreator(QrVoucher voucher, String operation) {
+        Wallet creatorWallet = wallets.findByOwnerIdAndCurrencyCode(voucher.getCreatorCustomerId(), voucher.getCurrencyCode())
+                .orElseThrow(() -> new IllegalArgumentException("CREATOR_WALLET_NOT_FOUND"));
+        WalletBalance creatorBalance = balances.findByWalletIdForUpdate(creatorWallet.getId())
+                .orElseThrow(() -> new IllegalArgumentException("CREATOR_BALANCE_NOT_FOUND"));
+        UUID escrowAccount = accounts.findByAccountNumber(ESCROW_ACCOUNT)
+                .orElseThrow(() -> new IllegalStateException("VOUCHER_ESCROW_ACCOUNT_NOT_CONFIGURED")).getId();
+        UUID creatorAccount = accounts.findByOwnerIdAndCurrencyCode(voucher.getCreatorCustomerId(), voucher.getCurrencyCode())
+                .orElseThrow(() -> new IllegalArgumentException("CREATOR_LEDGER_ACCOUNT_NOT_FOUND")).getId();
+        ledger.postBalanced(operation, voucher.getVoucherReference(), "Release QR voucher funds to creator", "VOUCHER",
+                java.util.List.of(
+                    new LedgerPostingService.PostingLine(escrowAccount, "DEBIT", voucher.getAmount()),
+                    new LedgerPostingService.PostingLine(creatorAccount, "CREDIT", voucher.getAmount())
+                ), voucher.getCurrencyCode());
+        creatorBalance.credit(voucher.getAmount());
     }
 
     @Transactional(readOnly = true)
