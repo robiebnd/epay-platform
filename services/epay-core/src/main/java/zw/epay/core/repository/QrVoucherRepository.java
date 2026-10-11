@@ -11,6 +11,7 @@ import java.util.UUID;
 
 public interface QrVoucherRepository extends JpaRepository<QrVoucher, UUID> {
     Optional<QrVoucher> findByVoucherReference(String voucherReference);
+    Optional<QrVoucher> findByCreatorCustomerIdAndIdempotencyKey(UUID creatorCustomerId, String idempotencyKey);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from QrVoucher v where v.voucherReference = :reference")
     Optional<QrVoucher> findByVoucherReferenceForUpdate(@Param("reference") String reference);
