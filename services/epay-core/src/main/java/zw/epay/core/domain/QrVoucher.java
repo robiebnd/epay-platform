@@ -16,6 +16,8 @@ public class QrVoucher {
     private UUID creatorCustomerId;
     @Column(name = "claimed_by_customer_id")
     private UUID claimedByCustomerId;
+    @Column(name = "idempotency_key")
+    private String idempotencyKey;
     @Column(nullable = false, precision = 20, scale = 6)
     private BigDecimal amount;
     @Column(name = "currency_code", nullable = false, length = 3)
@@ -40,7 +42,7 @@ public class QrVoucher {
     protected QrVoucher() {}
 
     public QrVoucher(String reference, UUID creatorCustomerId, BigDecimal amount, String currencyCode,
-                     String passwordHash, String qrPayload, OffsetDateTime expiresAt) {
+                     String passwordHash, String qrPayload, OffsetDateTime expiresAt, String idempotencyKey) {
         this.voucherReference = reference;
         this.creatorCustomerId = creatorCustomerId;
         this.amount = amount;
@@ -48,6 +50,7 @@ public class QrVoucher {
         this.passwordHash = passwordHash;
         this.qrPayload = qrPayload;
         this.expiresAt = expiresAt;
+        this.idempotencyKey = idempotencyKey;
         this.status = "ACTIVE";
         this.failedPasswordAttempts = 0;
     }
@@ -72,6 +75,7 @@ public class QrVoucher {
         status = "CLAIMED";
     }
     public UUID getId() { return id; }
+    public String getIdempotencyKey() { return idempotencyKey; }
     public String getVoucherReference() { return voucherReference; }
     public UUID getCreatorCustomerId() { return creatorCustomerId; }
     public UUID getClaimedByCustomerId() { return claimedByCustomerId; }
