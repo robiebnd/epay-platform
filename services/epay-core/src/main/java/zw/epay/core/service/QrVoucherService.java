@@ -123,7 +123,7 @@ public class QrVoucherService {
     }
 
     private Customer customerForUser(String userNumber) {
-        User user = users.findByUserNumber(userNumber)
+        IdentityUser user = users.findByUserNumber(userNumber)
                 .orElseThrow(() -> new IllegalArgumentException("USER_NOT_FOUND"));
         return customers.findByUserId(user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("CUSTOMER_NOT_FOUND"));
