@@ -83,7 +83,7 @@ export default function ReferenceBankingUI({
   {sheet==="fund"&&<Sheet title="Add sandbox funds" onClose={()=>setSheet(null)}><Text style={s.sheetHint}>Controlled USD funding only. This does not move real money.</Text><Field label="Amount" value={fundAmount} onChangeText={setFundAmount} placeholder="100.00" keyboardType="decimal-pad"/><Primary title="Add funds" busy={busy} disabled={!fundAmount} onPress={fund}/></Sheet>}
   {sheet==="pin"&&<Sheet title="Set transaction PIN" onClose={()=>setSheet(null)}><Text style={s.sheetHint}>Use 4–6 digits. The PIN is required for wallet transfers and beneficiary changes.</Text><Field label="Transaction PIN" value={sheetPin} onChangeText={setSheetPin} placeholder="••••" secure keyboardType="number-pad"/><Primary title="Set PIN" busy={busy} disabled={sheetPin.length<4} onPress={async()=>{const ok=await onSetPin(sheetPin);if(ok){setSheet(null);setSheetPin("");}}}/></Sheet>}
   {servicePanel==="receive"&&<ReceiveQrSheet wallet={wallet} onClose={()=>setServicePanel(null)}/>}
-  {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScannedWallet={(walletNumber)=>{setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}}/>}
+  {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScanned={(data)=>{if(data.startsWith("epay://voucher/")){setScannedVoucher(data.slice("epay://voucher/".length));setServicePanel("voucherClaim");return}const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);if(match){const walletNumber=decodeURIComponent(match[1]);setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}else Alert.alert("Unsupported QR","This QR code is not recognised.")}}/>
   {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
  </View>;
 }
@@ -155,31 +155,23 @@ function ReceiveQrSheet({wallet,onClose}:{wallet:Wallet|null;onClose:()=>void}){
  </View>;
 }
 
-function QrScannerSheet({onClose,onScannedWallet}:{onClose:()=>void;onScannedWallet:(walletNumber:string)=>void}){
+function QrScannerSheet({onClose,onScanned}:{onClose:()=>void;onScanned:(data:string)=>void}){
  const [permission,requestPermission]=useCameraPermissions();
  const [locked,setLocked]=useState(false);
  const [scanError,setScanError]=useState("");
  const handleScan=(data:string)=>{
   if(locked)return;
+  if(/^epay:\/\/voucher\/[A-Z0-9-]+$/i.test(data)){setLocked(true);onScanned(data);return}
   const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);
-  if(!match){setScanError("That QR is not an e-Pay receive code.");return}
+  if(!match){setScanError("Unsupported QR. Scan an e-Pay receive or voucher code.");return}
   const walletNumber=decodeURIComponent(match[1]);
   if(!walletNumber){setScanError("The e-Pay wallet number is missing.");return}
-  setLocked(true);
-  onScannedWallet(walletNumber);
+  setLocked(true);onScanned(data);
  };
- if(!permission){
-  return <View style={s.modalOverlay}><View style={s.scannerSheet}><View style={s.modalHandle}/><ActivityIndicator color="#0B63E8"/></View></View>;
- }
- if(!permission.granted){
-  return <View style={s.modalOverlay}><View style={s.scannerSheet}><View style={s.modalHandle}/><View style={s.scannerHeader}><View><Text style={s.qrEyebrow}>SCAN TO PAY</Text><Text style={s.qrTitle}>Scan an e-Pay QR</Text></View><Pressable style={s.modalClose} onPress={onClose}><Ionicons name="close" size={20} color="#52616D"/></Pressable></View><Text style={s.qrHint}>Camera access is required to scan a wallet QR code.</Text><Pressable style={s.qrDone} onPress={requestPermission}><Text style={s.qrDoneText}>Allow camera</Text></Pressable><Pressable style={s.scannerCancel} onPress={onClose}><Text style={s.scannerCancelText}>Cancel</Text></Pressable></View></View>;
- }
- return <View style={s.scannerOverlay}>
-  <CameraView style={s.camera} facing="back" barcodeScannerSettings={{barcodeTypes:["qr"]}} onBarcodeScanned={({data})=>handleScan(data)}/>
-  <View style={s.scannerShade}><View style={s.scannerTop}><Text style={s.scannerTitle}>Scan e-Pay QR</Text><Pressable style={s.scannerClose} onPress={onClose}><Ionicons name="close" size={21} color="#FFFFFF"/></Pressable></View><View style={s.scanFrame}><View style={s.scanCornerTL}/><View style={s.scanCornerTR}/><View style={s.scanCornerBL}/><View style={s.scanCornerBR}/></View><Text style={s.scannerHint}>{scanError||"Position the e-Pay QR inside the frame"}</Text><View style={s.scannerBottom}><Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF"/><Text style={s.scannerBottomText}>e-Pay secure QR</Text></View></View>
- </View>;
+ if(!permission)return <View style={s.modalOverlay}><View style={s.scannerSheet}><View style={s.modalHandle}/><ActivityIndicator color="#0B63E8"/></View></View>;
+ if(!permission.granted)return <View style={s.modalOverlay}><View style={s.scannerSheet}><View style={s.modalHandle}/><Text style={s.qrTitle}>Scan an e-Pay QR</Text><Text style={s.qrHint}>Camera access is required.</Text><Pressable style={s.qrDone} onPress={requestPermission}><Text style={s.qrDoneText}>Allow camera</Text></Pressable><Pressable style={s.scannerCancel} onPress={onClose}><Text style={s.scannerCancelText}>Cancel</Text></Pressable></View></View>;
+ return <View style={s.scannerOverlay}><CameraView style={s.camera} facing="back" barcodeScannerSettings={{barcodeTypes:["qr"]}} onBarcodeScanned={({data})=>handleScan(data)}/><View style={s.scannerShade}><View style={s.scannerTop}><Text style={s.scannerTitle}>Scan e-Pay QR</Text><Pressable style={s.scannerClose} onPress={onClose}><Ionicons name="close" size={21} color="#FFFFFF"/></Pressable></View><View style={s.scanFrame}><View style={s.scanCornerTL}/><View style={s.scanCornerTR}/><View style={s.scanCornerBL}/><View style={s.scanCornerBR}/></View><Text style={s.scannerHint}>{scanError||"Position the e-Pay QR inside the frame"}</Text><View style={s.scannerBottom}><Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF"/><Text style={s.scannerBottomText}>e-Pay secure QR</Text></View></View></View>;
 }
-
 function ServiceSheet({kind,onClose}:{kind:"airtime"|"data"|"bills"|"more"|"notifications";onClose:()=>void}){
  const [billStage,setBillStage]=useState<"home"|"providers"|"account"|"confirm"|"success">("home");
  const [provider,setProvider]=useState<{name:string;subtitle:string;icon:string;category:string}|null>(null);
