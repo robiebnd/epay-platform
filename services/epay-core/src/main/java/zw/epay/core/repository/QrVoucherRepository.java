@@ -1,0 +1,17 @@
+package zw.epay.core.repository;
+
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import zw.epay.core.domain.QrVoucher;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface QrVoucherRepository extends JpaRepository<QrVoucher, UUID> {
+    Optional<QrVoucher> findByVoucherReference(String voucherReference);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from QrVoucher v where v.voucherReference = :reference")
+    Optional<QrVoucher> findByVoucherReferenceForUpdate(@Param("reference") String reference);
+}
