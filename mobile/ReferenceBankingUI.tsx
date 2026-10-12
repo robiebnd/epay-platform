@@ -17,13 +17,14 @@ type Beneficiary={id:string;walletNumber:string;nickname:string;status:string;im
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
 type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
 type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
+type Withdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
 type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 
 const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
 
 export default function ReferenceBankingUI({
  customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onGetFullStatement,onRefresh,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher
-}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>}){
+}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>;onCreateWithdrawal:(amount:number,pin:string)=>Promise<Withdrawal>;onGetWithdrawals:()=>Promise<Withdrawal[]>;onCancelWithdrawal:(reference:string)=>Promise<Withdrawal>}){
  const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment"|"entryReceipt">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
@@ -37,7 +38,7 @@ export default function ReferenceBankingUI({
  const [beneficiaryName,setBeneficiaryName]=useState("");
  const [sheetPin,setSheetPin]=useState("");
  const [fundAmount,setFundAmount]=useState("");
- const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"voucherCreate"|"voucherClaim"|"airtime"|"data"|"bills"|"more"|"notifications"|"voucherHistory"|null>(null);
+ const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"voucherCreate"|"voucherClaim"|"airtime"|"data"|"bills"|"more"|"notifications"|"voucherHistory"|"withdrawal"|null>(null);
  const [scannedVoucher,setScannedVoucher]=useState("");
  const [refreshing,setRefreshing]=useState(false);
  const refreshData=async()=>{
@@ -93,13 +94,14 @@ export default function ReferenceBankingUI({
   {servicePanel==="receive"&&<ReceiveQrSheet wallet={wallet} onClose={()=>setServicePanel(null)}/>}
   {servicePanel==="voucherCreate"&&<VoucherCreateSheet busy={busy} onClose={()=>setServicePanel(null)} onHistory={()=>setServicePanel("voucherHistory")} onCreate={onCreateQrVoucher}/>}
    {servicePanel==="voucherHistory"&&<VoucherHistorySheet busy={busy} onClose={()=>setServicePanel(null)} onLoad={onGetQrVouchers} onCancel={onCancelQrVoucher}/>}
+  {servicePanel==="withdrawal"&&<WithdrawalSheet busy={busy} onClose={()=>setServicePanel(null)} onCreate={onCreateWithdrawal} onLoad={onGetWithdrawals} onCancel={onCancelWithdrawal}/>}
   {servicePanel==="voucherClaim"&&<VoucherClaimSheet busy={busy} initialReference={scannedVoucher} onClose={()=>{setServicePanel(null);setScannedVoucher("")}} onClaim={onClaimQrVoucher}/>}
   {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScanned={(data)=>{if(data.startsWith("epay://voucher/")){setScannedVoucher(data.slice("epay://voucher/".length));setServicePanel("voucherClaim");return}const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);if(match){const walletNumber=decodeURIComponent(match[1]);setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}else Alert.alert("Unsupported QR","This QR code is not recognised.")}}/>}
-  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&servicePanel!=="voucherHistory"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
+  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&servicePanel!=="voucherHistory"&&servicePanel!=="withdrawal"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
  </View>;
 }
 
-function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onReceive,onService,onTransactions}:{customer:{firstName:string;lastName:string;customerNumber?:string}|null;wallet:Wallet|null;entries:Entry[];refreshing:boolean;onRefresh:()=>void;onSend:()=>void;onFund:()=>void;onReceive:()=>void;onService:(key:"airtime"|"data"|"bills"|"more"|"notifications"|"voucherCreate"|"voucherHistory")=>void;onTransactions:()=>void}){
+function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onReceive,onService,onTransactions}:{customer:{firstName:string;lastName:string;customerNumber?:string}|null;wallet:Wallet|null;entries:Entry[];refreshing:boolean;onRefresh:()=>void;onSend:()=>void;onFund:()=>void;onReceive:()=>void;onService:(key:"airtime"|"data"|"bills"|"more"|"notifications"|"voucherCreate"|"voucherHistory"|"withdrawal")=>void;onTransactions:()=>void}){
  const [showBalance,setShowBalance]=useState(true);
  const [profileImage,setProfileImage]=useState("");
  const fallbackProfileImage="https://i.pravatar.cc/160?u="+encodeURIComponent(customer?.customerNumber||wallet?.walletNumber||"epay");
@@ -135,6 +137,7 @@ function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onRece
     <DashboardAction icon="document-text-outline" title="Pay Bills" onPress={()=>onService("bills")}/>
     <DashboardAction icon="paper-plane-outline" title="Send Money" onPress={onSend}/>
     <DashboardAction icon="download-outline" title="Receive" onPress={onReceive}/>
+    <DashboardAction icon="cash-outline" title="Withdraw" onPress={()=>onService("withdrawal")}/>
     <DashboardAction icon="time-outline" title="History" onPress={onTransactions}/>
     <DashboardAction icon="qr-code-outline" title="QR Voucher" onPress={()=>onService("voucherCreate")}/>
      <DashboardAction icon="albums-outline" title="Voucher History" onPress={()=>onService("voucherHistory")}/>
