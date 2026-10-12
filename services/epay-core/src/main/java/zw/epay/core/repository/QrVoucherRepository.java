@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.UUID;
 
 public interface QrVoucherRepository extends JpaRepository<QrVoucher, UUID> {
+    @Query(value = "select pg_advisory_xact_lock(hashtextextended(:lockKey, 0))", nativeQuery = true)
+    void lockIdempotencyKey(@Param("lockKey") String lockKey);
     Optional<QrVoucher> findByVoucherReference(String voucherReference);
     List<QrVoucher> findByCreatorCustomerIdOrderByCreatedAtDesc(UUID creatorCustomerId);
     Optional<QrVoucher> findByCreatorCustomerIdAndIdempotencyKey(UUID creatorCustomerId, String idempotencyKey);
