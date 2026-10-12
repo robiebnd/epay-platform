@@ -7,10 +7,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import zw.epay.core.domain.QrVoucher;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 public interface QrVoucherRepository extends JpaRepository<QrVoucher, UUID> {
     Optional<QrVoucher> findByVoucherReference(String voucherReference);
+    List<QrVoucher> findByCreatorCustomerIdOrderByCreatedAtDesc(UUID creatorCustomerId);
     Optional<QrVoucher> findByCreatorCustomerIdAndIdempotencyKey(UUID creatorCustomerId, String idempotencyKey);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from QrVoucher v where v.voucherReference = :reference")
