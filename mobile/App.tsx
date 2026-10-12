@@ -337,18 +337,18 @@ function Onboarding({onDone}:{onDone:()=>void}){
  const next=()=>page===pages.length-1?onDone():setPage(page+1);
  return <SafeAreaView style={[x.onboarding,{backgroundColor:"#EAF3FF"}]}>
   <StatusBar style="dark"/>
-  <View style={x.welcomeTop}>
-   <View style={x.onboardingProgress}>{pages.map((_,i)=><View key={i} style={[x.onboardingLine,i<=page&&x.onboardingLineActive]}/>)}</View>
-   <Pressable onPress={onDone} hitSlop={12}><Text style={x.welcomeSkip}>Skip</Text></Pressable>
+  <View style={[x.welcomeTop,{paddingHorizontal:24,paddingTop:page===0?0:8}]}>
+   {page===1?<View style={[x.onboardingProgress,{flex:1}]}>{[0,1,2,3].map((i)=><View key={i} style={[x.onboardingLine,{backgroundColor:i<3?"#213764":"#AEBBD0"}]}/>)}</View>:<View style={{height:4}}/>}
+   {page===1?<Pressable onPress={onDone} hitSlop={12}><Ionicons name="ellipsis-vertical" size={20} color="#213764"/></Pressable>:null}
   </View>
-  <View style={[x.welcomeContent,{flex:1,paddingTop:8,justifyContent:"flex-start"}]}>
+  <View style={[x.welcomeContent,{flex:1,paddingTop:page===0?2:8,justifyContent:"flex-start",alignItems:"stretch"}]}>
    {page===1&&<View style={{flexDirection:"row",alignItems:"center",alignSelf:"stretch",paddingHorizontal:24,marginBottom:25}}><View style={{width:42,height:42,borderRadius:21,backgroundColor:"#213764",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:25,fontFamily:"GoogleSansFlex_700Bold",color:"#FFFFFF"}}>e</Text></View><Text style={{fontSize:18,fontFamily:"GoogleSansFlex_500Medium",color:"#213764",marginLeft:10}}>e-Pay</Text><View style={{flex:1}}/><Ionicons name="ellipsis-vertical" size={20} color="#213764"/></View>}
-   <Text style={[x.welcomeTitle,{color:"#213764",marginHorizontal:24,marginTop:page===0?8:0,fontSize:page===0?30:31,lineHeight:page===0?36:38}]}>{p.title}</Text>
-   <View style={[x.welcomeArt,{flex:1,width:"100%",marginTop:page===0?8:12,marginBottom:0,overflow:"hidden"}]}>
+   <Text style={[x.welcomeTitle,{color:"#213764",marginHorizontal:24,marginTop:page===0?18:0,fontSize:page===0?30:31,lineHeight:page===0?36:38,textAlign:"center",alignSelf:"stretch"}]}>{p.title}</Text>
+   <View style={[x.welcomeArt,{flex:1,width:"100%",marginTop:page===0?0:12,marginBottom:0,overflow:"hidden",borderRadius:page===1?26:0,backgroundColor:page===0?"#BFD9F5":"#D7E8FF"}]}>
     {p.kind==="person"?<WelcomePersonVisual/>:<WelcomeCardVisual/>}
    </View>
   </View>
-  <View style={[x.welcomeBottom,{paddingHorizontal:24,paddingBottom:18}]}>
+  <View style={[x.welcomeBottom,{paddingHorizontal:24,paddingBottom:18,backgroundColor:"#EAF3FF"}]}>
    <View style={x.welcomeDots}><View style={[x.welcomeDot,page===0&&x.welcomeDotActive]}/><View style={[x.welcomeDot,page===1&&x.welcomeDotActive]}/></View>
    <Pressable style={x.welcomeNext} onPress={next}><Text style={x.welcomeNextText}>{page===1?"Get Started":"Continue"}</Text><Ionicons name="arrow-forward" size={18} color="#FFFFFF"/></Pressable>
   </View>
