@@ -16,7 +16,8 @@ type Entry={transactionNumber:string;transactionType:string;amount:number;curren
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string;imageUrl?:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
 type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
-type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};\ntype PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
+type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
+type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 
 const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
 
