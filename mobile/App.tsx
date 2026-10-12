@@ -234,8 +234,8 @@ export default function App(){
    const fingerprint=JSON.stringify([recipient,amount,reference||"Personal transfer"]);
    if(!transferIdempotencyRef.current||transferIdempotencyRef.current.fingerprint!==fingerprint)transferIdempotencyRef.current={fingerprint,key:key()};
    const r=await authApi("/api/v1/transfers",{method:"POST",headers:{"Idempotency-Key":transferIdempotencyRef.current.key,"X-Transaction-PIN":pin},body:JSON.stringify({recipientWalletNumber:recipient,amount,currencyCode:"USD",reference:reference||"Personal transfer"})});
-   transferIdempotencyRef.current=null;
    await refresh();
+   transferIdempotencyRef.current=null;
    return r as Transfer;
   }catch(e:any){Alert.alert("Payment failed",e.message);return null}finally{setBusy(false)}
  }
@@ -283,8 +283,8 @@ export default function App(){
    const fingerprint=JSON.stringify([amount,password,expiresInMinutes]);
    if(!voucherIdempotencyRef.current||voucherIdempotencyRef.current.fingerprint!==fingerprint)voucherIdempotencyRef.current={fingerprint,key:key()};
    const result=await authApi("/api/v1/qr-vouchers",{method:"POST",headers:{"Idempotency-Key":voucherIdempotencyRef.current.key},body:JSON.stringify({amount,currencyCode:"USD",password,transactionPin,expiresInMinutes})});
-   voucherIdempotencyRef.current=null;
    await refresh();
+   voucherIdempotencyRef.current=null;
    return result;
   }finally{setBusy(false)}
  }
@@ -321,8 +321,8 @@ export default function App(){
    const fingerprint=JSON.stringify([amount,"USD"]);
    if(!withdrawalIdempotencyRef.current||withdrawalIdempotencyRef.current.fingerprint!==fingerprint)withdrawalIdempotencyRef.current={fingerprint,key:key()};
    const result=await authApi("/api/v1/withdrawals",{method:"POST",headers:{"Idempotency-Key":withdrawalIdempotencyRef.current.key},body:JSON.stringify({amount,currencyCode:"USD",transactionPin})});
-   withdrawalIdempotencyRef.current=null;
    await refresh();
+   withdrawalIdempotencyRef.current=null;
    return result as Withdrawal;
   }finally{setBusy(false)}
  }
