@@ -271,6 +271,49 @@ function VoucherClaimSheet({busy,initialReference,onClose,onClaim}:{busy:boolean
  <Text style={s.qrHint}>Enter the voucher password, not your e-Pay transaction PIN.</Text><Field label="Voucher reference" value={reference} onChangeText={setReference} placeholder="VCH-..." autoCapitalize="characters"/><Field label="Voucher password" value={password} onChangeText={setPassword} placeholder="Enter password" secure/>
  <Pressable style={s.qrDone} disabled={!reference.trim()||!password||busy} onPress={submit}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Verify Password & Receive</Text>}</Pressable></>}</View></View>;
 }
+function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;onClose:()=>void;onCreate:(amount:number,pin:string)=>Promise<Withdrawal>;onLoad:()=>Promise<Withdrawal[]>;onCancel:(reference:string)=>Promise<Withdrawal>}){
+ const [amount,setAmount]=useState("");
+ const [pin,setPin]=useState("");
+ const [created,setCreated]=useState<Withdrawal|null>(null);
+ const [history,setHistory]=useState<Withdrawal[]|null>(null);
+ const [loading,setLoading]=useState(false);
+ const submit=async()=>{
+  const n=Number(amount);
+  if(!Number.isFinite(n)||n<1||n>1000||Math.round(n*100)!==n*100){Alert.alert("Invalid amount","Enter an amount from $1.00 to $1,000.00.");return}
+  if(!/^\\d{4,6}$/.test(pin)){Alert.alert("PIN required","Enter your 4–6 digit transaction PIN.");return}
+  try{setCreated(await onCreate(n,pin));setPin("");}
+  catch(e:any){Alert.alert("Withdrawal request failed",e.message||"Please try again.")}
+ };
+ const load=async()=>{setLoading(true);try{setHistory(await onLoad())}catch(e:any){Alert.alert("Withdrawal history",e.message||"Could not load requests")}finally{setLoading(false)}};
+ const cancel=async(w:Withdrawal)=>{
+  Alert.alert("Cancel withdrawal?","The reserved funds will be returned to your wallet.",[
+   {text:"Keep request",style:"cancel"},
+   {text:"Cancel request",style:"destructive",onPress:async()=>{try{const result=await onCancel(w.withdrawalReference);setCreated(result);if(history)setHistory(history.map(x=>x.withdrawalReference===result.withdrawalReference?result:x));Alert.alert("Withdrawal cancelled","Reserved funds have been returned to your wallet.");}catch(e:any){Alert.alert("Cancellation failed",e.message||"Unable to cancel this request.")}}}
+  ]);
+ };
+ const pending=(w:Withdrawal)=>w.status==="PENDING_AGENT"&&new Date(w.expiresAt).getTime()>Date.now();
+ return <View style={s.modalOverlay}><View style={[s.serviceSheet,{maxHeight:"88%"}]}><View style={s.modalHandle}/>
+  <View style={s.qrHeader}><View><Text style={s.qrEyebrow}>CASH WITHDRAWAL</Text><Text style={s.qrTitle}>{history?"Withdrawal history":created?"Request created":"Request a withdrawal"}</Text></View><Pressable style={s.modalClose} onPress={onClose}><Ionicons name="close" size={20} color="#52616D"/></Pressable></View>
+  {history?<ScrollView>
+    {loading?<ActivityIndicator size="large" color="#2860A3" style={{margin:24}}/>:history.length?history.map(w=><Pressable key={w.withdrawalReference} onPress={()=>setCreated(w)} style={{padding:14,borderRadius:16,backgroundColor:"#FFFFFF",marginBottom:8}}><Text style={{fontSize:13,fontFamily:"GoogleSansFlex_600SemiBold",color:"#253750"}}>{money(w.amount,w.currencyCode)}</Text><Text style={{fontSize:10,color:"#8996A3",marginTop:4}}>{w.withdrawalReference}</Text><Text style={{fontSize:11,color:pending(w)?"#B7771B":"#52616D",marginTop:4}}>{w.status.replaceAll("_"," ")} · Expires {new Date(w.expiresAt).toLocaleString()}</Text></Pressable>):<Text style={s.qrHint}>No withdrawal requests yet.</Text>}
+    <Pressable style={s.scannerCancel} onPress={()=>setHistory(null)}><Text style={s.scannerCancelText}>Back</Text></Pressable>
+   </ScrollView>:created?<ScrollView>
+    <Text style={s.qrHint}>Your funds are reserved. This request is sandbox-only and awaits an authorised agent integration; it does not confirm a cash payout.</Text>
+    <View style={s.qrCard}><QRCode value={created.qrPayload} size={205} backgroundColor="#FFFFFF" color="#12233F"/></View>
+    <Text style={s.qrWalletLabel}>Withdrawal reference</Text><Text style={s.qrWallet}>{created.withdrawalReference}</Text>
+    <Text style={s.qrHint}>{money(created.amount,created.currencyCode)} · {created.status.replaceAll("_"," ")} · Expires {new Date(created.expiresAt).toLocaleString()}</Text>
+    {pending(created)&&<Pressable style={[s.scannerCancel,{marginTop:8}]} disabled={busy} onPress={()=>cancel(created)}><Text style={[s.scannerCancelText,{color:"#B64242"}]}>Cancel request & refund</Text></Pressable>}
+    <Pressable style={s.qrDone} onPress={()=>{setCreated(null);setAmount("")}}><Text style={s.qrDoneText}>New request</Text></Pressable>
+    <Pressable style={s.scannerCancel} onPress={()=>setCreated(null)}><Text style={s.scannerCancelText}>Back</Text></Pressable>
+   </ScrollView>:<>
+    <Text style={s.qrHint}>Create a PIN-protected withdrawal request. Funds are reserved for up to 30 minutes and refunded if the request expires or is cancelled. Sandbox only; no cash is paid out yet.</Text>
+    <Field label="Amount (USD)" value={amount} onChangeText={setAmount} placeholder="20.00" keyboardType="decimal-pad"/>
+    <Field label="Transaction PIN" value={pin} onChangeText={setPin} placeholder="••••" secure keyboardType="number-pad"/>
+    <Pressable style={s.qrDone} disabled={busy||!amount||pin.length<4} onPress={submit}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Create Withdrawal QR</Text>}</Pressable>
+    <Pressable style={s.scannerCancel} onPress={load}><Text style={s.scannerCancelText}>View withdrawal history</Text></Pressable>
+   </>}
+ </View></View>;
+}
 function ServiceSheet({kind,onClose}:{kind:"airtime"|"data"|"bills"|"more"|"notifications";onClose:()=>void}){
  const [billStage,setBillStage]=useState<"home"|"providers"|"account"|"confirm"|"success">("home");
  const [provider,setProvider]=useState<{name:string;subtitle:string;icon:string;category:string}|null>(null);
