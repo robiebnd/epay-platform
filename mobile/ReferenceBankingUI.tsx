@@ -12,7 +12,7 @@ import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 
 type Wallet={walletNumber:string;availableBalance:number;currencyCode:string};
-type Entry={transactionNumber:string;transactionType:string;amount:number;currencyCode:string;direction:string;reference:string;description?:string;createdAt:string};
+type Entry={transactionNumber:string;transactionType:string;status?:string;amount:number;currencyCode:string;direction:string;reference:string;description?:string;createdAt:string};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string;imageUrl?:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
 type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
