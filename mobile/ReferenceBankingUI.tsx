@@ -18,13 +18,14 @@ type Transfer={paymentNumber:string;transactionNumber:string;status:string;curre
 type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
 type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
 type Withdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
+type AgentWithdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;createdAt:string;expiresAt:string};
 type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 
 const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
 
 export default function ReferenceBankingUI({
- customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onGetFullStatement,onRefresh,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher,onCreateWithdrawal,onGetWithdrawals,onCancelWithdrawal
-}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>;onCreateWithdrawal:(amount:number,pin:string)=>Promise<Withdrawal>;onGetWithdrawals:()=>Promise<Withdrawal[]>;onCancelWithdrawal:(reference:string)=>Promise<Withdrawal>}){
+ customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onGetFullStatement,onRefresh,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher,onCreateWithdrawal,onGetWithdrawals,onCancelWithdrawal,onGetAgentCashouts,onRedeemAgentCashout
+}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>;onCreateWithdrawal:(amount:number,pin:string)=>Promise<Withdrawal>;onGetWithdrawals:()=>Promise<Withdrawal[]>;onCancelWithdrawal:(reference:string)=>Promise<Withdrawal>;onGetAgentCashouts:()=>Promise<AgentWithdrawal[]>;onRedeemAgentCashout:(reference:string,pin:string)=>Promise<Withdrawal>}){
  const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment"|"entryReceipt">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
@@ -38,8 +39,9 @@ export default function ReferenceBankingUI({
  const [beneficiaryName,setBeneficiaryName]=useState("");
  const [sheetPin,setSheetPin]=useState("");
  const [fundAmount,setFundAmount]=useState("");
- const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"voucherCreate"|"voucherClaim"|"airtime"|"data"|"bills"|"more"|"notifications"|"voucherHistory"|"withdrawal"|null>(null);
+ const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"voucherCreate"|"voucherClaim"|"airtime"|"data"|"bills"|"more"|"notifications"|"voucherHistory"|"withdrawal"|"agentCashout"|null>(null);
  const [scannedVoucher,setScannedVoucher]=useState("");
+ const [scannedWithdrawal,setScannedWithdrawal]=useState("");
  const [refreshing,setRefreshing]=useState(false);
  const refreshData=async()=>{
   if(refreshing)return;
@@ -95,8 +97,9 @@ export default function ReferenceBankingUI({
   {servicePanel==="voucherCreate"&&<VoucherCreateSheet busy={busy} onClose={()=>setServicePanel(null)} onHistory={()=>setServicePanel("voucherHistory")} onCreate={onCreateQrVoucher}/>}
    {servicePanel==="voucherHistory"&&<VoucherHistorySheet busy={busy} onClose={()=>setServicePanel(null)} onLoad={onGetQrVouchers} onCancel={onCancelQrVoucher}/>}
   {servicePanel==="withdrawal"&&<WithdrawalSheet busy={busy} onClose={()=>setServicePanel(null)} onCreate={onCreateWithdrawal} onLoad={onGetWithdrawals} onCancel={onCancelWithdrawal}/>}
+  {servicePanel==="agentCashout"&&<AgentCashoutSheet busy={busy} initialReference={scannedWithdrawal} onClose={()=>{setServicePanel(null);setScannedWithdrawal("")}} onLoad={onGetAgentCashouts} onRedeem={onRedeemAgentCashout}/>}
   {servicePanel==="voucherClaim"&&<VoucherClaimSheet busy={busy} initialReference={scannedVoucher} onClose={()=>{setServicePanel(null);setScannedVoucher("")}} onClaim={onClaimQrVoucher}/>}
-  {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScanned={(data)=>{if(data.startsWith("epay://voucher/")){setScannedVoucher(data.slice("epay://voucher/".length));setServicePanel("voucherClaim");return}const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);if(match){const walletNumber=decodeURIComponent(match[1]);setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}else Alert.alert("Unsupported QR","This QR code is not recognised.")}}/>}
+  {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScanned={(data)=>{if(data.startsWith("epay://voucher/")){setScannedVoucher(data.slice("epay://voucher/".length));setServicePanel("voucherClaim");return}const withdrawalMatch=data.match(/^epay:\/\/withdrawal\/([A-Z0-9-]+)$/i);if(withdrawalMatch){setScannedWithdrawal(withdrawalMatch[1]);setServicePanel("agentCashout");return}const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);if(match){const walletNumber=decodeURIComponent(match[1]);setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}else Alert.alert("Unsupported QR","This QR code is not recognised.")}}/>}
   {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&servicePanel!=="voucherHistory"&&servicePanel!=="withdrawal"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
  </View>;
 }
@@ -177,9 +180,9 @@ function QrScannerSheet({onClose,onScanned}:{onClose:()=>void;onScanned:(data:st
  const [scanError,setScanError]=useState("");
  const handleScan=(data:string)=>{
   if(locked)return;
-  if(/^epay:\/\/voucher\/[A-Z0-9-]+$/i.test(data)){setLocked(true);onScanned(data);return}
+  if(/^epay:\/\/voucher\/[A-Z0-9-]+$/i.test(data)||/^epay:\/\/withdrawal\/[A-Z0-9-]+$/i.test(data)){setLocked(true);onScanned(data);return}
   const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);
-  if(!match){setScanError("Unsupported QR. Scan an e-Pay receive or voucher code.");return}
+  if(!match){setScanError("Unsupported QR. Scan an e-Pay receive, voucher, or withdrawal code.");return}
   const walletNumber=decodeURIComponent(match[1]);
   if(!walletNumber){setScanError("The e-Pay wallet number is missing.");return}
   setLocked(true);onScanned(data);
@@ -188,6 +191,39 @@ function QrScannerSheet({onClose,onScanned}:{onClose:()=>void;onScanned:(data:st
  if(!permission.granted)return <View style={s.modalOverlay}><View style={s.scannerSheet}><View style={s.modalHandle}/><Text style={s.qrTitle}>Scan an e-Pay QR</Text><Text style={s.qrHint}>Camera access is required.</Text><Pressable style={s.qrDone} onPress={requestPermission}><Text style={s.qrDoneText}>Allow camera</Text></Pressable><Pressable style={s.scannerCancel} onPress={onClose}><Text style={s.scannerCancelText}>Cancel</Text></Pressable></View></View>;
  return <View style={s.scannerOverlay}><CameraView style={s.camera} facing="back" barcodeScannerSettings={{barcodeTypes:["qr"]}} onBarcodeScanned={({data})=>handleScan(data)}/><View style={s.scannerShade}><View style={s.scannerTop}><Text style={s.scannerTitle}>Scan e-Pay QR</Text><Pressable style={s.scannerClose} onPress={onClose}><Ionicons name="close" size={21} color="#FFFFFF"/></Pressable></View><View style={s.scanFrame}><View style={s.scanCornerTL}/><View style={s.scanCornerTR}/><View style={s.scanCornerBL}/><View style={s.scanCornerBR}/></View><Text style={s.scannerHint}>{scanError||"Position the e-Pay QR inside the frame"}</Text><View style={s.scannerBottom}><Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF"/><Text style={s.scannerBottomText}>e-Pay secure QR</Text></View></View></View>;
 }
+
+function AgentCashoutSheet({busy,initialReference,onClose,onLoad,onRedeem}:{busy:boolean;initialReference:string;onClose:()=>void;onLoad:()=>Promise<AgentWithdrawal[]>;onRedeem:(reference:string,pin:string)=>Promise<Withdrawal>}){
+ const [queue,setQueue]=useState<AgentWithdrawal[]|null>(null);
+ const [selected,setSelected]=useState(initialReference);
+ const [pin,setPin]=useState("");
+ const [loading,setLoading]=useState(false);
+ const [result,setResult]=useState<Withdrawal|null>(null);
+ const load=async()=>{setLoading(true);try{setQueue(await onLoad())}catch(e:any){Alert.alert("Agent access unavailable",e.message||"This account may not be provisioned as an active cash-out agent.")}finally{setLoading(false)}};
+ useEffect(()=>{void load()},[]);
+ const redeem=async()=>{
+  if(!selected.trim()){Alert.alert("Reference required","Scan a withdrawal QR or select a request from the queue.");return}
+  if(!/^\\d{4,6}$/.test(pin)){Alert.alert("PIN required","Enter your 4–6 digit agent transaction PIN.");return}
+  try{
+   const r=await onRedeem(selected.trim(),pin);
+   setResult(r);setPin("");
+   setQueue((old)=>old?.filter(w=>w.withdrawalReference!==r.withdrawalReference)||old);
+   if(r.status==="COMPLETED")Alert.alert("Sandbox redemption recorded","The request was marked complete in the sandbox. No real cash was disbursed.");
+   else if(r.status==="EXPIRED")Alert.alert("Request expired","The customer’s reserved funds were returned.");
+  }catch(e:any){Alert.alert("Redemption failed",e.message||"The request could not be redeemed.")}
+ };
+ return <View style={s.modalOverlay}><View style={[s.serviceSheet,{maxHeight:"90%"}]}><View style={s.modalHandle}/>
+  <View style={s.qrHeader}><View><Text style={s.qrEyebrow}>AUTHORISED AGENT</Text><Text style={s.qrTitle}>Cash-out redemption</Text></View><Pressable style={s.modalClose} onPress={onClose}><Ionicons name="close" size={20} color="#52616D"/></Pressable></View>
+  <View style={s.billNotice}><Ionicons name="shield-checkmark-outline" size={17} color="#2860A3"/><Text style={s.billNoticeText}>Sandbox only. Completing a request does not pay out physical cash.</Text></View>
+  {result&&<View style={{padding:13,borderRadius:14,backgroundColor:"#EEF5FF",marginTop:12}}><Text style={s.billProviderName}>{result.withdrawalReference}</Text><Text style={s.billProviderSub}>{money(result.amount,result.currencyCode)} · {result.status.replaceAll("_"," ")}</Text></View>}
+  <Text style={s.billFieldLabel}>Withdrawal reference</Text><TextInput value={selected} onChangeText={setSelected} placeholder="Scan QR or enter WDR reference" placeholderTextColor="#98A6B8" style={s.billInput} autoCapitalize="characters"/>
+  <Text style={s.billFieldLabel}>Agent transaction PIN</Text><TextInput value={pin} onChangeText={setPin} placeholder="••••" placeholderTextColor="#98A6B8" style={s.billInput} keyboardType="number-pad" secureTextEntry maxLength={6}/>
+  <Pressable style={[s.qrDone,(busy||!selected.trim()||!/^\\d{4,6}$/.test(pin))&&s.billDisabled]} disabled={busy||!selected.trim()||!/^\\d{4,6}$/.test(pin)} onPress={redeem}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Verify PIN & Redeem</Text>}</Pressable>
+  <View style={s.qrHeader}><Text style={s.qrWalletLabel}>Pending requests</Text><Pressable onPress={load}><Text style={s.billSeeAll}>Refresh</Text></Pressable></View>
+  {loading?<ActivityIndicator size="large" color="#2860A3" style={{margin:18}}/>:queue?.length?<ScrollView style={{maxHeight:210}}>{queue.map(w=><Pressable key={w.withdrawalReference} onPress={()=>{setSelected(w.withdrawalReference);setResult(null)}} style={{padding:13,borderRadius:14,backgroundColor:selected===w.withdrawalReference?"#EAF3FF":"#FFFFFF",marginBottom:8,borderWidth:1,borderColor:selected===w.withdrawalReference?"#9CC5FF":"#E5EBF2"}}><Text style={s.billProviderName}>{money(w.amount,w.currencyCode)}</Text><Text style={s.billProviderSub}>{w.withdrawalReference}</Text><Text style={s.billProviderSub}>Expires {new Date(w.expiresAt).toLocaleString()}</Text></Pressable>)}</ScrollView>:<Text style={s.qrHint}>No pending requests, or this account is not provisioned as an active agent.</Text>}
+  <Pressable style={s.scannerCancel} onPress={onClose}><Text style={s.scannerCancelText}>Close</Text></Pressable>
+ </View></View>;
+}
+
 function VoucherCreateSheet({busy,onClose,onHistory,onCreate}:{busy:boolean;onClose:()=>void;onHistory:()=>void;onCreate:(amount:number,password:string,pin:string,expires:number)=>Promise<any>}){
  const [amount,setAmount]=useState(""); const [password,setPassword]=useState(""); const [confirm,setConfirm]=useState(""); const [pin,setPin]=useState(""); const [expiry,setExpiry]=useState("1440"); const [created,setCreated]=useState<any>(null);
  const submit=async()=>{const n=Number(amount);if(!Number.isFinite(n)||n<=0){Alert.alert("Invalid amount","Enter a positive amount.");return}if(password.length<8||/^\d+$/.test(password)){Alert.alert("Password too weak","Use at least 8 characters, not digits only.");return}if(password!==confirm){Alert.alert("Passwords do not match","Confirm your voucher password.");return}if(pin.length<4){Alert.alert("PIN required","Enter your transaction PIN.");return}try{setCreated(await onCreate(n,password,pin,Number(expiry)))}catch(e:any){Alert.alert("Voucher creation failed",e.message||"Please try again.")}};
