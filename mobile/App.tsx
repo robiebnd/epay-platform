@@ -330,6 +330,7 @@ export default function App(){
    entries={entries}
    beneficiaries={beneficiaries}
    busy={busy}
+   onRefresh={async()=>{await refresh()}}
    onSendMoney={send}
    onQuoteTransfer={quoteTransfer}
    onFundMoney={fund}
