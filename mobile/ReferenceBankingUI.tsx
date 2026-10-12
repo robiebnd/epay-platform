@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from "react";
-import {ActivityIndicator,Alert,Image,KeyboardAvoidingView,Platform,Pressable,ScrollView,Share,StyleSheet,View} from "react-native";
+import {ActivityIndicator,Alert,Image,KeyboardAvoidingView,Platform,Pressable,RefreshControl,ScrollView,Share,StyleSheet,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
 import EpayLogo from "./EpayLogo";
 import {Text,TextInput} from "./Typography";
@@ -22,8 +22,8 @@ type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;
 const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
 
 export default function ReferenceBankingUI({
- customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onGetFullStatement,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher
-}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>}){
+ customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onGetFullStatement,onRefresh,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher
+}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>}){
  const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment"|"entryReceipt">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
@@ -39,6 +39,12 @@ export default function ReferenceBankingUI({
  const [fundAmount,setFundAmount]=useState("");
  const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"voucherCreate"|"voucherClaim"|"airtime"|"data"|"bills"|"more"|"notifications"|"voucherHistory"|null>(null);
  const [scannedVoucher,setScannedVoucher]=useState("");
+ const [refreshing,setRefreshing]=useState(false);
+ const refreshData=async()=>{
+  if(refreshing)return;
+  setRefreshing(true);
+  try{await onRefresh()}finally{setRefreshing(false)}
+ };
 
  const sorted=useMemo(()=>beneficiaries.filter(b=>b.status==="ACTIVE"),[beneficiaries]);
  const numericAmount=Number(amount);
@@ -72,9 +78,9 @@ export default function ReferenceBankingUI({
  };
 
  return <View style={s.root}><StatusBar style="dark"/>
-  {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} onSend={()=>setScreen("send")} onFund={()=>{setFundAmount("100");setSheet("fund")}} onReceive={()=>setServicePanel("receive")} onService={(key)=>setServicePanel(key)} onTransactions={()=>setScreen("transactions")}/>}
+  {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} refreshing={refreshing} onRefresh={refreshData} onSend={()=>setScreen("send")} onFund={()=>{setFundAmount("100");setSheet("fund")}} onReceive={()=>setServicePanel("receive")} onService={(key)=>setServicePanel(key)} onTransactions={()=>setScreen("transactions")}/>}
   {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onQuoteTransfer={onQuoteTransfer} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
-  {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} onBack={goHome} onSend={()=>setScreen("send")} onOpenReceipt={(entry)=>{setSelectedEntry(entry);setScreen("entryReceipt")}}/>}
+  {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} refreshing={refreshing} onRefresh={refreshData} onBack={goHome} onSend={()=>setScreen("send")} onOpenReceipt={(entry)=>{setSelectedEntry(entry);setScreen("entryReceipt")}}/>}
   {screen==="entryReceipt"&&selectedEntry&&<TransactionReceipt entry={selectedEntry} onBack={()=>setScreen("transactions")}/>}
   {screen==="profile"&&<Profile customer={customer} wallet={wallet} entries={entries} onGetFullStatement={onGetFullStatement} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")}/>}
   {screen==="receipt"&&receipt&&<Receipt receipt={receipt} onHome={goHome} onDetails={()=>openDetail(receipt.paymentNumber)}/>}
@@ -93,13 +99,13 @@ export default function ReferenceBankingUI({
  </View>;
 }
 
-function Home({customer,wallet,entries,onSend,onFund,onReceive,onService,onTransactions}:{customer:{firstName:string;lastName:string;customerNumber?:string}|null;wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onService:(key:"airtime"|"data"|"bills"|"more"|"notifications"|"voucherCreate"|"voucherHistory")=>void;onTransactions:()=>void}){
+function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onReceive,onService,onTransactions}:{customer:{firstName:string;lastName:string;customerNumber?:string}|null;wallet:Wallet|null;entries:Entry[];refreshing:boolean;onRefresh:()=>void;onSend:()=>void;onFund:()=>void;onReceive:()=>void;onService:(key:"airtime"|"data"|"bills"|"more"|"notifications"|"voucherCreate"|"voucherHistory")=>void;onTransactions:()=>void}){
  const [showBalance,setShowBalance]=useState(true);
  const [profileImage,setProfileImage]=useState("");
  const fallbackProfileImage="https://i.pravatar.cc/160?u="+encodeURIComponent(customer?.customerNumber||wallet?.walletNumber||"epay");
  useEffect(()=>{AsyncStorage.getItem("epay.profile.image").then(v=>{if(v)setProfileImage(v)}).catch(()=>{})},[]);
  return <View style={s.dashboardRoot}>
-  <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.dashboardPage}>
+  <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.dashboardPage} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#0B63E8" colors={["#0B63E8"]}/> }>
    <View style={s.dashboardHeader}>
     <View style={s.dashboardUser}>
      <Image source={{uri:profileImage||fallbackProfileImage}} style={s.dashboardAvatar}/>
@@ -390,7 +396,7 @@ function maskWallet(v:string){
  return "...."+value.slice(-2);
 }
 
-function Transactions({entries,beneficiaries,onBack,onSend,onOpenReceipt}:{entries:Entry[];beneficiaries:Beneficiary[];onBack:()=>void;onSend:()=>void;onOpenReceipt:(entry:Entry)=>void}){
+function Transactions({entries,beneficiaries,refreshing,onRefresh,onBack,onSend,onOpenReceipt}:{entries:Entry[];beneficiaries:Beneficiary[];refreshing:boolean;onRefresh:()=>void;onBack:()=>void;onSend:()=>void;onOpenReceipt:(entry:Entry)=>void}){
  const [filter,setFilter]=useState<"All"|"Deposits"|"Withdrawals"|"Transfers">("All");
  const [search,setSearch]=useState("");
  const filtered=useMemo(()=>entries.filter(x=>{
@@ -404,7 +410,7 @@ function Transactions({entries,beneficiaries,onBack,onSend,onOpenReceipt}:{entri
   return true;
  }),[entries,filter,search]);
  const dateLabel=(value:string)=>{const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleDateString(undefined,{day:"2-digit",month:"2-digit",year:"numeric"});};
- return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.transactions}>
+ return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.transactions} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#0B63E8" colors={["#0B63E8"]}/> }>
   <PageHead title="My Transactions" onBack={onBack}/>
   <View style={{flexDirection:"row",alignItems:"center",backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#E1E8F0",borderRadius:15,paddingHorizontal:13,minHeight:48,marginTop:12,marginBottom:5}}>
    <Ionicons name="search-outline" size={19} color="#8493A7"/>
