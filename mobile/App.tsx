@@ -57,6 +57,7 @@ type Wallet={walletNumber:string;currencyCode:string;ledgerBalance:number;availa
 type Customer={firstName:string;lastName:string;customerNumber:string};
 type Entry={transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
 type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
+type Withdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
 type Statement={entries:Entry[];hasNext?:boolean;availableBalance?:number;ledgerBalance?:number;currencyCode?:string};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
@@ -301,6 +302,31 @@ export default function App(){
    const result=await authApi("/api/v1/qr-vouchers/claim",{method:"POST",body:JSON.stringify({voucherReference,password})});
    await refresh();
    return result;
+  }finally{setBusy(false)}
+ }
+
+ async function createWithdrawal(amount:number,transactionPin:string){
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  setBusy(true);
+  try{
+   const result=await authApi("/api/v1/withdrawals",{method:"POST",headers:{"Idempotency-Key":key()},body:JSON.stringify({amount,currencyCode:"USD",transactionPin})});
+   await refresh();
+   return result as Withdrawal;
+  }finally{setBusy(false)}
+ }
+
+ async function getWithdrawals():Promise<Withdrawal[]>{
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  return await authApi("/api/v1/withdrawals") as Withdrawal[];
+ }
+
+ async function cancelWithdrawal(reference:string){
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  setBusy(true);
+  try{
+   const result=await authApi("/api/v1/withdrawals/"+encodeURIComponent(reference)+"/cancel",{method:"POST"});
+   await refresh();
+   return result as Withdrawal;
   }finally{setBusy(false)}
  }
 
