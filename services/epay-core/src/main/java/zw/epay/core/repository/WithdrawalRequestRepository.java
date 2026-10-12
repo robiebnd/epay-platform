@@ -20,6 +20,7 @@ public interface WithdrawalRequestRepository extends JpaRepository<WithdrawalReq
     @Query("select w from WithdrawalRequest w where w.withdrawalReference = :reference and w.customerId = :customerId")
     Optional<WithdrawalRequest> findByReferenceAndCustomerForUpdate(@Param("reference") String reference, @Param("customerId") UUID customerId);
     List<WithdrawalRequest> findTop100ByStatusAndExpiresAtBeforeOrderByExpiresAtAsc(String status, java.time.OffsetDateTime now);
+    List<WithdrawalRequest> findTop100ByStatusAndExpiresAtAfterOrderByCreatedAtAsc(String status, java.time.OffsetDateTime now);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select w from WithdrawalRequest w where w.withdrawalReference = :reference")
     Optional<WithdrawalRequest> findByReferenceForUpdate(@Param("reference") String reference);
