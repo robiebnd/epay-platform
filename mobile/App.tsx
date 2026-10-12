@@ -262,6 +262,11 @@ export default function App(){
   }finally{setBusy(false)}
  }
 
+ async function getQrVouchers():Promise<any[]>{
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  return await authApi("/api/v1/qr-vouchers") as any[];
+ }
+
  async function claimQrVoucher(voucherReference:string,password:string){
   if(!auth)throw new Error("NOT_AUTHENTICATED");
   setBusy(true);
@@ -308,6 +313,7 @@ export default function App(){
    onPaymentDetail={paymentDetail}
    onCreateQrVoucher={createQrVoucher}
    onClaimQrVoucher={claimQrVoucher}
+   onGetQrVouchers={getQrVouchers}
   />
  </SafeAreaView></SafeAreaProvider>;
 }
