@@ -490,8 +490,10 @@ function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,reg
     <Pressable style={x.link} onPress={onLogin}><Text style={x.linkText}>Send another code</Text></Pressable>
    </View>:registeredEpayNumber&&mode==="register"?null:<View style={x.formArea}>
     {mode==="register"&&<>
-      <Field icon="person-outline" label="Full name" value={first} onChange={setFirst} placeholder="Enter your full name"/>
-      <Field icon="mail-outline" label="Email address" value={phone} onChange={setPhone} placeholder="example@gmail.com" keyboardType="email-address"/>
+      <Field icon="person-outline" label="First name" value={first} onChange={setFirst} placeholder="Enter your first name"/>
+      <Field icon="person-outline" label="Last name" value={last} onChange={setLast} placeholder="Enter your last name"/>
+      <Field icon="call-outline" label="Mobile number" value={phone} onChange={setPhone} placeholder="+263 77 123 4567" keyboardType="phone-pad"/>
+      <Text style={x.authSub}>Use a Zimbabwean mobile number. Local numbers beginning with 0 are converted to +263.</Text>
     </>}
     {mode==="login"&&<Field icon="mail-outline" label="e-Pay number" value={user} onChange={setUser} placeholder="Enter your e-Pay number" keyboardType="default"/>}
     <Field icon="lock-closed-outline" label="Password" value={password} onChange={setPassword} placeholder="Enter Password" secure={!showPassword} trailing onTrailing={()=>setShowPassword(v=>!v)}/>
