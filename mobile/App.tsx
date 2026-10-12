@@ -361,9 +361,8 @@ function Onboarding({onDone}:{onDone:()=>void}){
  </SafeAreaView>
 }
 function WelcomePersonVisual(){return <Image source={require("./assets/welcome-person.jpg.jpg")} resizeMode="cover" style={{width:"100%",height:"100%"}} accessibilityLabel="e-Pay welcome: woman using her phone"/>}
-function WelcomeCardVisual(){return <View style={{flex:1,width:"100%",alignItems:"center",justifyContent:"flex-start",paddingHorizontal:22,paddingBottom:12}}>
- <Image source={require("./assets/payment-card.jpg")} resizeMode="contain" style={{width:"100%",height:undefined,aspectRatio:1.55,maxHeight:190,marginTop:8}} accessibilityLabel="e-Pay payment card"/>
- <Image source={require("./assets/welcome-payments.jpg")} resizeMode="cover" style={{width:"100%",flex:1,borderRadius:22,marginTop:18}} accessibilityLabel="Digital payments welcome photograph"/>
+function WelcomeCardVisual(){return <View style={{flex:1,width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:18,paddingVertical:12,backgroundColor:"#D7E8FF"}}>
+ <Image source={require("./assets/payment-card.jpg")} resizeMode="contain" style={{width:"100%",height:undefined,aspectRatio:1.45,maxHeight:340}} accessibilityLabel="e-Pay payment card"/>
  </View>}
 function GrowthVisual(){return <View style={x.growthPanel}><View style={x.visualRow}><Text style={x.visualLabel}>Earning Activity</Text><Text style={x.visualLabel}>This Week⌄</Text></View><Text style={x.growthAmount}>$7.3K</Text><Text style={x.growthUp}>↗ +4.2%</Text><View style={x.chart}><View style={x.chartBar}/><View style={x.chartDot}/>{[1,2,3,4,5,6,7].map(i=><Text key={i} style={x.day}>{["S","M","T","W","T","F","S"][i-1]}</Text>)}</View><View style={x.metricRow}><Metric label="Total Revenue" value="$19,270.56" up="+8%"/><Metric label="Monthly Expense" value="$7,142.81" up="-3%"/></View></View>}
 function Metric({label,value,up}:{label:string;value:string;up:string}){return <View style={x.metric}><Text style={x.metricLabel}>{label}</Text><Text style={x.metricValue}>{value}</Text><Text style={x.metricPill}>{up}</Text></View>}
