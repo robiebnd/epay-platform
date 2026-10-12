@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 public class QrVoucherService {
@@ -146,6 +147,13 @@ public class QrVoucherService {
                     new LedgerPostingService.PostingLine(creatorAccount, "CREDIT", voucher.getAmount())
                 ), voucher.getCurrencyCode());
         creatorBalance.credit(voucher.getAmount());
+    }
+
+    @Transactional(readOnly = true)
+    public List<QrVoucherResponse> history(String userNumber) {
+        Customer creator = customerForUser(userNumber);
+        return vouchers.findByCreatorCustomerIdOrderByCreatedAtDesc(creator.getId()).stream()
+                .map(this::response).toList();
     }
 
     @Transactional(readOnly = true)
