@@ -280,7 +280,7 @@ function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;o
  const submit=async()=>{
   const n=Number(amount);
   if(!Number.isFinite(n)||n<1||n>1000||Math.round(n*100)!==n*100){Alert.alert("Invalid amount","Enter an amount from $1.00 to $1,000.00.");return}
-  if(!/^\\d{4,6}$/.test(pin)){Alert.alert("PIN required","Enter your 4–6 digit transaction PIN.");return}
+  if(!/^\d{4,6}$/.test(pin)){Alert.alert("PIN required","Enter your 4–6 digit transaction PIN.");return}
   try{setCreated(await onCreate(n,pin));setPin("");}
   catch(e:any){Alert.alert("Withdrawal request failed",e.message||"Please try again.")}
  };
