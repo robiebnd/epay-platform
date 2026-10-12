@@ -266,6 +266,60 @@ class WithdrawalServiceTest {
                 anyString(), anyString(), anyList(), anyString());
     }
 
+    @Test
+    void invalidAgentPinRejectsRedemptionBeforeLoadingWithdrawalOrPostingLedger() {
+        var users = mock(UserRepository.class);
+        var customers = mock(CustomerRepository.class);
+        var wallets = mock(WalletLookupRepository.class);
+        var balances = mock(WalletBalanceRepository.class);
+        var accounts = mock(LedgerAccountRepository.class);
+        var withdrawals = mock(WithdrawalRequestRepository.class);
+        var ledger = mock(LedgerPostingService.class);
+        var pins = mock(TransactionPinService.class);
+        var agents = mock(CashoutAgentRepository.class);
+        UUID agentUserId = UUID.randomUUID();
+        var user = mock(zw.epay.core.domain.IdentityUser.class);
+        when(user.getId()).thenReturn(agentUserId);
+        when(users.findByUserNumber("AGT-BAD-PIN")).thenReturn(Optional.of(user));
+        var agent = mock(zw.epay.core.domain.CashoutAgent.class);
+        when(agent.getUserId()).thenReturn(agentUserId);
+        when(agents.findByUserIdAndStatus(agentUserId, "ACTIVE")).thenReturn(Optional.of(agent));
+        doThrow(new IllegalArgumentException("INVALID_TRANSACTION_PIN"))
+                .when(pins).verify(agentUserId, "0000");
+
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
+        assertThrows(IllegalArgumentException.class, () -> service.redeemForAgent("AGT-BAD-PIN",
+                new zw.epay.core.api.WithdrawalRedeemRequest("WDR-SECURE", "0000")));
+
+        verify(pins).verify(agentUserId, "0000");
+        verify(withdrawals, never()).findByReferenceForUpdate(anyString());
+        verifyNoInteractions(ledger);
+    }
+
+    @Test
+    void inactiveAgentCannotRedeemEvenWithValidReferenceAndPin() {
+        var users = mock(UserRepository.class);
+        var customers = mock(CustomerRepository.class);
+        var wallets = mock(WalletLookupRepository.class);
+        var balances = mock(WalletBalanceRepository.class);
+        var accounts = mock(LedgerAccountRepository.class);
+        var withdrawals = mock(WithdrawalRequestRepository.class);
+        var ledger = mock(LedgerPostingService.class);
+        var pins = mock(TransactionPinService.class);
+        var agents = mock(CashoutAgentRepository.class);
+        UUID userId = UUID.randomUUID();
+        var user = mock(zw.epay.core.domain.IdentityUser.class);
+        when(user.getId()).thenReturn(userId);
+        when(users.findByUserNumber("AGT-INACTIVE")).thenReturn(Optional.of(user));
+        when(agents.findByUserIdAndStatus(userId, "ACTIVE")).thenReturn(Optional.empty());
+
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
+        assertThrows(IllegalArgumentException.class, () -> service.redeemForAgent("AGT-INACTIVE",
+                new zw.epay.core.api.WithdrawalRedeemRequest("WDR-SECURE", "1234")));
+
+        verifyNoInteractions(pins, withdrawals, ledger);
+    }
+
     private static void setId(Object entity, UUID id) {
         try {
             var field = entity.getClass().getDeclaredField("id");
