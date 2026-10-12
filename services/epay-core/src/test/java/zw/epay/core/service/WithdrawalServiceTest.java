@@ -28,7 +28,7 @@ class WithdrawalServiceTest {
         var withdrawals = mock(WithdrawalRequestRepository.class);
         var ledger = mock(LedgerPostingService.class);
         var pins = mock(TransactionPinService.class);
-        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins);
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, mock(CashoutAgentRepository.class));
 
         assertThrows(IllegalArgumentException.class, () -> service.create("USR-1", "idem-1",
                 new WithdrawalCreateRequest(new BigDecimal("0.99"), "USD", "1234")));
