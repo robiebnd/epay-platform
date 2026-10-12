@@ -56,6 +56,7 @@ type Auth={token:string;refreshToken:string;userNumber:string};
 type Wallet={walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
 type Customer={firstName:string;lastName:string;customerNumber:string};
 type Entry={transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
+type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
 type Statement={entries:Entry[]};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
