@@ -100,7 +100,7 @@ export default function ReferenceBankingUI({
   {servicePanel==="agentCashout"&&<AgentCashoutSheet busy={busy} initialReference={scannedWithdrawal} onClose={()=>{setServicePanel(null);setScannedWithdrawal("")}} onLoad={onGetAgentCashouts} onRedeem={onRedeemAgentCashout}/>}
   {servicePanel==="voucherClaim"&&<VoucherClaimSheet busy={busy} initialReference={scannedVoucher} onClose={()=>{setServicePanel(null);setScannedVoucher("")}} onClaim={onClaimQrVoucher}/>}
   {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScanned={(data)=>{if(data.startsWith("epay://voucher/")){setScannedVoucher(data.slice("epay://voucher/".length));setServicePanel("voucherClaim");return}const withdrawalMatch=data.match(/^epay:\/\/withdrawal\/([A-Z0-9-]+)$/i);if(withdrawalMatch){setScannedWithdrawal(withdrawalMatch[1]);setServicePanel("agentCashout");return}const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);if(match){const walletNumber=decodeURIComponent(match[1]);setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}else Alert.alert("Unsupported QR","This QR code is not recognised.")}}/>}
-  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&servicePanel!=="voucherHistory"&&servicePanel!=="withdrawal"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
+  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&servicePanel!=="voucherHistory"&&servicePanel!=="withdrawal"&&servicePanel!=="agentCashout"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
  </View>;
 }
 
