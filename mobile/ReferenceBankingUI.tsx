@@ -298,7 +298,7 @@ function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;o
     {loading?<ActivityIndicator size="large" color="#2860A3" style={{margin:24}}/>:history.length?history.map(w=><Pressable key={w.withdrawalReference} onPress={()=>setCreated(w)} style={{padding:14,borderRadius:16,backgroundColor:"#FFFFFF",marginBottom:8}}><Text style={{fontSize:13,fontFamily:"GoogleSansFlex_600SemiBold",color:"#253750"}}>{money(w.amount,w.currencyCode)}</Text><Text style={{fontSize:10,color:"#8996A3",marginTop:4}}>{w.withdrawalReference}</Text><Text style={{fontSize:11,color:pending(w)?"#B7771B":"#52616D",marginTop:4}}>{w.status.replaceAll("_"," ")} · Expires {new Date(w.expiresAt).toLocaleString()}</Text></Pressable>):<Text style={s.qrHint}>No withdrawal requests yet.</Text>}
     <Pressable style={s.scannerCancel} onPress={()=>setHistory(null)}><Text style={s.scannerCancelText}>Back</Text></Pressable>
    </ScrollView>:created?<ScrollView>
-    <Text style={s.qrHint}>Your funds are reserved. This request is sandbox-only and awaits an authorised agent integration; it does not confirm a cash payout.</Text>
+    <Text style={s.qrHint}>Your funds are reserved. An authorised sandbox agent can redeem this request. Confirmation records a simulated payout only; no real cash is disbursed.</Text>
     <View style={s.qrCard}><QRCode value={created.qrPayload} size={205} backgroundColor="#FFFFFF" color="#12233F"/></View>
     <Text style={s.qrWalletLabel}>Withdrawal reference</Text><Text style={s.qrWallet}>{created.withdrawalReference}</Text>
     <Text style={s.qrHint}>{money(created.amount,created.currencyCode)} · {created.status.replaceAll("_"," ")} · Expires {new Date(created.expiresAt).toLocaleString()}</Text>
