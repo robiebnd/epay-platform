@@ -69,7 +69,7 @@ class WithdrawalServiceTest {
                 new BigDecimal("25.00"), "USD", "idem-1", OffsetDateTime.now().plusMinutes(20));
         when(withdrawals.findByCustomerIdAndIdempotencyKey(customerId, "idem-1")).thenReturn(Optional.of(existing));
 
-        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins);
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, mock(CashoutAgentRepository.class));
         var response = service.create("USR-1", "idem-1",
                 new WithdrawalCreateRequest(new BigDecimal("25.00"), "USD", "1234"));
 
@@ -109,7 +109,7 @@ class WithdrawalServiceTest {
                 new WithdrawalRequest("WDR-EXISTING", customerId, walletId, new BigDecimal("25.00"), "USD",
                         "idem-2", OffsetDateTime.now().plusMinutes(20))));
 
-        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins);
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, mock(CashoutAgentRepository.class));
         assertThrows(IllegalArgumentException.class, () -> service.create("USR-1", "idem-2",
                 new WithdrawalCreateRequest(new BigDecimal("30.00"), "USD", "1234")));
         verify(ledger, never()).postBalanced(anyString(), anyString(), anyString(), anyString(), anyList(), anyString());
