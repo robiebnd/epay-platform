@@ -11,6 +11,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface WithdrawalRequestRepository extends JpaRepository<WithdrawalRequest, UUID> {
+    @Query(value = "select pg_advisory_xact_lock(hashtextextended(:lockKey, 0))", nativeQuery = true)
+    void lockIdempotencyKey(@Param("lockKey") String lockKey);
     Optional<WithdrawalRequest> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
     List<WithdrawalRequest> findByCustomerIdOrderByCreatedAtDesc(UUID customerId);
     Optional<WithdrawalRequest> findByWithdrawalReferenceAndCustomerId(String reference, UUID customerId);
