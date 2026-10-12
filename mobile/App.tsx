@@ -58,6 +58,7 @@ type Customer={firstName:string;lastName:string;customerNumber:string};
 type Entry={transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
 type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
 type Withdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
+type AgentWithdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;createdAt:string;expiresAt:string};
 type Statement={entries:Entry[];hasNext?:boolean;availableBalance?:number;ledgerBalance?:number;currencyCode?:string};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
@@ -342,6 +343,21 @@ export default function App(){
   }finally{setBusy(false)}
  }
 
+ async function getAgentCashouts():Promise<AgentWithdrawal[]>{
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  return await authApi("/api/v1/agent/cashouts") as AgentWithdrawal[];
+ }
+
+ async function redeemAgentCashout(withdrawalReference:string,transactionPin:string):Promise<Withdrawal>{
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  setBusy(true);
+  try{
+   const result=await authApi("/api/v1/agent/cashouts/redeem",{method:"POST",body:JSON.stringify({withdrawalReference,transactionPin})}) as Withdrawal;
+   await refresh();
+   return result;
+  }finally{setBusy(false)}
+ }
+
  async function paymentDetail(paymentNumber:string):Promise<PaymentDetail|null>{
   if(!auth)return null;
   try{return await authApi("/api/v1/payments/"+encodeURIComponent(paymentNumber)) as PaymentDetail}
@@ -385,6 +401,8 @@ export default function App(){
    onCreateWithdrawal={createWithdrawal}
    onGetWithdrawals={getWithdrawals}
    onCancelWithdrawal={cancelWithdrawal}
+   onGetAgentCashouts={getAgentCashouts}
+   onRedeemAgentCashout={redeemAgentCashout}
   />
  </SafeAreaView></SafeAreaProvider>;
 }
