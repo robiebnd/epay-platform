@@ -212,9 +212,10 @@ function VoucherHistorySheet({busy,onClose,onLoad,onCancel}:{busy:boolean;onClos
  };
  useEffect(()=>{void load()},[]);
  const active=(v:QrVoucher)=>v.status==="ACTIVE"&&new Date(v.expiresAt).getTime()>Date.now();
+ const canCancel=(v:QrVoucher)=>["ACTIVE","LOCKED"].includes(v.status)&&new Date(v.expiresAt).getTime()>Date.now();
  const share=(v:QrVoucher)=>Share.share({message:"e-Pay QR voucher "+v.voucherReference+" | "+money(v.amount,v.currencyCode)+" | QR: "+v.qrPayload+". Share the voucher password separately."});
  const cancelSelected=()=>{
-  if(!selected||!active(selected)||busy)return;
+  if(!selected||!canCancel(selected)||busy)return;
   Alert.alert("Cancel voucher?","The voucher will stop working and its reserved funds will be returned to your wallet.",[
    {text:"Keep voucher",style:"cancel"},
    {text:"Cancel voucher",style:"destructive",onPress:async()=>{
@@ -244,7 +245,7 @@ function VoucherHistorySheet({busy,onClose,onLoad,onCancel}:{busy:boolean;onClos
    <Text style={s.qrWalletLabel}>Voucher reference</Text>
    <Text style={s.qrWallet}>{selected.voucherReference}</Text>
    <Text style={s.qrHint}>{money(selected.amount,selected.currencyCode)} · {selected.status} · Expires {new Date(selected.expiresAt).toLocaleString()}</Text>
-   {active(selected)&&<><Pressable style={s.qrDone} onPress={()=>share(selected)}><Text style={s.qrDoneText}>Reshare Voucher</Text></Pressable><Pressable style={[s.scannerCancel,{marginTop:8,opacity:busy?0.5:1}]} disabled={busy} onPress={cancelSelected}><Text style={[s.scannerCancelText,{color:"#B64242"}]}>{busy?"Cancelling…":"Cancel voucher & refund"}</Text></Pressable></>}
+   {active(selected)&&<Pressable style={s.qrDone} onPress={()=>share(selected)}><Text style={s.qrDoneText}>Reshare Voucher</Text></Pressable>}{canCancel(selected)&&<Pressable style={[s.scannerCancel,{marginTop:8,opacity:busy?0.5:1}]} disabled={busy} onPress={cancelSelected}><Text style={[s.scannerCancelText,{color:"#B64242"}]}>{busy?"Cancelling…":"Cancel voucher & refund"}</Text></Pressable>}
    <Pressable style={s.scannerCancel} onPress={()=>setSelected(null)}><Text style={s.scannerCancelText}>Back to history</Text></Pressable>
   </ScrollView>:<ScrollView>{historyContent}</ScrollView>;
  return <View style={s.modalOverlay}>
