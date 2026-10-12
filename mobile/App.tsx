@@ -166,8 +166,8 @@ export default function App(){
   return {...(latest||{}),entries:all,hasNext:false};
  }
 
- async function refresh(current:Auth|null=authRef.current){
-  if(!current)return;
+ async function refresh(current:Auth|null=authRef.current):Promise<boolean>{
+  if(!current)return false;
   try{
    const w=await authApi("/api/v1/wallets/me",{},current);
    const s=await authApi("/api/v1/wallets/me/statement",{},current);
@@ -177,9 +177,10 @@ export default function App(){
    setEntries((s as Statement).entries||[]);
    setBeneficiaries((b as Beneficiary[])||[]);
    setCustomer(cust as Customer);
+   return true;
   }catch(e:any){
-   if(e.message==="NOT_AUTHENTICATED")return;
-   Alert.alert("e-Pay",e.message);
+   if(e.message!=="NOT_AUTHENTICATED")Alert.alert("e-Pay",e.message);
+   return false;
   }
  }
 
@@ -235,8 +236,8 @@ export default function App(){
    const fingerprint=JSON.stringify([recipient,amount,reference||"Personal transfer"]);
    if(!transferIdempotencyRef.current||transferIdempotencyRef.current.fingerprint!==fingerprint)transferIdempotencyRef.current={fingerprint,key:key()};
    const r=await authApi("/api/v1/transfers",{method:"POST",headers:{"Idempotency-Key":transferIdempotencyRef.current.key,"X-Transaction-PIN":pin},body:JSON.stringify({recipientWalletNumber:recipient,amount,currencyCode:"USD",reference:reference||"Personal transfer"})});
-   await refresh();
-   transferIdempotencyRef.current=null;
+   const refreshed=await refresh();
+   if(refreshed)transferIdempotencyRef.current=null;
    return r as Transfer;
   }catch(e:any){Alert.alert("Payment failed",e.message);return null}finally{setBusy(false)}
  }
@@ -284,8 +285,8 @@ export default function App(){
    const fingerprint=JSON.stringify([amount,password,expiresInMinutes]);
    if(!voucherIdempotencyRef.current||voucherIdempotencyRef.current.fingerprint!==fingerprint)voucherIdempotencyRef.current={fingerprint,key:key()};
    const result=await authApi("/api/v1/qr-vouchers",{method:"POST",headers:{"Idempotency-Key":voucherIdempotencyRef.current.key},body:JSON.stringify({amount,currencyCode:"USD",password,transactionPin,expiresInMinutes})});
-   await refresh();
-   voucherIdempotencyRef.current=null;
+   const refreshed=await refresh();
+   if(refreshed)voucherIdempotencyRef.current=null;
    return result;
   }finally{setBusy(false)}
  }
@@ -322,8 +323,8 @@ export default function App(){
    const fingerprint=JSON.stringify([amount,"USD"]);
    if(!withdrawalIdempotencyRef.current||withdrawalIdempotencyRef.current.fingerprint!==fingerprint)withdrawalIdempotencyRef.current={fingerprint,key:key()};
    const result=await authApi("/api/v1/withdrawals",{method:"POST",headers:{"Idempotency-Key":withdrawalIdempotencyRef.current.key},body:JSON.stringify({amount,currencyCode:"USD",transactionPin})});
-   await refresh();
-   withdrawalIdempotencyRef.current=null;
+   const refreshed=await refresh();
+   if(refreshed)withdrawalIdempotencyRef.current=null;
    return result as Withdrawal;
   }finally{setBusy(false)}
  }
