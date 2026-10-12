@@ -345,10 +345,10 @@ function Onboarding({onDone}:{onDone:()=>void}){
   <StatusBar style="dark"/>
   <View style={[x.welcomeTop,{paddingHorizontal:24,paddingTop:page===0?0:8}]}>
    {page===1?<View style={[x.onboardingProgress,{flex:1}]}>{[0,1,2,3].map((i)=><View key={i} style={[x.onboardingLine,{backgroundColor:i<3?"#213764":"#AEBBD0"}]}/>)}</View>:<View style={{height:4}}/>}
-   {page===1?<Pressable onPress={onDone} hitSlop={12}><Ionicons name="ellipsis-vertical" size={20} color="#213764"/></Pressable>:null}
+   {page===1?<View style={{width:20}}/>:null}
   </View>
   <View style={[x.welcomeContent,{flex:1,paddingTop:page===0?2:8,justifyContent:"flex-start",alignItems:"stretch"}]}>
-   {page===1&&<View style={{flexDirection:"row",alignItems:"center",alignSelf:"stretch",paddingHorizontal:24,marginBottom:25}}><View style={{width:42,height:42,borderRadius:21,backgroundColor:"#213764",alignItems:"center",justifyContent:"center"}}><Text style={{fontSize:25,fontFamily:"GoogleSansFlex_700Bold",color:"#FFFFFF"}}>e</Text></View><Text style={{fontSize:18,fontFamily:"GoogleSansFlex_500Medium",color:"#213764",marginLeft:10}}>e-Pay</Text><View style={{flex:1}}/><Ionicons name="ellipsis-vertical" size={20} color="#213764"/></View>}
+   {page===1&&<View style={{flexDirection:"row",alignItems:"center",alignSelf:"stretch",paddingHorizontal:24,marginBottom:25}}><EpayLogo width={92} height={38}/><View style={{flex:1}}/><Pressable onPress={onDone} hitSlop={12}><Ionicons name="ellipsis-vertical" size={20} color="#213764"/></Pressable></View>}
    <Text style={[x.welcomeTitle,{color:"#213764",marginHorizontal:24,marginTop:page===0?18:0,fontSize:page===0?30:31,lineHeight:page===0?36:38,textAlign:"center",alignSelf:"stretch"}]}>{p.title}</Text>
    <View style={[x.welcomeArt,{flex:1,width:"100%",marginTop:page===0?0:12,marginBottom:0,overflow:"hidden",borderRadius:page===1?26:0,backgroundColor:page===0?"#BFD9F5":"#D7E8FF"}]}>
     {p.kind==="person"?<WelcomePersonVisual/>:<WelcomeCardVisual/>}
