@@ -93,7 +93,7 @@ export default function ReferenceBankingUI({
  </View>;
 }
 
-function Home({customer,wallet,entries,onSend,onFund,onReceive,onService,onTransactions}:{customer:{firstName:string;lastName:string;customerNumber?:string}|null;wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onService:(key:"airtime"|"data"|"bills"|"more"|"notifications"|"voucherCreate")=>void;onTransactions:()=>void}){
+function Home({customer,wallet,entries,onSend,onFund,onReceive,onService,onTransactions}:{customer:{firstName:string;lastName:string;customerNumber?:string}|null;wallet:Wallet|null;entries:Entry[];onSend:()=>void;onFund:()=>void;onReceive:()=>void;onService:(key:"airtime"|"data"|"bills"|"more"|"notifications"|"voucherCreate"|"voucherHistory")=>void;onTransactions:()=>void}){
  const [showBalance,setShowBalance]=useState(true);
  const [profileImage,setProfileImage]=useState("");
  const fallbackProfileImage="https://i.pravatar.cc/160?u="+encodeURIComponent(customer?.customerNumber||wallet?.walletNumber||"epay");
@@ -131,6 +131,7 @@ function Home({customer,wallet,entries,onSend,onFund,onReceive,onService,onTrans
     <DashboardAction icon="download-outline" title="Receive" onPress={onReceive}/>
     <DashboardAction icon="time-outline" title="History" onPress={onTransactions}/>
     <DashboardAction icon="qr-code-outline" title="QR Voucher" onPress={()=>onService("voucherCreate")}/>
+     <DashboardAction icon="albums-outline" title="Voucher History" onPress={()=>onService("voucherHistory")}/>
     <DashboardAction icon="ellipsis-horizontal" title="More" onPress={()=>onService("more")}/>
    </View>
 
