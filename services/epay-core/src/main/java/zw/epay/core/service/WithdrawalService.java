@@ -51,6 +51,8 @@ public class WithdrawalService {
         if (!CURRENCY.equals(request.currencyCode())) throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
 
         Customer customer = customerForUser(userNumber);
+        pins.verify(customer.getUserId(), request.transactionPin());
+        withdrawals.lockIdempotencyKey(customer.getId() + ":" + idempotencyKey);
         var wallet = wallets.findByOwnerIdAndCurrencyCode(customer.getId(), CURRENCY)
                 .orElseThrow(() -> new IllegalArgumentException("WALLET_NOT_FOUND"));
         var balance = balances.findByWalletIdForUpdate(wallet.getId())
@@ -64,7 +66,6 @@ public class WithdrawalService {
             return response(prior);
         }
 
-        pins.verify(customer.getUserId(), request.transactionPin());
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         String reference = "WDR-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20).toUpperCase();
         var customerAccount = accounts.findByOwnerIdAndCurrencyCode(customer.getId(), CURRENCY)
