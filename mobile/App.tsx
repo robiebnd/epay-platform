@@ -370,6 +370,9 @@ export default function App(){
    onClaimQrVoucher={claimQrVoucher}
    onGetQrVouchers={getQrVouchers}
    onCancelQrVoucher={cancelQrVoucher}
+   onCreateWithdrawal={createWithdrawal}
+   onGetWithdrawals={getWithdrawals}
+   onCancelWithdrawal={cancelWithdrawal}
   />
  </SafeAreaView></SafeAreaProvider>;
 }
