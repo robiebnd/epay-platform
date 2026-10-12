@@ -46,6 +46,8 @@ public class QrVoucherService {
         if (ttl < 5 || ttl > 10080) throw new IllegalArgumentException("VOUCHER_EXPIRY_MUST_BE_5_TO_10080_MINUTES");
 
         Customer creator = customerForUser(userNumber);
+        vouchers.lockIdempotencyKey(creator.getId() + ":" + idempotencyKey);
+        pins.verify(creator.getUserId(), request.transactionPin());
         var prior = vouchers.findByCreatorCustomerIdAndIdempotencyKey(creator.getId(), idempotencyKey);
         if (prior.isPresent()) {
             QrVoucher v = prior.get();
@@ -54,8 +56,6 @@ public class QrVoucherService {
                 throw new IllegalArgumentException("IDEMPOTENCY_KEY_REUSED");
             return response(v);
         }
-
-        pins.verify(creator.getUserId(), request.transactionPin());
         Wallet source = wallets.findByOwnerIdAndCurrencyCode(creator.getId(), "USD")
                 .orElseThrow(() -> new IllegalArgumentException("SOURCE_WALLET_NOT_FOUND"));
         WalletBalance balance = balances.findByWalletIdForUpdate(source.getId())
