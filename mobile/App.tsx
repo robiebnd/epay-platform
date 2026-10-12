@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
-import {ActivityIndicator,Alert,ScrollView,StyleSheet,View,Pressable,Platform} from "react-native";
+import {ActivityIndicator,Alert,ScrollView,StyleSheet,View,Pressable,Platform,Image} from "react-native";
 import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
@@ -360,13 +360,10 @@ function Onboarding({onDone}:{onDone:()=>void}){
   </View>
  </SafeAreaView>
 }
-function WelcomePersonVisual(){return <View style={x.personScene}>
- <View style={x.skyGlowOne}/><View style={x.skyGlowTwo}/><View style={x.personHair}/><View style={x.personHead}><View style={x.personHairFringe}/><View style={x.personEyeOne}/><View style={x.personEyeTwo}/><View style={x.personNose}/><View style={x.personMouth}/></View>
- <View style={x.personNeck}/><View style={x.personHoodie}/><View style={x.personHoodLeft}/><View style={x.personHoodRight}/><View style={x.personPhone}><View style={x.phoneCamera}/><View style={x.phoneCameraTwo}/></View>
- <View style={x.personHandOne}/><View style={x.personHandTwo}/>
- </View>}
-function WelcomeCardVisual(){return <View style={x.welcomeCardScene}>
- <View style={x.paymentCard}><View style={x.paymentCardShine}/><View style={x.paymentChip}><View/><View/><View/><View/></View><Text style={x.paymentVisa}>VISA</Text><Text style={x.paymentBrand}>e-Pay</Text><View style={x.paymentContactless}><Ionicons name="wifi" size={26} color="#E8F1FC"/></View></View>
+function WelcomePersonVisual(){return <Image source={require("./assets/welcome-person.jpg.jpg")} resizeMode="cover" style={{width:"100%",height:"100%"}} accessibilityLabel="e-Pay welcome: woman using her phone"/>}
+function WelcomeCardVisual(){return <View style={{flex:1,width:"100%",alignItems:"center",justifyContent:"flex-start",paddingHorizontal:22,paddingBottom:12}}>
+ <Image source={require("./assets/payment-card.jpg")} resizeMode="contain" style={{width:"100%",height:undefined,aspectRatio:1.55,maxHeight:190,marginTop:8}} accessibilityLabel="e-Pay payment card"/>
+ <Image source={require("./assets/welcome-payments.jpg")} resizeMode="cover" style={{width:"100%",flex:1,borderRadius:22,marginTop:18}} accessibilityLabel="Digital payments welcome photograph"/>
  </View>}
 function GrowthVisual(){return <View style={x.growthPanel}><View style={x.visualRow}><Text style={x.visualLabel}>Earning Activity</Text><Text style={x.visualLabel}>This Week⌄</Text></View><Text style={x.growthAmount}>$7.3K</Text><Text style={x.growthUp}>↗ +4.2%</Text><View style={x.chart}><View style={x.chartBar}/><View style={x.chartDot}/>{[1,2,3,4,5,6,7].map(i=><Text key={i} style={x.day}>{["S","M","T","W","T","F","S"][i-1]}</Text>)}</View><View style={x.metricRow}><Metric label="Total Revenue" value="$19,270.56" up="+8%"/><Metric label="Monthly Expense" value="$7,142.81" up="-3%"/></View></View>}
 function Metric({label,value,up}:{label:string;value:string;up:string}){return <View style={x.metric}><Text style={x.metricLabel}>{label}</Text><Text style={x.metricValue}>{value}</Text><Text style={x.metricPill}>{up}</Text></View>}
