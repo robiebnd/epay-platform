@@ -14,6 +14,7 @@ public interface QrVoucherRepository extends JpaRepository<QrVoucher, UUID> {
     Optional<QrVoucher> findByVoucherReference(String voucherReference);
     List<QrVoucher> findByCreatorCustomerIdOrderByCreatedAtDesc(UUID creatorCustomerId);
     Optional<QrVoucher> findByCreatorCustomerIdAndIdempotencyKey(UUID creatorCustomerId, String idempotencyKey);
+    List<QrVoucher> findTop100ByStatusInAndExpiresAtBeforeOrderByExpiresAtAsc(List<String> statuses, java.time.OffsetDateTime now);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from QrVoucher v where v.voucherReference = :reference")
     Optional<QrVoucher> findByVoucherReferenceForUpdate(@Param("reference") String reference);
