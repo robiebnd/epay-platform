@@ -87,6 +87,9 @@ export default function App(){
 
  const authRef=useRef<Auth|null>(null);
  const refreshPromiseRef=useRef<Promise<Auth>|null>(null);
+ const transferIdempotencyRef=useRef<{fingerprint:string;key:string}|null>(null);
+ const voucherIdempotencyRef=useRef<{fingerprint:string;key:string}|null>(null);
+ const withdrawalIdempotencyRef=useRef<{fingerprint:string;key:string}|null>(null);
 
  useEffect(()=>{
   let mounted=true;
@@ -228,7 +231,10 @@ export default function App(){
   if(!auth)return null;
   try{
    setBusy(true);
-   const r=await authApi("/api/v1/transfers",{method:"POST",headers:{"Idempotency-Key":key(),"X-Transaction-PIN":pin},body:JSON.stringify({recipientWalletNumber:recipient,amount,currencyCode:"USD",reference:reference||"Personal transfer"})});
+   const fingerprint=JSON.stringify([recipient,amount,reference||"Personal transfer"]);
+   if(!transferIdempotencyRef.current||transferIdempotencyRef.current.fingerprint!==fingerprint)transferIdempotencyRef.current={fingerprint,key:key()};
+   const r=await authApi("/api/v1/transfers",{method:"POST",headers:{"Idempotency-Key":transferIdempotencyRef.current.key,"X-Transaction-PIN":pin},body:JSON.stringify({recipientWalletNumber:recipient,amount,currencyCode:"USD",reference:reference||"Personal transfer"})});
+   transferIdempotencyRef.current=null;
    await refresh();
    return r as Transfer;
   }catch(e:any){Alert.alert("Payment failed",e.message);return null}finally{setBusy(false)}
@@ -274,7 +280,10 @@ export default function App(){
   if(!auth)throw new Error("NOT_AUTHENTICATED");
   setBusy(true);
   try{
-   const result=await authApi("/api/v1/qr-vouchers",{method:"POST",headers:{"Idempotency-Key":key()},body:JSON.stringify({amount,currencyCode:"USD",password,transactionPin,expiresInMinutes})});
+   const fingerprint=JSON.stringify([amount,password,expiresInMinutes]);
+   if(!voucherIdempotencyRef.current||voucherIdempotencyRef.current.fingerprint!==fingerprint)voucherIdempotencyRef.current={fingerprint,key:key()};
+   const result=await authApi("/api/v1/qr-vouchers",{method:"POST",headers:{"Idempotency-Key":voucherIdempotencyRef.current.key},body:JSON.stringify({amount,currencyCode:"USD",password,transactionPin,expiresInMinutes})});
+   voucherIdempotencyRef.current=null;
    await refresh();
    return result;
   }finally{setBusy(false)}
@@ -309,7 +318,10 @@ export default function App(){
   if(!auth)throw new Error("NOT_AUTHENTICATED");
   setBusy(true);
   try{
-   const result=await authApi("/api/v1/withdrawals",{method:"POST",headers:{"Idempotency-Key":key()},body:JSON.stringify({amount,currencyCode:"USD",transactionPin})});
+   const fingerprint=JSON.stringify([amount,"USD"]);
+   if(!withdrawalIdempotencyRef.current||withdrawalIdempotencyRef.current.fingerprint!==fingerprint)withdrawalIdempotencyRef.current={fingerprint,key:key()};
+   const result=await authApi("/api/v1/withdrawals",{method:"POST",headers:{"Idempotency-Key":withdrawalIdempotencyRef.current.key},body:JSON.stringify({amount,currencyCode:"USD",transactionPin})});
+   withdrawalIdempotencyRef.current=null;
    await refresh();
    return result as Withdrawal;
   }finally{setBusy(false)}
