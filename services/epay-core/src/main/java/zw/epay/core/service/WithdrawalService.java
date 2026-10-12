@@ -3,6 +3,8 @@ package zw.epay.core.service;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import zw.epay.core.api.AgentWithdrawalResponse;
+import zw.epay.core.api.WithdrawalRedeemRequest;
 import zw.epay.core.api.WithdrawalCreateRequest;
 import zw.epay.core.api.WithdrawalResponse;
 import zw.epay.core.domain.Customer;
@@ -19,6 +21,7 @@ import java.util.UUID;
 public class WithdrawalService {
     private static final String CURRENCY = "USD";
     private static final String ESCROW_ACCOUNT = "EPAY-CASHOUT-ESCROW-USD";
+    private static final String DISBURSED_ACCOUNT = "EPAY-CASHOUT-DISBURSED-USD";
     private static final BigDecimal MIN_AMOUNT = new BigDecimal("1.00");
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("1000.00");
     private static final int TTL_MINUTES = 30;
@@ -31,14 +34,15 @@ public class WithdrawalService {
     private final WithdrawalRequestRepository withdrawals;
     private final LedgerPostingService ledger;
     private final TransactionPinService pins;
+    private final CashoutAgentRepository agents;
 
     public WithdrawalService(UserRepository users, CustomerRepository customers,
             WalletLookupRepository wallets, WalletBalanceRepository balances,
             LedgerAccountRepository accounts, WithdrawalRequestRepository withdrawals,
-            LedgerPostingService ledger, TransactionPinService pins) {
+            LedgerPostingService ledger, TransactionPinService pins, CashoutAgentRepository agents) {
         this.users = users; this.customers = customers; this.wallets = wallets;
         this.balances = balances; this.accounts = accounts; this.withdrawals = withdrawals;
-        this.ledger = ledger; this.pins = pins;
+        this.ledger = ledger; this.pins = pins; this.agents = agents;
     }
 
     @Transactional
@@ -102,6 +106,51 @@ public class WithdrawalService {
         refund(withdrawal, "CASHOUT_CANCEL");
         withdrawal.cancel();
         return response(withdrawal);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AgentWithdrawalResponse> agentQueue(String userNumber) {
+        activeAgent(userNumber);
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        return withdrawals.findTop100ByStatusAndExpiresAtAfterOrderByCreatedAtAsc("PENDING_AGENT", now)
+                .stream().map(w -> new AgentWithdrawalResponse(w.getWithdrawalReference(), w.getAmount(),
+                        w.getCurrencyCode(), w.getStatus(), w.getCreatedAt(), w.getExpiresAt())).toList();
+    }
+
+    @Transactional
+    public WithdrawalResponse redeemForAgent(String userNumber, WithdrawalRedeemRequest request) {
+        if (request == null || request.withdrawalReference() == null || request.withdrawalReference().isBlank())
+            throw new IllegalArgumentException("WITHDRAWAL_REFERENCE_REQUIRED");
+        var agent = activeAgent(userNumber);
+        pins.verify(agent.getUserId(), request.transactionPin());
+        WithdrawalRequest withdrawal = withdrawals.findByReferenceForUpdate(request.withdrawalReference())
+                .orElseThrow(() -> new IllegalArgumentException("WITHDRAWAL_NOT_FOUND"));
+        if (!"PENDING_AGENT".equals(withdrawal.getStatus()))
+            throw new IllegalStateException("WITHDRAWAL_NOT_PENDING");
+        if (!withdrawal.getExpiresAt().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
+            refund(withdrawal, "CASHOUT_EXPIRE");
+            withdrawal.expire();
+            return response(withdrawal);
+        }
+
+        var escrow = accounts.findByAccountNumber(ESCROW_ACCOUNT)
+                .orElseThrow(() -> new IllegalStateException("CASHOUT_ESCROW_ACCOUNT_NOT_CONFIGURED"));
+        var disbursed = accounts.findByAccountNumber(DISBURSED_ACCOUNT)
+                .orElseThrow(() -> new IllegalStateException("CASHOUT_DISBURSEMENT_ACCOUNT_NOT_CONFIGURED"));
+        ledger.postBalanced("CASHOUT_SANDBOX_REDEEM", withdrawal.getWithdrawalReference(),
+                "Sandbox agent confirms cash-out redemption; external cash payout is not initiated",
+                "WITHDRAWAL", List.of(
+                        new LedgerPostingService.PostingLine(escrow.getId(), "DEBIT", withdrawal.getAmount()),
+                        new LedgerPostingService.PostingLine(disbursed.getId(), "CREDIT", withdrawal.getAmount())),
+                withdrawal.getCurrencyCode());
+        withdrawal.complete(agent.getId());
+        return response(withdrawal);
+    }
+
+    private zw.epay.core.domain.CashoutAgent activeAgent(String userNumber) {
+        var user = users.findByUserNumber(userNumber).orElseThrow(() -> new IllegalArgumentException("USER_NOT_FOUND"));
+        return agents.findByUserIdAndStatus(user.getId(), "ACTIVE")
+                .orElseThrow(() -> new IllegalArgumentException("ACTIVE_CASHOUT_AGENT_REQUIRED"));
     }
 
     @Scheduled(fixedDelayString = "${epay.withdrawals.expiry-sweep-ms:60000}")
