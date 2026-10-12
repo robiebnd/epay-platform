@@ -76,7 +76,7 @@ export default function ReferenceBankingUI({
   {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onQuoteTransfer={onQuoteTransfer} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
   {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} onBack={goHome} onSend={()=>setScreen("send")} onOpenReceipt={(entry)=>{setSelectedEntry(entry);setScreen("entryReceipt")}}/>}
   {screen==="entryReceipt"&&selectedEntry&&<TransactionReceipt entry={selectedEntry} onBack={()=>setScreen("transactions")}/>}
-  {screen==="profile"&&<Profile customer={customer} wallet={wallet} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")} onStatements={()=>setScreen("transactions")}/>}
+  {screen==="profile"&&<Profile customer={customer} wallet={wallet} entries={entries} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")}/>}
   {screen==="receipt"&&receipt&&<Receipt receipt={receipt} onHome={goHome} onDetails={()=>openDetail(receipt.paymentNumber)}/>}
   {screen==="payment"&&detail&&<PaymentDetailView detail={detail} onBack={()=>setScreen("receipt")}/>}
   {screen!=="send"&&screen!=="receipt"&&screen!=="payment"&&screen!=="entryReceipt"&&<Bottom tab={screen==="transactions"?"wallet":screen==="profile"?"profile":"home"} go={(x)=>{if(x==="home")setScreen("home");if(x==="wallet")setScreen("transactions");if(x==="profile")setScreen("profile");if(x==="pay")setScreen("send");if(x==="qr")setServicePanel("scan");if(x==="cards")setServicePanel("more")}}/>}
@@ -426,12 +426,28 @@ function Transactions({entries,beneficiaries,onBack,onSend,onOpenReceipt}:{entri
  </ScrollView>;
 }
 
-function Profile({customer,wallet,onBack,onLogout,onSetPin,onStatements}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;onBack:()=>void;onLogout:()=>void;onSetPin:()=>void;onStatements:()=>void}){
+function Profile({customer,wallet,entries,onBack,onLogout,onSetPin}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];onBack:()=>void;onLogout:()=>void;onSetPin:()=>void;}){
  const [profileImage,setProfileImage]=useState("");
  const [detailsOpen,setDetailsOpen]=useState(false);
  const [supportOpen,setSupportOpen]=useState(false);
  useEffect(()=>{AsyncStorage.getItem("epay.profile.image").then(v=>{if(v)setProfileImage(v)}).catch(()=>{})},[]);
  const displayName=customer?.firstName ? customer.firstName+" "+(customer.lastName||"") : "e-Pay Customer";
+ const [statementBusy,setStatementBusy]=useState(false);
+ const escapeHtml=(value:unknown)=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+ const exportStatement=async()=>{
+  if(statementBusy)return;
+  setStatementBusy(true);
+  try{
+   const currency=wallet?.currencyCode||"USD";
+   const rows=entries.map(entry=>`<tr><td>${escapeHtml(entry.createdAt?new Date(entry.createdAt).toLocaleString():"—")}</td><td>${escapeHtml(entry.transactionNumber||"—")}</td><td>${escapeHtml(entry.description||entry.transactionType||"Transaction")}</td><td>${escapeHtml(entry.direction||"—")}</td><td class="amount">${escapeHtml(money(entry.amount,currency))}</td><td>${escapeHtml(entry.status||"RECORDED")}</td></tr>`).join("");
+   const html=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial,sans-serif;color:#172B4D;padding:24px}h1{font-size:24px;margin-bottom:4px}.muted{color:#64748b;font-size:11px}.summary{background:#eef5ff;padding:14px;border-radius:10px;margin:18px 0}table{width:100%;border-collapse:collapse;font-size:10px}th,td{padding:8px 5px;border-bottom:1px solid #dbe4f0;text-align:left;vertical-align:top}th{background:#f3f6fb}.amount{white-space:nowrap;text-align:right}.footer{margin-top:24px;font-size:10px;color:#64748b}</style></head><body><h1>e-Pay Account Statement</h1><div class="muted">Generated ${escapeHtml(new Date().toLocaleString())}</div><div class="summary"><b>Account holder:</b> ${escapeHtml(displayName)}<br><b>Customer number:</b> ${escapeHtml(customer?.customerNumber||"—")}<br><b>Wallet number:</b> ${escapeHtml(wallet?.walletNumber||"—")}<br><b>Currency:</b> ${escapeHtml(currency)}<br><b>Available balance at export:</b> ${escapeHtml(money(wallet?.availableBalance||0,currency))}<br><b>Transactions included:</b> ${entries.length}</div><table><thead><tr><th>Date</th><th>Transaction ID</th><th>Description</th><th>Direction</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rows||'<tr><td colspan="6">No transactions are available for this statement.</td></tr>'}</tbody></table><div class="footer">This statement is generated from transaction records returned by e-Pay. Contact support if you believe any entry is incorrect.</div></body></html>`;
+   const file=await Print.printToFileAsync({html});
+   const canShare=await Sharing.isAvailableAsync();
+   if(canShare)await Sharing.shareAsync(file.uri,{mimeType:"application/pdf",dialogTitle:"e-Pay account statement"});
+   else Alert.alert("Statement ready","The PDF statement was saved to "+file.uri);
+  }catch(e:any){Alert.alert("Statement export failed",e?.message||"Unable to create your statement. Please try again.")}
+  finally{setStatementBusy(false)}
+ };
  const fallback="https://i.pravatar.cc/160?u="+encodeURIComponent(customer?.customerNumber||wallet?.walletNumber||"epay");
  const pickPhoto=async()=>{
   const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -463,7 +479,7 @@ function Profile({customer,wallet,onBack,onLogout,onSetPin,onStatements}:{custom
      <View style={s.profileDetailRowLast}><Text style={s.profileDetailLabel}>Currency</Text><Text style={s.profileDetailValue}>{wallet?.currencyCode||"USD"}</Text></View>
     </View>}
     <Pressable style={s.profileMenuButton} onPress={onSetPin}><Menu title="Transaction PIN" icon="shield-checkmark-outline"/></Pressable>
-    <Pressable style={s.profileMenuButton} onPress={onStatements}><Menu title="Statements" icon="document-text-outline"/></Pressable>
+    <Pressable style={s.profileMenuButton} onPress={exportStatement} disabled={statementBusy}><Menu title={statementBusy?"Preparing statement…":"Download account statement (PDF)"} icon="document-text-outline"/></Pressable>
     <Pressable style={s.profileMenuButton} onPress={()=>setSupportOpen(true)}><Menu title="Help & support" icon="chatbubble-ellipses-outline"/></Pressable>
    </View>
    <Pressable style={s.logout} onPress={onLogout}><Text style={s.logoutText}>Log out</Text></Pressable>
