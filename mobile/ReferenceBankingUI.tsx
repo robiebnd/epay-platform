@@ -194,16 +194,49 @@ function VoucherCreateSheet({busy,onClose,onHistory,onCreate}:{busy:boolean;onCl
  <Pressable style={s.qrDone} disabled={!amount||!password||!confirm||pin.length<4||busy} onPress={submit}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Create Protected Voucher</Text>}</Pressable></>}
  </View></View>;
 }
-function VoucherHistorySheet({busy,onClose,onLoad}:{busy:boolean;onClose:()=>void;onLoad:()=>Promise<QrVoucher[]>}){
- const [items,setItems]=useState<QrVoucher[]>([]);const [loading,setLoading]=useState(true);const [selected,setSelected]=useState<QrVoucher|null>(null);
- const load=async()=>{setLoading(true);try{setItems(await onLoad())}catch(e:any){Alert.alert("Voucher history",e.message||"Could not load vouchers")}finally{setLoading(false)}};
+function VoucherHistorySheet({onClose,onLoad}:{busy:boolean;onClose:()=>void;onLoad:()=>Promise<QrVoucher[]>}){
+ const [items,setItems]=useState<QrVoucher[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [selected,setSelected]=useState<QrVoucher|null>(null);
+ const load=async()=>{
+  setLoading(true);
+  try{setItems(await onLoad())}
+  catch(e:any){Alert.alert("Voucher history",e.message||"Could not load vouchers")}
+  finally{setLoading(false)}
+ };
  useEffect(()=>{void load()},[]);
  const active=(v:QrVoucher)=>v.status==="ACTIVE"&&new Date(v.expiresAt).getTime()>Date.now();
- const share=(v:QrVoucher)=>Share.share({message:"e-Pay QR voucher "+v.voucherReference+" | "+money(v.amount,v.currencyCode)+" | QR payload: "+v.qrPayload+". Share the voucher password separately."});
- return <View style={s.modalOverlay}><View style={[s.serviceSheet,{maxHeight:"88%"}]}><View style={s.modalHandle}/><View style={s.qrHeader}><View><Text style={s.qrEyebrow}>SAVED VOUCHERS</Text><Text style={s.qrTitle}>{selected?"Voucher QR":"My QR Vouchers"}</Text></View><Pressable style={s.modalClose} onPress={()=>selected?setSelected(null):onClose()}><Ionicons name={selected?"arrow-back":"close"} size={20} color="#52616D"/></Pressable></View>
- {loading?<ActivityIndicator size="large" color="#2860A3" style={{margin:28}}>:selected?<ScrollView><View style={s.qrCard}><QRCode value={selected.qrPayload} size={205} backgroundColor="#FFFFFF" color="#12233F"/></View><Text style={s.qrWalletLabel}>Voucher reference</Text><Text style={s.qrWallet}>{selected.voucherReference}</Text><Text style={s.qrHint}>{money(selected.amount,selected.currencyCode)} · {selected.status} · Expires {new Date(selected.expiresAt).toLocaleString()}</Text>{active(selected)&&<Pressable style={s.qrDone} onPress={()=>share(selected)}><Text style={s.qrDoneText}>Reshare Voucher</Text></Pressable>}<Pressable style={s.scannerCancel} onPress={()=>setSelected(null)}><Text style={s.scannerCancelText}>Back to history</Text></Pressable></ScrollView>:<ScrollView>{items.length===0?<Text style={s.qrHint}>You have not created any QR vouchers yet.</Text>:items.map(v=><Pressable key={v.voucherReference} onPress={()=>setSelected(v)} style={{padding:15,borderRadius:18,backgroundColor:"#FFFFFF",marginBottom:9,flexDirection:"row",alignItems:"center",gap:12}}><Ionicons name="qr-code-outline" size={27} color="#2860A3"/><View style={{flex:1}}><Text style={{fontSize:13,fontFamily:"GoogleSansFlex_600SemiBold",color:"#253750"}}>{money(v.amount,v.currencyCode)}</Text><Text style={{fontSize:10,color:"#8996A3",marginTop:4}}>{v.voucherReference}</Text><Text style={{fontSize:10,color:active(v)?"#29976B":"#8996A3",marginTop:3}}>{active(v)?"Active":v.status} · Expires {new Date(v.expiresAt).toLocaleDateString()}</Text></View><Ionicons name="chevron-forward" size={18} color="#8996A3"/></Pressable>)}</ScrollView>}
- <Pressable style={s.scannerCancel} onPress={()=>selected?setSelected(null):onClose()}><Text style={s.scannerCancelText}>{selected?"Back":"Close"}</Text></Pressable>
- </View></View>;
+ const share=(v:QrVoucher)=>Share.share({message:"e-Pay QR voucher "+v.voucherReference+" | "+money(v.amount,v.currencyCode)+" | QR: "+v.qrPayload+". Share the voucher password separately."});
+ const historyContent=items.length===0
+  ? <Text style={s.qrHint}>You have not created any QR vouchers yet.</Text>
+  : items.map(v=><Pressable key={v.voucherReference} onPress={()=>setSelected(v)} style={{padding:15,borderRadius:18,backgroundColor:"#FFFFFF",marginBottom:9,flexDirection:"row",alignItems:"center",gap:12}}>
+     <Ionicons name="qr-code-outline" size={27} color="#2860A3"/>
+     <View style={{flex:1}}>
+      <Text style={{fontSize:13,fontFamily:"GoogleSansFlex_600SemiBold",color:"#253750"}}>{money(v.amount,v.currencyCode)}</Text>
+      <Text style={{fontSize:10,color:"#8996A3",marginTop:4}}>{v.voucherReference}</Text>
+      <Text style={{fontSize:10,color:active(v)?"#29976B":"#8996A3",marginTop:3}}>{active(v)?"Active":v.status} · Expires {new Date(v.expiresAt).toLocaleDateString()}</Text>
+     </View>
+     <Ionicons name="chevron-forward" size={18} color="#8996A3"/>
+    </Pressable>);
+ const detailContent=selected?<ScrollView>
+   <View style={s.qrCard}><QRCode value={selected.qrPayload} size={205} backgroundColor="#FFFFFF" color="#12233F"/></View>
+   <Text style={s.qrWalletLabel}>Voucher reference</Text>
+   <Text style={s.qrWallet}>{selected.voucherReference}</Text>
+   <Text style={s.qrHint}>{money(selected.amount,selected.currencyCode)} · {selected.status} · Expires {new Date(selected.expiresAt).toLocaleString()}</Text>
+   {active(selected)&&<Pressable style={s.qrDone} onPress={()=>share(selected)}><Text style={s.qrDoneText}>Reshare Voucher</Text></Pressable>}
+   <Pressable style={s.scannerCancel} onPress={()=>setSelected(null)}><Text style={s.scannerCancelText}>Back to history</Text></Pressable>
+  </ScrollView>:<ScrollView>{historyContent}</ScrollView>;
+ return <View style={s.modalOverlay}>
+  <View style={[s.serviceSheet,{maxHeight:"88%"}]}>
+   <View style={s.modalHandle}/>
+   <View style={s.qrHeader}>
+    <View><Text style={s.qrEyebrow}>SAVED VOUCHERS</Text><Text style={s.qrTitle}>{selected?"Voucher QR":"My QR Vouchers"}</Text></View>
+    <Pressable style={s.modalClose} onPress={()=>selected?setSelected(null):onClose()}><Ionicons name={selected?"arrow-back":"close"} size={20} color="#52616D"/></Pressable>
+   </View>
+   {loading?<ActivityIndicator size="large" color="#2860A3" style={{margin:28}}/>:detailContent}
+   <Pressable style={s.scannerCancel} onPress={()=>selected?setSelected(null):onClose()}><Text style={s.scannerCancelText}>{selected?"Back":"Close"}</Text></Pressable>
+  </View>
+ </View>;
 }
 function VoucherClaimSheet({busy,initialReference,onClose,onClaim}:{busy:boolean;initialReference:string;onClose:()=>void;onClaim:(reference:string,password:string)=>Promise<any>}){
  const [reference,setReference]=useState(initialReference); const [password,setPassword]=useState(""); const [claimed,setClaimed]=useState<any>(null);
