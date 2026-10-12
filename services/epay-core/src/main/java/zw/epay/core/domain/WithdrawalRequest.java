@@ -35,6 +35,8 @@ public class WithdrawalRequest {
     private OffsetDateTime completedAt;
     @Column(name = "cancelled_at")
     private OffsetDateTime cancelledAt;
+    @Column(name = "completed_by_agent_id")
+    private UUID completedByAgentId;
 
     protected WithdrawalRequest() {}
 
@@ -59,6 +61,13 @@ public class WithdrawalRequest {
         status = "CANCELLED";
         cancelledAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
+    public void complete(UUID agentId) {
+        if (!"PENDING_AGENT".equals(status)) throw new IllegalStateException("WITHDRAWAL_NOT_PENDING");
+        if (expiresAt == null || !expiresAt.isAfter(OffsetDateTime.now(ZoneOffset.UTC))) throw new IllegalStateException("WITHDRAWAL_EXPIRED");
+        status = "COMPLETED";
+        completedAt = OffsetDateTime.now(ZoneOffset.UTC);
+        completedByAgentId = agentId;
+    }
     public void expire() {
         if (!"PENDING_AGENT".equals(status)) throw new IllegalStateException("WITHDRAWAL_NOT_PENDING");
         status = "EXPIRED";
@@ -75,4 +84,5 @@ public class WithdrawalRequest {
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public OffsetDateTime getExpiresAt() { return expiresAt; }
     public OffsetDateTime getCompletedAt() { return completedAt; }
+    public UUID getCompletedByAgentId() { return completedByAgentId; }
 }
