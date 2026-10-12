@@ -22,8 +22,8 @@ type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;
 const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
 
 export default function ReferenceBankingUI({
- customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers
-}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>}){
+ customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher
+}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>}){
  const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment"|"entryReceipt">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
@@ -86,7 +86,7 @@ export default function ReferenceBankingUI({
   {sheet==="pin"&&<Sheet title="Set transaction PIN" onClose={()=>setSheet(null)}><Text style={s.sheetHint}>Use 4–6 digits. The PIN is required for wallet transfers and beneficiary changes.</Text><Field label="Transaction PIN" value={sheetPin} onChangeText={setSheetPin} placeholder="••••" secure keyboardType="number-pad"/><Primary title="Set PIN" busy={busy} disabled={sheetPin.length<4} onPress={async()=>{const ok=await onSetPin(sheetPin);if(ok){setSheet(null);setSheetPin("");}}}/></Sheet>}
   {servicePanel==="receive"&&<ReceiveQrSheet wallet={wallet} onClose={()=>setServicePanel(null)}/>}
   {servicePanel==="voucherCreate"&&<VoucherCreateSheet busy={busy} onClose={()=>setServicePanel(null)} onHistory={()=>setServicePanel("voucherHistory")} onCreate={onCreateQrVoucher}/>}
-   {servicePanel==="voucherHistory"&&<VoucherHistorySheet busy={busy} onClose={()=>setServicePanel(null)} onLoad={onGetQrVouchers}/>}
+   {servicePanel==="voucherHistory"&&<VoucherHistorySheet busy={busy} onClose={()=>setServicePanel(null)} onLoad={onGetQrVouchers} onCancel={onCancelQrVoucher}/>}
   {servicePanel==="voucherClaim"&&<VoucherClaimSheet busy={busy} initialReference={scannedVoucher} onClose={()=>{setServicePanel(null);setScannedVoucher("")}} onClaim={onClaimQrVoucher}/>}
   {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScanned={(data)=>{if(data.startsWith("epay://voucher/")){setScannedVoucher(data.slice("epay://voucher/".length));setServicePanel("voucherClaim");return}const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);if(match){const walletNumber=decodeURIComponent(match[1]);setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}else Alert.alert("Unsupported QR","This QR code is not recognised.")}}/>}
   {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&servicePanel!=="voucherHistory"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)}/>}
@@ -194,7 +194,7 @@ function VoucherCreateSheet({busy,onClose,onHistory,onCreate}:{busy:boolean;onCl
  <Pressable style={s.qrDone} disabled={!amount||!password||!confirm||pin.length<4||busy} onPress={submit}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Create Protected Voucher</Text>}</Pressable></>}
  </View></View>;
 }
-function VoucherHistorySheet({onClose,onLoad}:{busy:boolean;onClose:()=>void;onLoad:()=>Promise<QrVoucher[]>}){
+function VoucherHistorySheet({busy,onClose,onLoad,onCancel}:{busy:boolean;onClose:()=>void;onLoad:()=>Promise<QrVoucher[]>;onCancel:(reference:string)=>Promise<any>}){
  const [items,setItems]=useState<QrVoucher[]>([]);
  const [loading,setLoading]=useState(true);
  const [selected,setSelected]=useState<QrVoucher|null>(null);
@@ -207,6 +207,21 @@ function VoucherHistorySheet({onClose,onLoad}:{busy:boolean;onClose:()=>void;onL
  useEffect(()=>{void load()},[]);
  const active=(v:QrVoucher)=>v.status==="ACTIVE"&&new Date(v.expiresAt).getTime()>Date.now();
  const share=(v:QrVoucher)=>Share.share({message:"e-Pay QR voucher "+v.voucherReference+" | "+money(v.amount,v.currencyCode)+" | QR: "+v.qrPayload+". Share the voucher password separately."});
+ const cancelSelected=()=>{
+  if(!selected||!active(selected)||busy)return;
+  Alert.alert("Cancel voucher?","The voucher will stop working and its reserved funds will be returned to your wallet.",[
+   {text:"Keep voucher",style:"cancel"},
+   {text:"Cancel voucher",style:"destructive",onPress:async()=>{
+    try{
+     const result=await onCancel(selected.voucherReference);
+     const updated={...selected,...result,status:result?.status||"CANCELLED"};
+     setSelected(updated);
+     setItems(previous=>previous.map(item=>item.voucherReference===updated.voucherReference?updated:item));
+     Alert.alert("Voucher cancelled","The voucher is no longer redeemable.");
+    }catch(e:any){Alert.alert("Cancellation failed",e.message||"The voucher could not be cancelled.")}
+   }}
+  ]);
+ };
  const historyContent=items.length===0
   ? <Text style={s.qrHint}>You have not created any QR vouchers yet.</Text>
   : items.map(v=><Pressable key={v.voucherReference} onPress={()=>setSelected(v)} style={{padding:15,borderRadius:18,backgroundColor:"#FFFFFF",marginBottom:9,flexDirection:"row",alignItems:"center",gap:12}}>
@@ -223,7 +238,7 @@ function VoucherHistorySheet({onClose,onLoad}:{busy:boolean;onClose:()=>void;onL
    <Text style={s.qrWalletLabel}>Voucher reference</Text>
    <Text style={s.qrWallet}>{selected.voucherReference}</Text>
    <Text style={s.qrHint}>{money(selected.amount,selected.currencyCode)} · {selected.status} · Expires {new Date(selected.expiresAt).toLocaleString()}</Text>
-   {active(selected)&&<Pressable style={s.qrDone} onPress={()=>share(selected)}><Text style={s.qrDoneText}>Reshare Voucher</Text></Pressable>}
+   {active(selected)&&<><Pressable style={s.qrDone} onPress={()=>share(selected)}><Text style={s.qrDoneText}>Reshare Voucher</Text></Pressable><Pressable style={[s.scannerCancel,{marginTop:8,opacity:busy?0.5:1}]} disabled={busy} onPress={cancelSelected}><Text style={[s.scannerCancelText,{color:"#B64242"}]}>{busy?"Cancelling…":"Cancel voucher & refund"}</Text></Pressable></>}
    <Pressable style={s.scannerCancel} onPress={()=>setSelected(null)}><Text style={s.scannerCancelText}>Back to history</Text></Pressable>
   </ScrollView>:<ScrollView>{historyContent}</ScrollView>;
  return <View style={s.modalOverlay}>
