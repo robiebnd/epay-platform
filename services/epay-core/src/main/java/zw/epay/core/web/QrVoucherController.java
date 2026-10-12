@@ -1,6 +1,7 @@
 package zw.epay.core.web;
 
 import org.springframework.security.core.Authentication;
+import java.util.List;
 import org.springframework.web.bind.annotation.*;
 import zw.epay.core.api.QrVoucherClaimRequest;
 import zw.epay.core.api.QrVoucherCreateRequest;
@@ -18,6 +19,11 @@ public class QrVoucherController {
                                     @RequestBody QrVoucherCreateRequest request,
                                     Authentication authentication) {
         return service.create(authentication.getName(), idempotencyKey, request);
+    }
+
+    @GetMapping
+    public List<QrVoucherResponse> history(Authentication authentication) {
+        return service.history(authentication.getName());
     }
 
     @PostMapping("/claim")
