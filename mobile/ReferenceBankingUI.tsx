@@ -328,17 +328,41 @@ function maskWallet(v:string){
 }
 
 function Transactions({entries,beneficiaries,onBack,onSend,onOpenReceipt}:{entries:Entry[];beneficiaries:Beneficiary[];onBack:()=>void;onSend:()=>void;onOpenReceipt:(entry:Entry)=>void}){
+ const [filter,setFilter]=useState<"All"|"Deposits"|"Withdrawals"|"Transfers">("All");
+ const filtered=useMemo(()=>entries.filter(x=>{
+  const kind=(x.transactionType+" "+(x.description||"")+" "+(x.direction||"")).toLowerCase();
+  if(filter==="Deposits")return /deposit|fund|credit|inbound/.test(kind)||String(x.direction).toUpperCase()==="IN";
+  if(filter==="Withdrawals")return /withdraw|cash.?out/.test(kind);
+  if(filter==="Transfers")return /transfer|send|receive|payment/.test(kind);
+  return true;
+ }),[entries,filter]);
+ const dateLabel=(value:string)=>{const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleDateString(undefined,{day:"2-digit",month:"2-digit",year:"numeric"});};
  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.transactions}>
-  <PageHead title="Transactions" onBack={onBack}/>
-  <View style={s.transactionsSectionHead}><Text style={s.recTitle}>Recent Recipients</Text><Text style={s.viewAll}>{beneficiaries.length?"View All":""}</Text></View>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recRow}>
-   {beneficiaries.slice(0,6).map(b=><View key={b.id} style={s.recipient}><Avatar initials={initials(b.nickname)}/><Text style={s.recName} numberOfLines={1}>{b.nickname}</Text></View>)}
-   <Pressable style={s.addRecipient} onPress={onSend}><View style={s.addCircle}><Ionicons name="add" size={20} color="#3F5D90"/></View><Text style={s.recName}>Send Money</Text></Pressable>
+  <PageHead title="My Transactions" onBack={onBack}/>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:"row",gap:9,paddingTop:9,paddingBottom:19}}>
+   {(["All","Deposits","Withdrawals","Transfers"] as const).map(label=><Pressable key={label} onPress={()=>setFilter(label)} style={{paddingHorizontal:18,paddingVertical:11,borderRadius:24,backgroundColor:filter===label?"#0B4C4B":"#FFFFFF",minHeight:42,justifyContent:"center"}}><Text style={{fontSize:12,fontFamily:"GoogleSansFlex_500Medium",color:filter===label?"#FFFFFF":"#34414D"}}>{label}</Text></Pressable>)}
   </ScrollView>
-  <View style={s.activityHead}><View><Text style={s.activityTitle}>Activity</Text><Text style={s.activitySubtitle}>Your latest transactions</Text></View><Pressable style={s.sendMoneyPill} onPress={onSend}><Ionicons name="paper-plane-outline" size={14} color="#2860A3"/><Text style={s.sendMoneyPillText}>Send money</Text></Pressable></View>
-  <View style={s.transactionList}>{entries.map((x,i)=><Pressable key={x.transactionNumber+i} style={s.transactionItem} onPress={()=>onOpenReceipt(x)} accessibilityRole="button" accessibilityLabel={"Open receipt for "+(x.reference||x.transactionType)}><Tx item={x}/><View style={s.receiptTapHint}><Ionicons name="receipt-outline" size={14} color="#2860A3"/><Text style={s.receiptTapText}>View receipt</Text><Ionicons name="chevron-forward" size={15} color="#8796A8"/></View></Pressable>)}{!entries.length&&<View style={s.empty}><Text style={s.emptyText}>No transactions yet</Text><Text style={s.emptyHint}>Your activity will appear here.</Text></View>}</View>
+  <View style={s.transactionList}>{filtered.map((x,i)=>{
+   const kind=(x.transactionType+" "+(x.description||"")).toLowerCase();
+   const incoming=String(x.direction).toUpperCase()==="IN"||/deposit|credit|received|funding/.test(kind);
+   const failed=/fail|reject|declin|cancel/.test(kind);
+   const label=x.description||x.reference||x.transactionType||"Transaction";
+   return <Pressable key={x.transactionNumber+i} style={{minHeight:88,borderRadius:27,backgroundColor:"#FFFFFF",paddingHorizontal:15,paddingVertical:14,flexDirection:"row",alignItems:"center",marginBottom:10}} onPress={()=>onOpenReceipt(x)} accessibilityRole="button" accessibilityLabel={"Open receipt for "+label}>
+    <View style={{width:44,height:44,borderRadius:22,backgroundColor:failed?"#FBEDEA":incoming?"#EAF6F0":"#F0F2F5",alignItems:"center",justifyContent:"center",marginRight:12}}><Ionicons name={failed?"close":incoming?"arrow-down":"arrow-up"} size={20} color={failed?"#C45B4C":incoming?"#29976B":"#65717E"}/></View>
+    <View style={{flex:1,minWidth:0}}>
+     <Text numberOfLines={1} style={{fontSize:13,fontFamily:"GoogleSansFlex_500Medium",color:"#303740"}}>{label}</Text>
+     <Text numberOfLines={1} style={{fontSize:10,fontFamily:"GoogleSansFlex_400Regular",color:"#929AA4",marginTop:5}}>{x.transactionType||"Transaction"}{x.reference?" · "+x.reference:""}</Text>
+     <Text style={{fontSize:10,fontFamily:"GoogleSansFlex_400Regular",color:"#929AA4",marginTop:3}}>{dateLabel(x.createdAt)}</Text>
+    </View>
+    <View style={{alignItems:"flex-end",paddingLeft:8}}>
+     <Text numberOfLines={1} style={{fontSize:13,fontFamily:"GoogleSansFlex_600SemiBold",color:incoming?"#29976B":"#20252B"}}>{incoming?"+":"−"} {money(x.amount,x.currencyCode)}</Text>
+     <Text style={{fontSize:10,fontFamily:"GoogleSansFlex_400Regular",color:"#929AA4",marginTop:5}}>{failed?"Unsuccessful":"View details"}</Text>
+    </View>
+   </Pressable>
+  })}{!filtered.length&&<View style={{padding:28,alignItems:"center",backgroundColor:"#FFFFFF",borderRadius:24}}><Ionicons name="receipt-outline" size={27} color="#8996A3"/><Text style={{fontSize:13,fontFamily:"GoogleSansFlex_600SemiBold",color:"#34414D",marginTop:10}}>{entries.length?"No matching transactions":"No transactions yet"}</Text><Text style={{fontSize:11,fontFamily:"GoogleSansFlex_400Regular",color:"#8996A3",marginTop:5,textAlign:"center"}}>{entries.length?"Try another category.":"Your activity will appear here."}</Text></View>}</View>
  </ScrollView>;
 }
+
 function Profile({customer,wallet,onBack,onLogout,onSetPin,onStatements}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;onBack:()=>void;onLogout:()=>void;onSetPin:()=>void;onStatements:()=>void}){
  const [profileImage,setProfileImage]=useState("");
  const [detailsOpen,setDetailsOpen]=useState(false);
