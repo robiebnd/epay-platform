@@ -392,16 +392,25 @@ function maskWallet(v:string){
 
 function Transactions({entries,beneficiaries,onBack,onSend,onOpenReceipt}:{entries:Entry[];beneficiaries:Beneficiary[];onBack:()=>void;onSend:()=>void;onOpenReceipt:(entry:Entry)=>void}){
  const [filter,setFilter]=useState<"All"|"Deposits"|"Withdrawals"|"Transfers">("All");
+ const [search,setSearch]=useState("");
  const filtered=useMemo(()=>entries.filter(x=>{
   const kind=(x.transactionType+" "+(x.description||"")+" "+(x.direction||"")).toLowerCase();
+  const term=search.trim().toLowerCase();
+  const searchable=[x.transactionNumber,x.transactionType,x.description,x.reference,x.direction,x.status,String(x.amount),x.currencyCode].filter(Boolean).join(" ").toLowerCase();
+  if(term&&!searchable.includes(term))return false;
   if(filter==="Deposits")return /deposit|fund|credit|inbound/.test(kind)||String(x.direction).toUpperCase()==="IN";
   if(filter==="Withdrawals")return /withdraw|cash.?out/.test(kind);
   if(filter==="Transfers")return /transfer|send|receive|payment/.test(kind);
   return true;
- }),[entries,filter]);
+ }),[entries,filter,search]);
  const dateLabel=(value:string)=>{const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleDateString(undefined,{day:"2-digit",month:"2-digit",year:"numeric"});};
  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.transactions}>
   <PageHead title="My Transactions" onBack={onBack}/>
+  <View style={{flexDirection:"row",alignItems:"center",backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#E1E8F0",borderRadius:15,paddingHorizontal:13,minHeight:48,marginTop:12,marginBottom:5}}>
+   <Ionicons name="search-outline" size={19} color="#8493A7"/>
+   <TextInput value={search} onChangeText={setSearch} placeholder="Search amount, reference or transaction" placeholderTextColor="#98A6B8" style={{flex:1,fontSize:12,color:"#20324D",paddingVertical:10,marginLeft:9}} returnKeyType="search" accessibilityLabel="Search transactions"/>
+   {search.length>0&&<Pressable onPress={()=>setSearch("")} accessibilityRole="button" accessibilityLabel="Clear transaction search"><Ionicons name="close-circle" size={18} color="#8493A7"/></Pressable>}
+  </View>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{flexDirection:"row",gap:9,paddingTop:9,paddingBottom:19}}>
    {(["All","Deposits","Withdrawals","Transfers"] as const).map(label=><Pressable key={label} onPress={()=>setFilter(label)} style={{paddingHorizontal:18,paddingVertical:11,borderRadius:24,backgroundColor:filter===label?"#0B4C4B":"#FFFFFF",minHeight:42,justifyContent:"center"}}><Text style={{fontSize:12,fontFamily:"GoogleSansFlex_500Medium",color:filter===label?"#FFFFFF":"#34414D"}}>{label}</Text></Pressable>)}
   </ScrollView>
