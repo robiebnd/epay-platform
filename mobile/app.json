@@ -3,6 +3,7 @@
     "name": "e-Pay",
     "slug": "epay-mobile",
     "version": "0.1.0",
+    "scheme": "epay",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
@@ -10,6 +11,20 @@
     },
     "ios": {
       "bundleIdentifier": "zw.epay.mobile"
-    }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow e-Pay to scan payment, receive, and voucher QR codes."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow e-Pay to select a profile photo."
+        }
+      ]
+    ]
   }
 }
