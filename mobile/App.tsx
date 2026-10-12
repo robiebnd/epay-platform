@@ -57,7 +57,7 @@ type Wallet={walletNumber:string;currencyCode:string;ledgerBalance:number;availa
 type Customer={firstName:string;lastName:string;customerNumber:string};
 type Entry={transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
 type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
-type Statement={entries:Entry[]};
+type Statement={entries:Entry[];hasNext?:boolean;availableBalance?:number;ledgerBalance?:number;currencyCode?:string};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
 type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
@@ -142,6 +142,23 @@ export default function App(){
    const next=await refreshSession(current);
    return await api(path,init,next.token);
   }
+ }
+
+ async function getFullStatement():Promise<Statement>{
+  const pageSize=100;
+  const all:Entry[]=[];
+  let page=0;
+  let hasNext=true;
+  let latest:Statement|null=null;
+  while(hasNext&&page<100){
+   const result=await authApi("/api/v1/wallets/me/statement?currencyCode=USD&page="+page+"&size="+pageSize) as Statement;
+   latest=result;
+   all.push(...(result.entries||[]));
+   hasNext=Boolean(result.hasNext);
+   page+=1;
+  }
+  if(hasNext)throw new Error("STATEMENT_TOO_LARGE_TO_EXPORT");
+  return {...(latest||{}),entries:all,hasNext:false};
  }
 
  async function refresh(current:Auth|null=authRef.current){
@@ -321,6 +338,7 @@ export default function App(){
    onAddBeneficiary={addBeneficiary}
    onRemoveBeneficiary={removeBeneficiary}
    onPaymentDetail={paymentDetail}
+   onGetFullStatement={getFullStatement}
    onCreateQrVoucher={createQrVoucher}
    onClaimQrVoucher={claimQrVoucher}
    onGetQrVouchers={getQrVouchers}
