@@ -2,6 +2,7 @@ package zw.epay.core.service;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 import zw.epay.core.api.*;
 import zw.epay.core.domain.*;
@@ -125,8 +126,13 @@ public class QrVoucherService {
                 .orElseThrow(() -> new IllegalArgumentException("VOUCHER_NOT_FOUND"));
         if (!voucher.getCreatorCustomerId().equals(actor.getId()))
             throw new IllegalArgumentException("VOUCHER_OWNER_REQUIRED");
-        if (!"ACTIVE".equals(voucher.getStatus()))
+        if (!"ACTIVE".equals(voucher.getStatus()) && !"LOCKED".equals(voucher.getStatus()))
             throw new IllegalStateException("VOUCHER_NOT_ACTIVE");
+        if (!voucher.getExpiresAt().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
+            releaseToCreator(voucher, "QR_VOUCHER_EXPIRE");
+            voucher.markExpired();
+            return response(voucher);
+        }
         releaseToCreator(voucher, "QR_VOUCHER_CANCEL");
         voucher.markCancelled();
         return response(voucher);
@@ -147,6 +153,30 @@ public class QrVoucherService {
                     new LedgerPostingService.PostingLine(creatorAccount, "CREDIT", voucher.getAmount())
                 ), voucher.getCurrencyCode());
         creatorBalance.credit(voucher.getAmount());
+    }
+
+    /**
+     * Refund expired vouchers even when nobody opens the claim screen again.
+     * Voucher rows are locked and their state is rechecked before posting, so
+     * concurrent claims/cancellations cannot release the same escrow twice.
+     */
+    @Scheduled(fixedDelayString = "${epay.vouchers.expiry-sweep-ms:60000}")
+    @Transactional
+    public void refundExpiredVouchers() {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        List<QrVoucher> due = vouchers.findTop100ByStatusInAndExpiresAtBeforeOrderByExpiresAtAsc(
+                List.of("ACTIVE", "LOCKED"), now);
+        for (QrVoucher candidate : due) {
+            QrVoucher voucher = vouchers.findByVoucherReferenceForUpdate(candidate.getVoucherReference())
+                    .orElse(null);
+            if (voucher == null
+                    || (!"ACTIVE".equals(voucher.getStatus()) && !"LOCKED".equals(voucher.getStatus()))
+                    || voucher.getExpiresAt().isAfter(now)) {
+                continue;
+            }
+            releaseToCreator(voucher, "QR_VOUCHER_EXPIRE");
+            voucher.markExpired();
+        }
     }
 
     @Transactional(readOnly = true)
