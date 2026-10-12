@@ -1,0 +1,52 @@
+name: Generate and Verify Mobile Lockfile
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "mobile/package.json"
+      - ".github/workflows/mobile-lockfile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lock-and-verify:
+    name: Generate lockfile and verify mobile app
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate dependency lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile if it changed
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Dependency lockfile is already up to date."
+          else
+            git commit -m "chore(mobile): sync npm lockfile"
+            git push origin HEAD:main
+          fi
+      - name: Install exactly from lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Run TypeScript check
+        run: npm run typecheck
+      - name: Bundle Android app
+        run: npx expo export --platform android --output-dir /tmp/epay-mobile-export
