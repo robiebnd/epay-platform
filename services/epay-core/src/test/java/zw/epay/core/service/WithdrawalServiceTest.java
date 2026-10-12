@@ -115,6 +115,62 @@ class WithdrawalServiceTest {
         verify(ledger, never()).postBalanced(anyString(), anyString(), anyString(), anyString(), anyList(), anyString());
     }
 
+    @Test
+    void completedWithdrawalCannotBeRedeemedTwice() {
+        var users = mock(UserRepository.class);
+        var customers = mock(CustomerRepository.class);
+        var wallets = mock(WalletLookupRepository.class);
+        var balances = mock(WalletBalanceRepository.class);
+        var accounts = mock(LedgerAccountRepository.class);
+        var withdrawals = mock(WithdrawalRequestRepository.class);
+        var ledger = mock(LedgerPostingService.class);
+        var pins = mock(TransactionPinService.class);
+        var agents = mock(CashoutAgentRepository.class);
+
+        UUID userId = UUID.randomUUID();
+        UUID agentId = UUID.randomUUID();
+        var user = mock(zw.epay.core.domain.IdentityUser.class);
+        when(user.getId()).thenReturn(userId);
+        when(users.findByUserNumber("AGT-1")).thenReturn(Optional.of(user));
+        var agent = mock(zw.epay.core.domain.CashoutAgent.class);
+        when(agent.getId()).thenReturn(agentId);
+        when(agent.getUserId()).thenReturn(userId);
+        when(agents.findByUserIdAndStatus(userId, "ACTIVE")).thenReturn(Optional.of(agent));
+
+        var withdrawal = new WithdrawalRequest("WDR-1", UUID.randomUUID(), UUID.randomUUID(),
+                new BigDecimal("25.00"), "USD", "idem", OffsetDateTime.now().plusMinutes(20));
+        withdrawal.complete(agentId);
+        when(withdrawals.findByReferenceForUpdate("WDR-1")).thenReturn(Optional.of(withdrawal));
+
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
+        assertThrows(IllegalStateException.class, () -> service.redeemForAgent("AGT-1",
+                new zw.epay.core.api.WithdrawalRedeemRequest("WDR-1", "1234")));
+        verify(pins).verify(userId, "1234");
+        verify(ledger, never()).postBalanced(anyString(), anyString(), anyString(), anyString(), anyList(), anyString());
+    }
+
+    @Test
+    void customerCannotAccessAgentQueueWithoutProvisionedAgentRecord() {
+        var users = mock(UserRepository.class);
+        var customers = mock(CustomerRepository.class);
+        var wallets = mock(WalletLookupRepository.class);
+        var balances = mock(WalletBalanceRepository.class);
+        var accounts = mock(LedgerAccountRepository.class);
+        var withdrawals = mock(WithdrawalRequestRepository.class);
+        var ledger = mock(LedgerPostingService.class);
+        var pins = mock(TransactionPinService.class);
+        var agents = mock(CashoutAgentRepository.class);
+        UUID userId = UUID.randomUUID();
+        var user = mock(zw.epay.core.domain.IdentityUser.class);
+        when(user.getId()).thenReturn(userId);
+        when(users.findByUserNumber("CUS-1")).thenReturn(Optional.of(user));
+        when(agents.findByUserIdAndStatus(userId, "ACTIVE")).thenReturn(Optional.empty());
+
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
+        assertThrows(IllegalArgumentException.class, () -> service.agentQueue("CUS-1"));
+        verify(withdrawals, never()).findTop100ByStatusAndExpiresAtAfterOrderByCreatedAtAsc(anyString(), any());
+    }
+
     private static void setId(Object entity, UUID id) {
         try {
             var field = entity.getClass().getDeclaredField("id");
