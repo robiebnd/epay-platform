@@ -3,6 +3,7 @@ package zw.epay.core.service;
 import org.junit.jupiter.api.Test;
 import zw.epay.core.api.WithdrawalCreateRequest;
 import zw.epay.core.domain.Customer;
+import zw.epay.core.domain.LedgerAccount;
 import zw.epay.core.domain.WithdrawalRequest;
 import zw.epay.core.domain.Wallet;
 import zw.epay.core.repository.*;
@@ -169,6 +170,100 @@ class WithdrawalServiceTest {
         var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
         assertThrows(IllegalArgumentException.class, () -> service.agentQueue("CUS-1"));
         verify(withdrawals, never()).findTop100ByStatusAndExpiresAtAfterOrderByCreatedAtAsc(anyString(), any());
+    }
+
+
+    @Test
+    void activeAgentRedemptionPostsBalancedSandboxSettlementExactlyOnce() {
+        var users = mock(UserRepository.class);
+        var customers = mock(CustomerRepository.class);
+        var wallets = mock(WalletLookupRepository.class);
+        var balances = mock(WalletBalanceRepository.class);
+        var accounts = mock(LedgerAccountRepository.class);
+        var withdrawals = mock(WithdrawalRequestRepository.class);
+        var ledger = mock(LedgerPostingService.class);
+        var pins = mock(TransactionPinService.class);
+        var agents = mock(CashoutAgentRepository.class);
+        UUID agentUserId = UUID.randomUUID();
+        UUID agentId = UUID.randomUUID();
+        var user = mock(zw.epay.core.domain.IdentityUser.class);
+        when(user.getId()).thenReturn(agentUserId);
+        when(users.findByUserNumber("AGT-2")).thenReturn(Optional.of(user));
+        var agent = mock(zw.epay.core.domain.CashoutAgent.class);
+        when(agent.getId()).thenReturn(agentId);
+        when(agent.getUserId()).thenReturn(agentUserId);
+        when(agents.findByUserIdAndStatus(agentUserId, "ACTIVE")).thenReturn(Optional.of(agent));
+
+        var withdrawal = new WithdrawalRequest("WDR-REDEEM", UUID.randomUUID(), UUID.randomUUID(),
+                new BigDecimal("25.00"), "USD", "idem-redeem", OffsetDateTime.now().plusMinutes(10));
+        when(withdrawals.findByReferenceForUpdate("WDR-REDEEM")).thenReturn(Optional.of(withdrawal));
+        var escrow = new LedgerAccount("EPAY-CASHOUT-ESCROW-USD", "Cashout escrow", "LIABILITY", "SYSTEM", null, "USD");
+        var disbursed = new LedgerAccount("EPAY-CASHOUT-DISBURSED-USD", "Sandbox disbursement", "EXPENSE", "SYSTEM", null, "USD");
+        setId(escrow, UUID.randomUUID());
+        setId(disbursed, UUID.randomUUID());
+        when(accounts.findByAccountNumber("EPAY-CASHOUT-ESCROW-USD")).thenReturn(Optional.of(escrow));
+        when(accounts.findByAccountNumber("EPAY-CASHOUT-DISBURSED-USD")).thenReturn(Optional.of(disbursed));
+
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
+        var response = service.redeemForAgent("AGT-2",
+                new zw.epay.core.api.WithdrawalRedeemRequest("WDR-REDEEM", "1234"));
+
+        assertEquals("COMPLETED", response.status());
+        assertEquals(agentId, withdrawal.getCompletedByAgentId());
+        verify(pins).verify(agentUserId, "1234");
+        verify(ledger).postBalanced(eq("CASHOUT_SANDBOX_REDEEM"), eq("WDR-REDEEM"),
+                contains("external cash payout is not initiated"), eq("WITHDRAWAL"),
+                argThat(lines -> lines.size() == 2
+                        && lines.get(0).accountId().equals(escrow.getId())
+                        && lines.get(0).direction().equals("DEBIT")
+                        && lines.get(1).accountId().equals(disbursed.getId())
+                        && lines.get(1).direction().equals("CREDIT")), eq("USD"));
+    }
+
+    @Test
+    void expiredAgentRedemptionRefundsCustomerAndDoesNotRecordPayout() {
+        var users = mock(UserRepository.class);
+        var customers = mock(CustomerRepository.class);
+        var wallets = mock(WalletLookupRepository.class);
+        var balances = mock(WalletBalanceRepository.class);
+        var accounts = mock(LedgerAccountRepository.class);
+        var withdrawals = mock(WithdrawalRequestRepository.class);
+        var ledger = mock(LedgerPostingService.class);
+        var pins = mock(TransactionPinService.class);
+        var agents = mock(CashoutAgentRepository.class);
+        UUID agentUserId = UUID.randomUUID();
+        UUID agentId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        UUID walletId = UUID.randomUUID();
+        var user = mock(zw.epay.core.domain.IdentityUser.class);
+        when(user.getId()).thenReturn(agentUserId);
+        when(users.findByUserNumber("AGT-3")).thenReturn(Optional.of(user));
+        var agent = mock(zw.epay.core.domain.CashoutAgent.class);
+        when(agent.getId()).thenReturn(agentId);
+        when(agent.getUserId()).thenReturn(agentUserId);
+        when(agents.findByUserIdAndStatus(agentUserId, "ACTIVE")).thenReturn(Optional.of(agent));
+        var withdrawal = new WithdrawalRequest("WDR-EXPIRED", customerId, walletId,
+                new BigDecimal("10.00"), "USD", "idem-expired", OffsetDateTime.now().minusMinutes(1));
+        when(withdrawals.findByReferenceForUpdate("WDR-EXPIRED")).thenReturn(Optional.of(withdrawal));
+        var balance = mock(zw.epay.core.domain.WalletBalance.class);
+        when(balances.findByWalletIdForUpdate(walletId)).thenReturn(Optional.of(balance));
+        var customerAccount = new LedgerAccount("CUSTOMER-USD", "Customer", "LIABILITY", "CUSTOMER", customerId, "USD");
+        var escrow = new LedgerAccount("EPAY-CASHOUT-ESCROW-USD", "Cashout escrow", "LIABILITY", "SYSTEM", null, "USD");
+        setId(customerAccount, UUID.randomUUID());
+        setId(escrow, UUID.randomUUID());
+        when(accounts.findByOwnerIdAndCurrencyCode(customerId, "USD")).thenReturn(Optional.of(customerAccount));
+        when(accounts.findByAccountNumber("EPAY-CASHOUT-ESCROW-USD")).thenReturn(Optional.of(escrow));
+
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
+        var response = service.redeemForAgent("AGT-3",
+                new zw.epay.core.api.WithdrawalRedeemRequest("WDR-EXPIRED", "1234"));
+
+        assertEquals("EXPIRED", response.status());
+        verify(ledger).postBalanced(eq("CASHOUT_EXPIRE"), eq("WDR-EXPIRED"),
+                anyString(), eq("WITHDRAWAL"), anyList(), eq("USD"));
+        verify(balance).credit(new BigDecimal("10.00"));
+        verify(ledger, never()).postBalanced(eq("CASHOUT_SANDBOX_REDEEM"), anyString(),
+                anyString(), anyString(), anyList(), anyString());
     }
 
     private static void setId(Object entity, UUID id) {
