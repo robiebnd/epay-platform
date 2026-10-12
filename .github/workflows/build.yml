@@ -38,3 +38,6 @@ jobs:
       - name: Typecheck native mobile app
         working-directory: mobile
         run: npm ci --no-audit --no-fund && npm run typecheck
+      - name: Export Android mobile bundle
+        working-directory: mobile
+        run: npx expo export --platform android
