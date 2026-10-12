@@ -267,6 +267,16 @@ export default function App(){
   return await authApi("/api/v1/qr-vouchers") as any[];
  }
 
+ async function cancelQrVoucher(voucherReference:string){
+  if(!auth)throw new Error("NOT_AUTHENTICATED");
+  setBusy(true);
+  try{
+   const result=await authApi("/api/v1/qr-vouchers/"+encodeURIComponent(voucherReference)+"/cancel",{method:"POST"});
+   await refresh();
+   return result;
+  }finally{setBusy(false)}
+ }
+
  async function claimQrVoucher(voucherReference:string,password:string){
   if(!auth)throw new Error("NOT_AUTHENTICATED");
   setBusy(true);
@@ -314,6 +324,7 @@ export default function App(){
    onCreateQrVoucher={createQrVoucher}
    onClaimQrVoucher={claimQrVoucher}
    onGetQrVouchers={getQrVouchers}
+   onCancelQrVoucher={cancelQrVoucher}
   />
  </SafeAreaView></SafeAreaProvider>;
 }
