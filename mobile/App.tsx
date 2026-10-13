@@ -64,6 +64,8 @@ type Beneficiary={id:string;walletNumber:string;nickname:string;status:string};
 type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
 type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
 type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
+type NotificationItem={id:string;title:string;message:string;category:string;resourceType?:string|null;resourceId?:string|null;read:boolean;readAt?:string|null;createdAt:string};
+type NotificationInbox={items:NotificationItem[];unreadCount:number};
 
 export default function App(){
  const [fontsLoaded,fontError]=useFonts({GoogleSansFlex_400Regular,GoogleSansFlex_500Medium,GoogleSansFlex_600SemiBold,GoogleSansFlex_700Bold,GoogleSansFlex_800ExtraBold,GoogleSansFlex_900Black});
@@ -71,7 +73,7 @@ export default function App(){
  const [wallet,setWallet]=useState<Wallet|null>(null);
  const [customer,setCustomer]=useState<Customer|null>(null);
  const [entries,setEntries]=useState<Entry[]>([]);
- const [beneficiaries,setBeneficiaries]=useState<Beneficiary[]>([]);
+ const [beneficiaries,setBeneficiaries]=useState<Beneficiary[]>([]);\n const [notificationInbox,setNotificationInbox]=useState<NotificationInbox>({items:[],unreadCount:0});
  const [loading,setLoading]=useState(true);
  const [splash,setSplash]=useState(true);
  const [onboarding,setOnboarding]=useState<boolean|null>(null);
@@ -400,7 +402,26 @@ export default function App(){
   }finally{setBusy(false)}
  }
 
- async function paymentDetail(paymentNumber:string):Promise<PaymentDetail|null>{
+
+ async function getNotifications():Promise<NotificationInbox>{
+  const inbox=await authApi("/api/v1/notifications") as NotificationInbox;
+  setNotificationInbox(inbox);
+  return inbox;
+ }
+
+ async function markNotificationRead(id:string){
+  const updated=await authApi("/api/v1/notifications/"+encodeURIComponent(id)+"/read",{method:"POST"}) as NotificationItem;
+  setNotificationInbox(current=>{
+   const items=current.items.map(item=>item.id===updated.id?updated:item);
+   return {...current,items,unreadCount:items.filter(item=>!item.read).length};
+  });
+ }
+
+ async function markAllNotificationsRead(){
+  await authApi("/api/v1/notifications/read-all",{method:"POST"});
+  setNotificationInbox(current=>({...current,items:current.items.map(item=>({...item,read:true,readAt:item.readAt||new Date().toISOString()})),unreadCount:0}));
+ }
+\n async function paymentDetail(paymentNumber:string):Promise<PaymentDetail|null>{
   if(!auth)return null;
   try{return await authApi("/api/v1/payments/"+encodeURIComponent(paymentNumber)) as PaymentDetail}
   catch(e:any){Alert.alert("Payment details",e.message);return null}
