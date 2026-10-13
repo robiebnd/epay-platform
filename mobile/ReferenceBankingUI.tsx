@@ -204,7 +204,7 @@ function AgentCashoutSheet({busy,initialReference,onClose,onLoad,onRedeem}:{busy
  useEffect(()=>{void load()},[]);
  const redeem=async()=>{
   if(!selected.trim()){Alert.alert("Reference required","Scan a withdrawal QR or select a request from the queue.");return}
-  if(!/^\\d{4,6}$/.test(pin)){Alert.alert("PIN required","Enter your 4–6 digit agent transaction PIN.");return}
+  if(!/^\d{4,6}$/.test(pin)){Alert.alert("PIN required","Enter your 4–6 digit agent transaction PIN.");return}
   try{
    const r=await onRedeem(selected.trim(),pin);
    setResult(r);setPin("");
@@ -219,7 +219,7 @@ function AgentCashoutSheet({busy,initialReference,onClose,onLoad,onRedeem}:{busy
   {result&&<View style={{padding:13,borderRadius:14,backgroundColor:"#EEF5FF",marginTop:12}}><Text style={s.billProviderName}>{result.withdrawalReference}</Text><Text style={s.billProviderSub}>{money(result.amount,result.currencyCode)} · {result.status.replaceAll("_"," ")}</Text></View>}
   <Text style={s.billFieldLabel}>Withdrawal reference</Text><TextInput value={selected} onChangeText={setSelected} placeholder="Scan QR or enter WDR reference" placeholderTextColor="#98A6B8" style={s.billInput} autoCapitalize="characters"/>
   <Text style={s.billFieldLabel}>Agent transaction PIN</Text><TextInput value={pin} onChangeText={setPin} placeholder="••••" placeholderTextColor="#98A6B8" style={s.billInput} keyboardType="number-pad" secureTextEntry maxLength={6}/>
-  <Pressable style={[s.qrDone,(busy||!selected.trim()||!/^\\d{4,6}$/.test(pin))&&s.billDisabled]} disabled={busy||!selected.trim()||!/^\\d{4,6}$/.test(pin)} onPress={redeem}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Verify PIN & Redeem</Text>}</Pressable>
+  <Pressable style={[s.qrDone,(busy||!selected.trim()||!/^\d{4,6}$/.test(pin))&&s.billDisabled]} disabled={busy||!selected.trim()||!/^\d{4,6}$/.test(pin)} onPress={redeem}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Verify PIN & Redeem</Text>}</Pressable>
   <View style={s.qrHeader}><Text style={s.qrWalletLabel}>Pending requests</Text><Pressable onPress={load}><Text style={s.billSeeAll}>Refresh</Text></Pressable></View>
   {loading?<ActivityIndicator size="large" color="#2860A3" style={{margin:18}}/>:queue?.length?<ScrollView style={{maxHeight:210}}>{queue.map(w=><Pressable key={w.withdrawalReference} onPress={()=>{setSelected(w.withdrawalReference);setResult(null)}} style={{padding:13,borderRadius:14,backgroundColor:selected===w.withdrawalReference?"#EAF3FF":"#FFFFFF",marginBottom:8,borderWidth:1,borderColor:selected===w.withdrawalReference?"#9CC5FF":"#E5EBF2"}}><Text style={s.billProviderName}>{money(w.amount,w.currencyCode)}</Text><Text style={s.billProviderSub}>{w.withdrawalReference}</Text><Text style={s.billProviderSub}>Expires {new Date(w.expiresAt).toLocaleString()}</Text></Pressable>)}</ScrollView>:<Text style={s.qrHint}>No pending requests, or this account is not provisioned as an active agent.</Text>}
   <Pressable style={s.scannerCancel} onPress={onClose}><Text style={s.scannerCancelText}>Close</Text></Pressable>
