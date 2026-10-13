@@ -143,9 +143,42 @@ export default function App(){
   try{
    return await api(path,init,current.token);
   }catch(e:any){
-   if(e.status!==401&&e.status!==403)throw e;
-   const next=await refreshSession(current);
-   return await api(path,init,next.token);
+   // A 403 is an authorization denial, not an expired access token.
+   // Refreshing on 403 can rotate the session and replay a forbidden action.
+   if(e.status!==401)throw e;
+   let next:Auth;
+   try{
+    next=await refreshSession(current);
+   }catch(refreshError:any){
+    // Only clear a session when the server explicitly rejects its refresh
+    // credential. Preserve the signed-in state for transient network errors.
+    if(refreshError?.status===401||refreshError?.status===403){
+     await SecureStore.deleteItemAsync("epay.auth");
+     authRef.current=null;
+     setAuth(null);
+     setWallet(null);
+     setCustomer(null);
+     setEntries([]);
+     setBeneficiaries([]);
+     throw new Error("Your session has expired. Please sign in again.");
+    }
+    throw refreshError;
+   }
+   try{
+    return await api(path,init,next.token);
+   }catch(retryError:any){
+    if(retryError?.status===401){
+     await SecureStore.deleteItemAsync("epay.auth");
+     authRef.current=null;
+     setAuth(null);
+     setWallet(null);
+     setCustomer(null);
+     setEntries([]);
+     setBeneficiaries([]);
+     throw new Error("Your session has expired. Please sign in again.");
+    }
+    throw retryError;
+   }
   }
  }
 
