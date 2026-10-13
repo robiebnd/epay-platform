@@ -18,6 +18,7 @@ import {GoogleSansFlex_800ExtraBold} from "@expo-google-fonts/google-sans-flex/8
 import {GoogleSansFlex_900Black} from "@expo-google-fonts/google-sans-flex/900Black";
 
 import Constants from "expo-constants";
+import * as Notifications from "expo-notifications";
 function resolveApiBase(){
  const configured=process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
  if(configured)return configured.replace(/\/+$/,"");
@@ -38,6 +39,7 @@ function resolveApiBase(){
  return Platform.OS==="android"?"http://10.0.2.2:8090":"http://localhost:8090";
 }
 const API=resolveApiBase();
+Notifications.setNotificationHandler({handleNotification:async()=>({shouldShowBanner:true,shouldShowList:true,shouldPlaySound:true,shouldSetBadge:true})});
 const key=()=> "mobile-"+Date.now()+"-"+Math.random().toString(36).slice(2,12);
 
 async function api(path:string,init:RequestInit={},token?:string){
@@ -124,6 +126,10 @@ export default function App(){
   const timer=setTimeout(()=>setSplash(false),1100);
   return()=>{mounted=false;clearTimeout(timer)};
  },[]);
+ 
+ useEffect(()=>{
+  if(auth)registerPushDevice().catch(()=>{});
+ },[auth?.userNumber]);
 
  async function refreshSession(current:Auth):Promise<Auth>{
   if(refreshPromiseRef.current)return refreshPromiseRef.current;
@@ -405,6 +411,20 @@ export default function App(){
   }finally{setBusy(false)}
  }
 
+
+ async function registerPushDevice(){
+  const projectId=(Constants.expoConfig?.extra as any)?.eas?.projectId||(Constants as any).easConfig?.projectId;
+  // Expo push tokens require an EAS project ID; in-app notifications remain available without it.
+  if(!projectId||!authRef.current)return;
+  if(Platform.OS==="android"){
+   await Notifications.setNotificationChannelAsync("epay-account-updates",{name:"Account updates",importance:Notifications.AndroidImportance.HIGH,sound:"default"});
+  }
+  const existing=await Notifications.getPermissionsAsync();
+  const permission=existing.status==="granted"?existing:await Notifications.requestPermissionsAsync();
+  if(permission.status!=="granted")return;
+  const token=await Notifications.getExpoPushTokenAsync({projectId});
+  await authApi("/api/v1/notifications/device",{method:"POST",body:JSON.stringify({expoPushToken:token.data,platform:Platform.OS})});
+ }
 
  async function getNotifications():Promise<NotificationInbox>{
   const inbox=await authApi("/api/v1/notifications") as NotificationInbox;
