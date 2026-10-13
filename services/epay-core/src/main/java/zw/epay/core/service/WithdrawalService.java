@@ -144,6 +144,8 @@ public class WithdrawalService {
         if (!withdrawal.getExpiresAt().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
             refund(withdrawal, "CASHOUT_EXPIRE");
             withdrawal.expire();
+            var expiredCustomer = customers.findById(withdrawal.getCustomerId()).orElse(null);
+            if (expiredCustomer != null) notify(expiredCustomer.getUserId(), "Cash-out expired", "Your cash-out request expired and the reserved funds were returned to your wallet.", "WITHDRAWAL", withdrawal);
             return response(withdrawal);
         }
 
@@ -178,6 +180,8 @@ public class WithdrawalService {
             if (current == null || !"PENDING_AGENT".equals(current.getStatus()) || current.getExpiresAt().isAfter(now)) continue;
             refund(current, "CASHOUT_EXPIRE");
             current.expire();
+            var customer = customers.findById(current.getCustomerId()).orElse(null);
+            if (customer != null) notify(customer.getUserId(), "Cash-out expired", "Your cash-out request expired and the reserved funds were returned to your wallet.", "WITHDRAWAL", current);
         }
     }
 
