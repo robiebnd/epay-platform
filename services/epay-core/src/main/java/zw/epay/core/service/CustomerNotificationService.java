@@ -1,0 +1,60 @@
+package zw.epay.core.service;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import zw.epay.core.domain.CustomerNotification;
+import zw.epay.core.repository.CustomerNotificationRepository;
+import zw.epay.core.repository.UserRepository;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class CustomerNotificationService {
+    private final CustomerNotificationRepository notifications;
+    private final UserRepository users;
+
+    public CustomerNotificationService(CustomerNotificationRepository notifications, UserRepository users) {
+        this.notifications = notifications;
+        this.users = users;
+    }
+
+    @Transactional(readOnly = true)
+    public List<CustomerNotification> list(String userNumber) {
+        UUID userId = user(userNumber);
+        return notifications.findTop100ByUserIdOrderByCreatedAtDesc(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public long unreadCount(String userNumber) {
+        return notifications.countByUserIdAndReadAtIsNull(user(userNumber));
+    }
+
+    @Transactional
+    public CustomerNotification markRead(String userNumber, UUID id) {
+        CustomerNotification notification = notifications.findByIdAndUserId(id, user(userNumber))
+                .orElseThrow(() -> new IllegalArgumentException("NOTIFICATION_NOT_FOUND"));
+        notification.markRead();
+        return notification;
+    }
+
+    @Transactional
+    public int markAllRead(String userNumber) {
+        List<CustomerNotification> items = notifications.findTop100ByUserIdOrderByCreatedAtDesc(user(userNumber));
+        int changed = 0;
+        for (CustomerNotification item : items) {
+            if (!item.isRead()) { item.markRead(); changed++; }
+        }
+        return changed;
+    }
+
+    @Transactional
+    public void createForUser(UUID userId, String title, String message, String category,
+            String resourceType, UUID resourceId) {
+        notifications.save(new CustomerNotification(userId, title, message, category, resourceType, resourceId));
+    }
+
+    private UUID user(String userNumber) {
+        return users.findByUserNumber(userNumber)
+                .orElseThrow(() -> new IllegalArgumentException("USER_NOT_FOUND")).getId();
+    }
+}
