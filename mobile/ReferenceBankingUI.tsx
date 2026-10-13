@@ -390,9 +390,6 @@ function ServiceSheet({kind,onClose,onAgentCashout,notificationInbox,onGetNotifi
  const [mobileNumber,setMobileNumber]=useState("");
  const [mobileAmount,setMobileAmount]=useState("1");
  const [mobileBundle,setMobileBundle]=useState("1GB / 1 day");
- const [mobilePin,setMobilePin]=useState("");
- const [mobileBusy,setMobileBusy]=useState(false);
- const [mobileReference,setMobileReference]=useState("");
 
  useEffect(()=>{if(kind==="notifications"){setNotificationLoading(true);onGetNotifications().catch((e:any)=>Alert.alert("Notifications unavailable",e.message||"Could not load notifications.")).finally(()=>setNotificationLoading(false));}},[kind]);
  const providers=[
@@ -417,8 +414,8 @@ function ServiceSheet({kind,onClose,onAgentCashout,notificationInbox,onGetNotifi
   notifications:{icon:"notifications-outline",eyebrow:"ACCOUNT",title:"Notifications",text:"Your account activity and transaction updates.",items:[]}
  }[kind];
  const filtered=providers.filter(p=>(p.name+" "+p.category+" "+p.subtitle).toLowerCase().includes(search.toLowerCase()));
- const resetMobileService=()=>{setMobileStage("network");setMobileNetwork(null);setMobileNumber("");setMobileAmount("1");setMobileBundle("1GB / 1 day");setMobilePin("");setMobileReference("");setMobileBusy(false)};
- const validMobileNumber=/^(\\+263|0)(71|73|77|78|79|74)\\d{7}$/.test(mobileNumber.replace(/[\\s()-]/g,""));
+ const resetMobileService=()=>{setMobileStage("network");setMobileNetwork(null);setMobileNumber("");setMobileAmount("1");setMobileBundle("1GB / 1 day")};
+ const validMobileNumber=/^(\+263|0)(71|73|77|78|79|74)\d{7}$/.test(mobileNumber.replace(/[\s()-]/g,""));
  const mobileValue=Number(mobileAmount);
  const validMobileAmount=Number.isFinite(mobileValue)&&mobileValue>=1&&mobileValue<=100;
  const mobileBundles=[{label:"300MB / 1 day",price:0.50},{label:"1GB / 1 day",price:1.00},{label:"2GB / 7 days",price:2.50},{label:"5GB / 30 days",price:5.00}];
