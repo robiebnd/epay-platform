@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Async;
 import zw.epay.core.repository.ExpoPushTokenRepository;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -32,6 +33,7 @@ public class ExpoPushNotificationService {
         else tokens.save(new zw.epay.core.domain.ExpoPushToken(userId, token, platform));
     }
 
+    @Async
     public void send(UUID userId, String title, String message, String category, String resourceType, UUID resourceId) {
         for (var token : tokens.findByUserId(userId)) {
             try {
