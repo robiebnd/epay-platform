@@ -417,7 +417,7 @@ export default function App(){
   // Expo push tokens require an EAS project ID; in-app notifications remain available without it.
   if(!projectId||!authRef.current)return;
   if(Platform.OS==="android"){
-   await Notifications.setNotificationChannelAsync("epay-account-updates",{name:"Account updates",importance:Notifications.AndroidImportance.HIGH,sound:"default"});
+   await Notifications.setNotificationChannelAsync("epay-account-updates",{name:"Account updates",importance:Notifications.AndroidImportance.HIGH});
   }
   const existing=await Notifications.getPermissionsAsync();
   const permission=existing.status==="granted"?existing:await Notifications.requestPermissionsAsync();
