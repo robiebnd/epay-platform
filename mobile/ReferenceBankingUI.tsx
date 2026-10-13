@@ -132,7 +132,7 @@ function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onRece
     <View style={[s.accountCard,s.secondaryAccountCard]}>
      <View style={s.cardTop}><View style={s.currencyPill}><Text style={s.currencyEmoji}>🇿🇼</Text><Text style={s.currencyName}>ZWG</Text></View><Text style={s.visaText}>e-PAY</Text></View>
      <Text style={s.balanceLabel}>Your balance</Text><Text style={s.dashboardBalance}>ZWG 0.00</Text>
-     <View style={s.accountMeta}><View><Text style={s.metaLabel}>Account number</Text><Text style={s.metaValue}>•••• 7732</Text></View></View>
+     <View style={s.accountMeta}><View><Text style={s.metaLabel}>Account number</Text><Text style={s.metaValue}>{wallet?.walletNumber||"Not available"}</Text></View></View>
     </View>
    </ScrollView>
 
