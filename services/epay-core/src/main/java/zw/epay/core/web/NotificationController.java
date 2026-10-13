@@ -3,6 +3,7 @@ package zw.epay.core.web;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import zw.epay.core.domain.CustomerNotification;
+import zw.epay.core.api.ExpoPushTokenRequest;
 import zw.epay.core.service.CustomerNotificationService;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -21,6 +22,12 @@ public class NotificationController {
         return new InboxResponse(items, service.unreadCount(auth.getName()));
     }
 
+    @PostMapping("/device")
+    public DeviceRegistrationResponse registerDevice(@RequestBody ExpoPushTokenRequest request, Authentication auth) {
+        service.registerPushToken(auth.getName(), request.expoPushToken(), request.platform());
+        return new DeviceRegistrationResponse(true);
+    }
+
     @PostMapping("/{id}/read")
     public Item markRead(@PathVariable UUID id, Authentication auth) {
         return Item.from(service.markRead(auth.getName(), id));
@@ -33,6 +40,7 @@ public class NotificationController {
 
     public record InboxResponse(List<Item> items, long unreadCount) {}
     public record ReadAllResponse(int updatedCount) {}
+    public record DeviceRegistrationResponse(boolean registered) {}
     public record Item(UUID id, String title, String message, String category, String resourceType,
             UUID resourceId, boolean read, OffsetDateTime readAt, OffsetDateTime createdAt) {
         static Item from(CustomerNotification n) {
