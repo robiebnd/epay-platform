@@ -12,10 +12,17 @@ import java.util.UUID;
 public class CustomerNotificationService {
     private final CustomerNotificationRepository notifications;
     private final UserRepository users;
+    private final ExpoPushNotificationService push;
 
     public CustomerNotificationService(CustomerNotificationRepository notifications, UserRepository users) {
+        this(notifications, users, null);
+    }
+
+    public CustomerNotificationService(CustomerNotificationRepository notifications, UserRepository users,
+            ExpoPushNotificationService push) {
         this.notifications = notifications;
         this.users = users;
+        this.push = push;
     }
 
     @Transactional(readOnly = true)
@@ -51,6 +58,18 @@ public class CustomerNotificationService {
     public void createForUser(UUID userId, String title, String message, String category,
             String resourceType, UUID resourceId) {
         notifications.save(new CustomerNotification(userId, title, message, category, resourceType, resourceId));
+        if (push != null) push.send(userId, title, message, category, resourceType, resourceId);
+    }
+
+    @Transactional
+    public void registerPushToken(String userNumber, String token, String platform) {
+        if (token == null || !(token.startsWith("ExponentPushToken[") || token.startsWith("ExpoPushToken[")) || token.length() > 255)
+            throw new IllegalArgumentException("VALID_EXPO_PUSH_TOKEN_REQUIRED");
+        String normalizedPlatform = platform == null ? "" : platform.trim().toLowerCase();
+        if (!normalizedPlatform.equals("android") && !normalizedPlatform.equals("ios"))
+            throw new IllegalArgumentException("UNSUPPORTED_PUSH_PLATFORM");
+        if (push == null) throw new IllegalStateException("PUSH_NOT_CONFIGURED");
+        push.register(user(userNumber), token, normalizedPlatform);
     }
 
     private UUID user(String userNumber) {
