@@ -234,7 +234,7 @@ export default function App(){
    let deviceId=await AsyncStorage.getItem("epay.device.id");
    if(!deviceId){deviceId="dev-"+Date.now()+"-"+Math.random().toString(36).slice(2,14);await AsyncStorage.setItem("epay.device.id",deviceId)}
    const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({userNumber:user,password,deviceIdentifier:deviceId,deviceFingerprint:"mobile-installation",platform:Platform.OS,model:"unknown",osVersion:"unknown",appVersion:"0.1.0"})});
-   if(r.otpRequired){setOtpChallenge(r.challengeId);Alert.alert("Verify this device","We sent a verification code to your registered mobile number.");return}
+   if(r.otpRequired){setOtpChallenge(null);setOtpCode("");Alert.alert("SMS verification unavailable","This sign-in requires device verification, but SMS delivery has not been configured yet. No code was sent. For security, sign-in cannot continue until e-Pay SMS verification is enabled.");return}
    const a={token:r.token,refreshToken:r.refreshToken,userNumber:r.userNumber};
    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
    authRef.current=a;
