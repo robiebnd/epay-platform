@@ -1,6 +1,7 @@
 package zw.epay.core.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import zw.epay.core.domain.CustomerNotification;
 import zw.epay.core.repository.CustomerNotificationRepository;
@@ -18,6 +19,7 @@ public class CustomerNotificationService {
         this(notifications, users, null);
     }
 
+    @Autowired
     public CustomerNotificationService(CustomerNotificationRepository notifications, UserRepository users,
             ExpoPushNotificationService push) {
         this.notifications = notifications;
