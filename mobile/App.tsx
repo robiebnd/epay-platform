@@ -73,7 +73,8 @@ export default function App(){
  const [wallet,setWallet]=useState<Wallet|null>(null);
  const [customer,setCustomer]=useState<Customer|null>(null);
  const [entries,setEntries]=useState<Entry[]>([]);
- const [beneficiaries,setBeneficiaries]=useState<Beneficiary[]>([]);\n const [notificationInbox,setNotificationInbox]=useState<NotificationInbox>({items:[],unreadCount:0});
+ const [beneficiaries,setBeneficiaries]=useState<Beneficiary[]>([]);
+ const [notificationInbox,setNotificationInbox]=useState<NotificationInbox>({items:[],unreadCount:0});
  const [loading,setLoading]=useState(true);
  const [splash,setSplash]=useState(true);
  const [onboarding,setOnboarding]=useState<boolean|null>(null);
@@ -423,7 +424,8 @@ export default function App(){
   await authApi("/api/v1/notifications/read-all",{method:"POST"});
   setNotificationInbox(current=>({...current,items:current.items.map(item=>({...item,read:true,readAt:item.readAt||new Date().toISOString()})),unreadCount:0}));
  }
-\n async function paymentDetail(paymentNumber:string):Promise<PaymentDetail|null>{
+
+ async function paymentDetail(paymentNumber:string):Promise<PaymentDetail|null>{
   if(!auth)return null;
   try{return await authApi("/api/v1/payments/"+encodeURIComponent(paymentNumber)) as PaymentDetail}
   catch(e:any){Alert.alert("Payment details",e.message);return null}
