@@ -1,6 +1,7 @@
 package zw.epay.core.service;
 
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import zw.epay.core.api.AgentWithdrawalResponse;
@@ -35,14 +36,24 @@ public class WithdrawalService {
     private final LedgerPostingService ledger;
     private final TransactionPinService pins;
     private final CashoutAgentRepository agents;
+    private final CustomerNotificationService notifications;
 
     public WithdrawalService(UserRepository users, CustomerRepository customers,
             WalletLookupRepository wallets, WalletBalanceRepository balances,
             LedgerAccountRepository accounts, WithdrawalRequestRepository withdrawals,
             LedgerPostingService ledger, TransactionPinService pins, CashoutAgentRepository agents) {
+        this(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents, null);
+    }
+
+    @Autowired
+    public WithdrawalService(UserRepository users, CustomerRepository customers,
+            WalletLookupRepository wallets, WalletBalanceRepository balances,
+            LedgerAccountRepository accounts, WithdrawalRequestRepository withdrawals,
+            LedgerPostingService ledger, TransactionPinService pins, CashoutAgentRepository agents,
+            CustomerNotificationService notifications) {
         this.users = users; this.customers = customers; this.wallets = wallets;
         this.balances = balances; this.accounts = accounts; this.withdrawals = withdrawals;
-        this.ledger = ledger; this.pins = pins; this.agents = agents;
+        this.ledger = ledger; this.pins = pins; this.agents = agents; this.notifications = notifications;
     }
 
     @Transactional
@@ -83,6 +94,7 @@ public class WithdrawalService {
                         new LedgerPostingService.PostingLine(escrow.getId(), "CREDIT", request.amount())), CURRENCY);
         WithdrawalRequest withdrawal = withdrawals.save(new WithdrawalRequest(reference, customer.getId(),
                 wallet.getId(), request.amount(), CURRENCY, idempotencyKey, now.plusMinutes(TTL_MINUTES)));
+        notify(customer.getUserId(), "Cash-out requested", "Your " + request.amount() + " USD cash-out request is ready for an authorised agent. It expires in 30 minutes.", "WITHDRAWAL", withdrawal);
         return response(withdrawal);
     }
 
@@ -101,10 +113,12 @@ public class WithdrawalService {
         if (!withdrawal.getExpiresAt().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
             refund(withdrawal, "CASHOUT_EXPIRE");
             withdrawal.expire();
+            notify(customer.getUserId(), "Cash-out expired", "Your cash-out request expired and the reserved funds were returned to your wallet.", "WITHDRAWAL", withdrawal);
             return response(withdrawal);
         }
         refund(withdrawal, "CASHOUT_CANCEL");
         withdrawal.cancel();
+        notify(customer.getUserId(), "Cash-out cancelled", "Your cash-out request was cancelled and the reserved funds were returned to your wallet.", "WITHDRAWAL", withdrawal);
         return response(withdrawal);
     }
 
@@ -144,6 +158,8 @@ public class WithdrawalService {
                         new LedgerPostingService.PostingLine(disbursed.getId(), "CREDIT", withdrawal.getAmount())),
                 withdrawal.getCurrencyCode());
         withdrawal.complete(agent.getId());
+        var customer = customers.findById(withdrawal.getCustomerId()).orElse(null);
+        if (customer != null) notify(customer.getUserId(), "Cash-out redeemed", "Your cash-out request was marked completed in the sandbox. No physical cash payout was made by e-Pay.", "WITHDRAWAL", withdrawal);
         return response(withdrawal);
     }
 
@@ -163,6 +179,10 @@ public class WithdrawalService {
             refund(current, "CASHOUT_EXPIRE");
             current.expire();
         }
+    }
+
+    private void notify(UUID userId, String title, String message, String category, WithdrawalRequest withdrawal) {
+        if (notifications != null) notifications.createForUser(userId, title, message, category, "WITHDRAWAL", withdrawal.getId());
     }
 
     private void refund(WithdrawalRequest withdrawal, String operation) {
