@@ -208,10 +208,12 @@ export default function App(){
    const s=await authApi("/api/v1/wallets/me/statement",{},current);
    const b=await authApi("/api/v1/beneficiaries",{},current);
    const cust=await authApi("/api/v1/customers/me",{},current);
+   const inbox=await authApi("/api/v1/notifications",{},current) as NotificationInbox;
    setWallet(w);
    setEntries((s as Statement).entries||[]);
    setBeneficiaries((b as Beneficiary[])||[]);
    setCustomer(cust as Customer);
+   setNotificationInbox(inbox);
    return true;
   }catch(e:any){
    if(e.message!=="NOT_AUTHENTICATED")Alert.alert("e-Pay",e.message);
@@ -466,6 +468,10 @@ export default function App(){
    onCancelWithdrawal={cancelWithdrawal}
    onGetAgentCashouts={getAgentCashouts}
    onRedeemAgentCashout={redeemAgentCashout}
+   notificationInbox={notificationInbox}
+   onGetNotifications={getNotifications}
+   onMarkNotificationRead={markNotificationRead}
+   onMarkAllNotificationsRead={markAllNotificationsRead}
   />
  </SafeAreaView></SafeAreaProvider>;
 }
