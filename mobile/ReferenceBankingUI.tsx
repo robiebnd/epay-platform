@@ -270,6 +270,8 @@ function VoucherHistorySheet({busy,onClose,onLoad,onCancel}:{busy:boolean;onClos
  const [items,setItems]=useState<QrVoucher[]>([]);
  const [loading,setLoading]=useState(true);
  const [selected,setSelected]=useState<QrVoucher|null>(null);
+ const [qrDataUrl,setQrDataUrl]=useState("");
+ const [pdfBusy,setPdfBusy]=useState(false);
  const load=async()=>{
   setLoading(true);
   try{setItems(await onLoad())}
@@ -279,7 +281,23 @@ function VoucherHistorySheet({busy,onClose,onLoad,onCancel}:{busy:boolean;onClos
  useEffect(()=>{void load()},[]);
  const active=(v:QrVoucher)=>v.status==="ACTIVE"&&new Date(v.expiresAt).getTime()>Date.now();
  const canCancel=(v:QrVoucher)=>["ACTIVE","LOCKED"].includes(v.status)&&new Date(v.expiresAt).getTime()>Date.now();
- const share=(v:QrVoucher)=>Share.share({message:"e-Pay QR voucher "+v.voucherReference+" | "+money(v.amount,v.currencyCode)+" | QR: "+v.qrPayload+". Share the voucher password separately."});
+ const captureHistoryQr=(node:any)=>{
+  if(!node||!selected||qrDataUrl)return;
+  try{node.toDataURL((raw:string)=>{if(typeof raw==="string"&&raw.trim()){const normalized=raw.startsWith("data:image/")?raw:"data:image/png;base64,"+raw.replace(/^data:[^,]*,/,"");if(/^data:image\/(png|jpeg|jpg);base64,/i.test(normalized))setQrDataUrl(normalized)}})}catch(e){console.warn("Voucher history QR capture failed",e)}
+ };
+ const escapePdf=(value:unknown)=>String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+ const share=async(v:QrVoucher)=>{
+  if(pdfBusy)return;
+  if(!qrDataUrl){Alert.alert("Preparing voucher","The QR image is still being prepared. Wait a moment, then tap Share / Save PDF again.");return}
+  setPdfBusy(true);
+  try{
+   const html="<!doctype html><html><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><style>@page{margin:18mm}body{font-family:Arial,sans-serif;color:#172033;padding:12px;text-align:center}.brand{font-size:28px;font-weight:700;color:#0B4CCB}.sub{color:#718096;font-size:12px;margin-top:5px}.card{border:1px solid #E1E8F0;border-radius:18px;padding:22px;margin-top:24px}.qr{display:block;width:240px;height:240px;object-fit:contain;margin:12px auto}.ref{font-size:18px;font-weight:700;overflow-wrap:anywhere}.amount{font-size:27px;font-weight:700;margin:14px}.row{padding:10px;border-bottom:1px solid #E8EDF3;text-align:left}.label{color:#718096;font-size:11px}.value{float:right;font-weight:600;font-size:12px}.notice{font-size:11px;color:#53657B;line-height:1.5;margin-top:20px}.foot{font-size:10px;color:#8B98A8;margin-top:24px}</style></head><body><div class=\\"brand\\">e-Pay</div><div class=\\"sub\\">Password-protected QR voucher</div><div class=\\"card\\"><img class=\\"qr\\" alt=\\"Voucher QR code\\" src=\\""+qrDataUrl.replace(/"/g,"&quot;")+"\\"/><div class=\\"ref\\">"+escapePdf(v.voucherReference)+"</div><div class=\\"amount\\">"+escapePdf(money(v.amount,v.currencyCode))+"</div><div class=\\"row\\"><span class=\\"label\\">Status</span><span class=\\"value\\">"+escapePdf(v.status)+"</span></div><div class=\\"row\\"><span class=\\"label\\">Expires</span><span class=\\"value\\">"+escapePdf(new Date(v.expiresAt).toLocaleString())+"</span></div><div class=\\"notice\\">Keep this voucher secure. Send its password separately through a different channel. This PDF does not contain the password.</div></div><div class=\\"foot\\">e-Pay · Keep your credentials private</div></body></html>";
+   const file=await Print.printToFileAsync({html,base64:false});
+   if(!file?.uri)throw new Error("The PDF file was not created.");
+   if(await Sharing.isAvailableAsync())await Sharing.shareAsync(file.uri,{mimeType:"application/pdf",dialogTitle:"Share e-Pay voucher PDF"});else Alert.alert("Voucher PDF ready","PDF saved to "+file.uri);
+  }catch(e:any){Alert.alert("PDF export failed",e?.message||"Unable to create voucher PDF.")}
+  finally{setPdfBusy(false)}
+ };
  const cancelSelected=()=>{
   if(!selected||!canCancel(selected)||busy)return;
   Alert.alert("Cancel voucher?","The voucher will stop working and its reserved funds will be returned to your wallet.",[
@@ -297,7 +315,7 @@ function VoucherHistorySheet({busy,onClose,onLoad,onCancel}:{busy:boolean;onClos
  };
  const historyContent=items.length===0
   ? <Text style={s.qrHint}>You have not created any QR vouchers yet.</Text>
-  : items.map(v=><Pressable key={v.voucherReference} onPress={()=>setSelected(v)} style={{padding:15,borderRadius:18,backgroundColor:"#FFFFFF",marginBottom:9,flexDirection:"row",alignItems:"center",gap:12}}>
+  : items.map(v=><Pressable key={v.voucherReference} onPress={()=>{setSelected(v);setQrDataUrl("")}} style={{padding:15,borderRadius:18,backgroundColor:"#FFFFFF",marginBottom:9,flexDirection:"row",alignItems:"center",gap:12}}>
      <Ionicons name="qr-code-outline" size={27} color="#2860A3"/>
      <View style={{flex:1}}>
       <Text style={{fontSize:13,fontFamily:"GoogleSansFlex_600SemiBold",color:"#253750"}}>{money(v.amount,v.currencyCode)}</Text>
@@ -307,11 +325,11 @@ function VoucherHistorySheet({busy,onClose,onLoad,onCancel}:{busy:boolean;onClos
      <Ionicons name="chevron-forward" size={18} color="#8996A3"/>
     </Pressable>);
  const detailContent=selected?<ScrollView>
-   <View style={s.qrCard}><QRCode value={selected.qrPayload} size={205} backgroundColor="#FFFFFF" color="#12233F"/></View>
+   <View style={s.qrCard}><QRCode value={selected.qrPayload} size={205} backgroundColor="#FFFFFF" color="#12233F" getRef={captureHistoryQr}/></View>
    <Text style={s.qrWalletLabel}>Voucher reference</Text>
    <Text style={s.qrWallet}>{selected.voucherReference}</Text>
    <Text style={s.qrHint}>{money(selected.amount,selected.currencyCode)} · {selected.status} · Expires {new Date(selected.expiresAt).toLocaleString()}</Text>
-   {active(selected)&&<Pressable style={s.qrDone} onPress={()=>share(selected)}><Text style={s.qrDoneText}>Reshare Voucher</Text></Pressable>}{canCancel(selected)&&<Pressable style={[s.scannerCancel,{marginTop:8,opacity:busy?0.5:1}]} disabled={busy} onPress={cancelSelected}><Text style={[s.scannerCancelText,{color:"#B64242"}]}>{busy?"Cancelling…":"Cancel voucher & refund"}</Text></Pressable>}
+   {active(selected)&&<Pressable style={[s.qrDone,{opacity:pdfBusy?0.6:1}]} disabled={pdfBusy} onPress={()=>share(selected)}><Text style={s.qrDoneText}>{pdfBusy?"Preparing PDF…":qrDataUrl?"Share / Save Voucher PDF":"Preparing QR for PDF…"}</Text></Pressable>}{canCancel(selected)&&<Pressable style={[s.scannerCancel,{marginTop:8,opacity:busy?0.5:1}]} disabled={busy} onPress={cancelSelected}><Text style={[s.scannerCancelText,{color:"#B64242"}]}>{busy?"Cancelling…":"Cancel voucher & refund"}</Text></Pressable>}
    <Pressable style={s.scannerCancel} onPress={()=>setSelected(null)}><Text style={s.scannerCancelText}>Back to history</Text></Pressable>
   </ScrollView>:<ScrollView>{historyContent}</ScrollView>;
  return <View style={s.modalOverlay}>
