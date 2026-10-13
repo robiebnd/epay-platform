@@ -152,7 +152,7 @@ export default function App(){
    }catch(refreshError:any){
     // Only clear a session when the server explicitly rejects its refresh
     // credential. Preserve the signed-in state for transient network errors.
-    if(refreshError?.status===401||refreshError?.status===403){
+    if(refreshError?.status===400||refreshError?.status===401||refreshError?.status===403){
      await SecureStore.deleteItemAsync("epay.auth");
      authRef.current=null;
      setAuth(null);
