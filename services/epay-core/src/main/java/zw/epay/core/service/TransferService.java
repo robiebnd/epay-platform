@@ -137,6 +137,8 @@ public class TransferService {
   p.transitionTo(Payment.COMPLETED);
   p=payments.save(p);
   events.record("WALLET_TRANSFER_COMPLETED","PAYMENT",p.getId(),senderCustomer, "{\"paymentNumber\":\"" + p.getPaymentNumber() + "\",\"transactionNumber\":\"" + posted.transactionNumber() + "\",\"amount\":" + r.amount() + ",\"currency\":\"USD\"}");
+  var senderName = customers.findById(senderCustomer).map(c -> c.getFirstName()).orElse("A customer");
+  events.notifyCustomer(dest.getOwnerId(), "Money received", senderName + " sent you " + r.amount() + " USD.", "TRANSACTION", "PAYMENT", p.getId());
   return new TransferResponse(p.getPaymentNumber(),posted.transactionNumber(),p.getStatus(),p.getCurrencyCode(),p.getAmount());
  }
 
