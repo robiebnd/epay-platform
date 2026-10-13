@@ -20,12 +20,14 @@ type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status
 type Withdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
 type AgentWithdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;createdAt:string;expiresAt:string};
 type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
+type NotificationItem={id:string;title:string;message:string;category:string;resourceType?:string|null;resourceId?:string|null;read:boolean;readAt?:string|null;createdAt:string};
+type NotificationInbox={items:NotificationItem[];unreadCount:number};
 
 const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
 
 export default function ReferenceBankingUI({
  customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onGetFullStatement,onRefresh,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher,onCreateWithdrawal,onGetWithdrawals,onCancelWithdrawal,onGetAgentCashouts,onRedeemAgentCashout
-}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>;onCreateWithdrawal:(amount:number,pin:string)=>Promise<Withdrawal>;onGetWithdrawals:()=>Promise<Withdrawal[]>;onCancelWithdrawal:(reference:string)=>Promise<Withdrawal>;onGetAgentCashouts:()=>Promise<AgentWithdrawal[]>;onRedeemAgentCashout:(reference:string,pin:string)=>Promise<Withdrawal>}){
+}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>;onCreateWithdrawal:(amount:number,pin:string)=>Promise<Withdrawal>;onGetWithdrawals:()=>Promise<Withdrawal[]>;onCancelWithdrawal:(reference:string)=>Promise<Withdrawal>;onGetAgentCashouts:()=>Promise<AgentWithdrawal[]>;onRedeemAgentCashout:(reference:string,pin:string)=>Promise<Withdrawal>;notificationInbox:NotificationInbox;onGetNotifications:()=>Promise<NotificationInbox>;onMarkNotificationRead:(id:string)=>Promise<void>;onMarkAllNotificationsRead:()=>Promise<void>}){
  const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment"|"entryReceipt">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
@@ -81,7 +83,7 @@ export default function ReferenceBankingUI({
  };
 
  return <View style={s.root}><StatusBar style="dark"/>
-  {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} refreshing={refreshing} onRefresh={refreshData} onSend={()=>setScreen("send")} onFund={()=>{setFundAmount("100");setSheet("fund")}} onReceive={()=>setServicePanel("receive")} onService={(key)=>setServicePanel(key)} onTransactions={()=>setScreen("transactions")}/>}
+  {screen==="home"&&<Home customer={customer} wallet={wallet} entries={entries} refreshing={refreshing} onRefresh={refreshData} onSend={()=>setScreen("send")} onFund={()=>{setFundAmount("100");setSheet("fund")}} onReceive={()=>setServicePanel("receive")} onService={(key)=>setServicePanel(key)} onTransactions={()=>setScreen("transactions")} unreadNotifications={notificationInbox.unreadCount}/>}
   {screen==="send"&&<SendFlow wallet={wallet} beneficiaries={sorted} selected={selected} setSelected={setSelected} amount={amount} setAmount={setAmount} reference={reference} setReference={setReference} pin={pin} setPin={setPin} canContinue={canContinue} busy={busy} onBack={goHome} onAdd={()=>setSheet("add")} onQuoteTransfer={onQuoteTransfer} onContinue={()=>setScreen("payment")} onSubmit={submitPayment} onRemove={(id)=>{setSelected(sorted.find(x=>x.id===id)||null);setSheet("remove")}}/>}
   {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} refreshing={refreshing} onRefresh={refreshData} onBack={goHome} onSend={()=>setScreen("send")} onOpenReceipt={(entry)=>{setSelectedEntry(entry);setScreen("entryReceipt")}}/>}
   {screen==="entryReceipt"&&selectedEntry&&<TransactionReceipt entry={selectedEntry} onBack={()=>setScreen("transactions")}/>}
@@ -100,11 +102,11 @@ export default function ReferenceBankingUI({
   {servicePanel==="agentCashout"&&<AgentCashoutSheet busy={busy} initialReference={scannedWithdrawal} onClose={()=>{setServicePanel(null);setScannedWithdrawal("")}} onLoad={onGetAgentCashouts} onRedeem={onRedeemAgentCashout}/>}
   {servicePanel==="voucherClaim"&&<VoucherClaimSheet busy={busy} initialReference={scannedVoucher} onClose={()=>{setServicePanel(null);setScannedVoucher("")}} onClaim={onClaimQrVoucher}/>}
   {servicePanel==="scan"&&<QrScannerSheet onClose={()=>setServicePanel(null)} onScanned={(data)=>{if(data.startsWith("epay://voucher/")){setScannedVoucher(data.slice("epay://voucher/".length));setServicePanel("voucherClaim");return}const withdrawalMatch=data.match(/^epay:\/\/withdrawal\/([A-Z0-9-]+)$/i);if(withdrawalMatch){setScannedWithdrawal(withdrawalMatch[1]);setServicePanel("agentCashout");return}const match=data.match(/^epay:\/\/receive\?wallet=([^&]+)/i);if(match){const walletNumber=decodeURIComponent(match[1]);setSelected({id:"qr:"+walletNumber,walletNumber,nickname:"e-Pay Customer",status:"ACTIVE"});setServicePanel(null);setScreen("send")}else Alert.alert("Unsupported QR","This QR code is not recognised.")}}/>}
-  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&servicePanel!=="voucherHistory"&&servicePanel!=="withdrawal"&&servicePanel!=="agentCashout"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)} onAgentCashout={()=>setServicePanel("agentCashout")}/>}
+  {servicePanel&&servicePanel!=="receive"&&servicePanel!=="scan"&&servicePanel!=="voucherCreate"&&servicePanel!=="voucherClaim"&&servicePanel!=="voucherHistory"&&servicePanel!=="withdrawal"&&servicePanel!=="agentCashout"&&<ServiceSheet kind={servicePanel} onClose={()=>setServicePanel(null)} onAgentCashout={()=>setServicePanel("agentCashout")} notificationInbox={notificationInbox} onGetNotifications={onGetNotifications} onMarkNotificationRead={onMarkNotificationRead} onMarkAllNotificationsRead={onMarkAllNotificationsRead}/>}
  </View>;
 }
 
-function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onReceive,onService,onTransactions}:{customer:{firstName:string;lastName:string;customerNumber?:string}|null;wallet:Wallet|null;entries:Entry[];refreshing:boolean;onRefresh:()=>void;onSend:()=>void;onFund:()=>void;onReceive:()=>void;onService:(key:"airtime"|"data"|"bills"|"more"|"notifications"|"voucherCreate"|"voucherHistory"|"withdrawal")=>void;onTransactions:()=>void}){
+function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onReceive,onService,onTransactions,unreadNotifications}:{customer:{firstName:string;lastName:string;customerNumber?:string}|null;wallet:Wallet|null;entries:Entry[];refreshing:boolean;onRefresh:()=>void;onSend:()=>void;onFund:()=>void;onReceive:()=>void;onService:(key:"airtime"|"data"|"bills"|"more"|"notifications"|"voucherCreate"|"voucherHistory"|"withdrawal")=>void;onTransactions:()=>void;unreadNotifications:number}){
  const [showBalance,setShowBalance]=useState(true);
  const [profileImage,setProfileImage]=useState("");
  const fallbackProfileImage="https://i.pravatar.cc/160?u="+encodeURIComponent(customer?.customerNumber||wallet?.walletNumber||"epay");
@@ -116,7 +118,7 @@ function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onRece
      <Image source={{uri:profileImage||fallbackProfileImage}} style={s.dashboardAvatar}/>
      <View><Text style={s.dashboardWelcome}>Welcome back,</Text><Text style={s.dashboardName}>{customer?.firstName ? customer.firstName+" "+(customer.lastName||"") : "e-Pay Customer"}</Text></View>
     </View>
-    <Pressable style={s.dashboardBell} onPress={()=>onService("notifications")}><Ionicons name="notifications-outline" size={23} color="#172033"/><View style={s.dashboardDot}/></Pressable>
+    <Pressable style={s.dashboardBell} onPress={()=>onService("notifications")} accessibilityRole="button" accessibilityLabel={"Notifications, "+unreadNotifications+" unread"}><Ionicons name="notifications-outline" size={23} color="#172033"/>{unreadNotifications>0&&<View style={s.dashboardDot}/>}</Pressable>
    </View>
 
    <Text style={s.accountTitle}>Account</Text>
@@ -140,7 +142,7 @@ function Home({customer,wallet,entries,refreshing,onRefresh,onSend,onFund,onRece
     <DashboardAction icon="document-text-outline" title="Pay Bills" onPress={()=>onService("bills")}/>
     <DashboardAction icon="paper-plane-outline" title="Send Money" onPress={onSend}/>
     <DashboardAction icon="download-outline" title="Receive" onPress={onReceive}/>
-    <DashboardAction icon="cash-outline" title="Withdraw" onPress={()=>onService("withdrawal")}/>
+    <DashboardAction icon="cash-outline" title="Cash-out" onPress={()=>onService("withdrawal")}/>
     <DashboardAction icon="time-outline" title="History" onPress={onTransactions}/>
     <DashboardAction icon="qr-code-outline" title="QR Voucher" onPress={()=>onService("voucherCreate")}/>
      <DashboardAction icon="albums-outline" title="Voucher History" onPress={()=>onService("voucherHistory")}/>
@@ -350,13 +352,15 @@ function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;o
    </>}
  </View></View>;
 }
-function ServiceSheet({kind,onClose,onAgentCashout}:{kind:"airtime"|"data"|"bills"|"more"|"notifications";onClose:()=>void;onAgentCashout:()=>void}){
+function ServiceSheet({kind,onClose,onAgentCashout,notificationInbox,onGetNotifications,onMarkNotificationRead,onMarkAllNotificationsRead}:{kind:"airtime"|"data"|"bills"|"more"|"notifications";onClose:()=>void;onAgentCashout:()=>void;notificationInbox:NotificationInbox;onGetNotifications:()=>Promise<NotificationInbox>;onMarkNotificationRead:(id:string)=>Promise<void>;onMarkAllNotificationsRead:()=>Promise<void>}){
  const [billStage,setBillStage]=useState<"home"|"providers"|"account"|"confirm"|"success">("home");
  const [provider,setProvider]=useState<{name:string;subtitle:string;icon:string;category:string}|null>(null);
  const [query,setQuery]=useState("");
  const [account,setAccount]=useState("");
  const [billAmount,setBillAmount]=useState("39.99");
  const [search,setSearch]=useState("");
+ const [notificationLoading,setNotificationLoading]=useState(false);
+ useEffect(()=>{if(kind==="notifications"){setNotificationLoading(true);onGetNotifications().catch((e:any)=>Alert.alert("Notifications unavailable",e.message||"Could not load notifications.")).finally(()=>setNotificationLoading(false));}},[kind]);
  const providers=[
   {name:"City Electricity",subtitle:"Residential & Commercial Power",icon:"flash-outline",category:"Electricity"},
   {name:"National Power",subtitle:"Nationwide Electricity Provider",icon:"power-outline",category:"Electricity"},
@@ -376,7 +380,7 @@ function ServiceSheet({kind,onClose,onAgentCashout}:{kind:"airtime"|"data"|"bill
   data:{icon:"wifi-outline",eyebrow:"MOBILE SERVICES",title:"Data bundles",text:"Purchase data bundles from your e-Pay wallet. Live network bundle options are not connected yet.",items:["Choose mobile network","Select a data bundle","Confirm and pay"]},
   bills:{icon:"document-text-outline",eyebrow:"PAYMENTS",title:"Pay Bills",text:"Choose a biller and enter your customer reference to prepare a payment.",items:["Choose your service provider","Enter your account or meter number","Review the amount before confirmation"]},
   more:{icon:"apps-outline",eyebrow:"e-PAY SERVICES",title:"More services",text:"Your additional e-Pay services are organised here.",items:["Cards and card controls","Merchant and QR payments","Statements and account tools"]},
-  notifications:{icon:"notifications-outline",eyebrow:"ACCOUNT",title:"Notifications",text:"You have no new account notifications.",items:["Payment confirmations appear here","Security alerts appear here","Service updates appear here"]}
+  notifications:{icon:"notifications-outline",eyebrow:"ACCOUNT",title:"Notifications",text:"Your account activity and transaction updates.",items:[]}
  }[kind];
  const filtered=providers.filter(p=>(p.name+" "+p.category+" "+p.subtitle).toLowerCase().includes(search.toLowerCase()));
  const moneyValue=Number(billAmount);
