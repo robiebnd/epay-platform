@@ -250,11 +250,11 @@ export default function App(){
   try{
    const normalizedName=first.trim();
    const normalizedLast=last.trim();
-   let normalizedPhone=phone.trim().replace(/[\\s()-]/g,"");
-   if(/^0[1-9]\\d{8}$/.test(normalizedPhone))normalizedPhone="+263"+normalizedPhone.slice(1);
-   else if(/^263[1-9]\\d{8}$/.test(normalizedPhone))normalizedPhone="+"+normalizedPhone;
+   let normalizedPhone=phone.trim().replace(/[\s()-]/g,"");
+   if(/^0[1-9]\d{8}$/.test(normalizedPhone))normalizedPhone="+263"+normalizedPhone.slice(1);
+   else if(/^263[1-9]\d{8}$/.test(normalizedPhone))normalizedPhone="+"+normalizedPhone;
    if(!normalizedName||!normalizedLast)throw new Error("Enter your first and last name.");
-   if(!/^\\+?[1-9]\\d{8,14}$/.test(normalizedPhone))throw new Error("Enter a valid mobile number, for example +263 77 123 4567.");
+   if(!/^\+?[1-9]\d{8,14}$/.test(normalizedPhone))throw new Error("Enter a valid mobile number, for example +263 77 123 4567.");
    if(password.length<8)throw new Error("Password must be at least 8 characters.");
    setBusy(true);
    const r=await api("/api/v1/auth/register",{method:"POST",body:JSON.stringify({firstName:normalizedName,middleName:"",lastName:normalizedLast,password,nationality:"Zimbabwean",countryOfResidence:"Zimbabwe",phoneNumber:normalizedPhone})});
