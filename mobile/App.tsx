@@ -131,6 +131,21 @@ export default function App(){
   if(auth)registerPushDevice().catch(()=>{});
  },[auth?.userNumber]);
 
+ useEffect(()=>{
+  if(!auth?.userNumber)return;
+  const refreshInbox=()=>{
+   authApi("/api/v1/notifications")
+    .then((inbox)=>setNotificationInbox(inbox as NotificationInbox))
+    .catch(()=>{});
+  };
+  const received=Notifications.addNotificationReceivedListener(refreshInbox);
+  const response=Notifications.addNotificationResponseReceivedListener(refreshInbox);
+  return()=>{
+   received.remove();
+   response.remove();
+  };
+ },[auth?.userNumber]);
+
  async function refreshSession(current:Auth):Promise<Auth>{
   if(refreshPromiseRef.current)return refreshPromiseRef.current;
   refreshPromiseRef.current=(async()=>{
