@@ -22,8 +22,8 @@ Cash-out redemption remains a sandbox simulation. Its notification explicitly sa
 
 ## Push delivery requirements
 
-The backend sends registered Expo push tokens through Expo's push service. The mobile app uses `expo-notifications` and registers a token only when an EAS project ID is present in `expo.extra.eas.projectId` or the Expo EAS configuration. The current `mobile/app.json` does not yet contain that project ID, so push-token registration is intentionally skipped until the app is linked to its real EAS project.
+The backend sends registered Expo push tokens through Expo's push service. The mobile app uses `expo-notifications` and registers a token only when an EAS project ID is present in `expo.extra.eas.projectId` or the Expo EAS configuration. The app now supports injecting the real project ID through `mobile/app.config.js`. Link the mobile project to its EAS project (`cd mobile` then `npx eas init`), then set `EXPO_PUBLIC_EAS_PROJECT_ID` to the actual project UUID in the environment used for the native build. Do not use a placeholder UUID. The ID can also be configured in `expo.extra.eas.projectId` once the project has been linked. Until a real ID is configured, push-token registration is intentionally skipped.
 
-Remote push notifications require an EAS-linked development/production build; Expo Go on Android does not support remote push delivery. The in-app inbox remains usable without push registration. Once the real project ID is configured, rebuild the native app and grant notification permission on the device.
+Remote push notifications require an EAS-linked development/production build; Expo Go on Android does not support remote push delivery. The in-app inbox remains usable without push registration. Once the real project ID is configured, rebuild the native app and grant notification permission on the device. Verify registration by checking that `POST /api/v1/notifications/device` returns `{ "registered": true }`; then create a supported notification event and confirm both the inbox item and device push arrive.
 
 Push delivery failures are logged and do not roll back financial transactions or persisted inbox notifications.
