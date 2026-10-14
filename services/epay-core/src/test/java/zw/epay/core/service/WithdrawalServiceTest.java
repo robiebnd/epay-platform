@@ -116,7 +116,7 @@ class WithdrawalServiceTest {
         when(balances.findByWalletIdForUpdate(walletId)).thenReturn(Optional.of(mock(zw.epay.core.domain.WalletBalance.class)));
         when(withdrawals.findByCustomerIdAndIdempotencyKey(customerId, "idem-2")).thenReturn(Optional.of(
                 new WithdrawalRequest("WDR-EXISTING", customerId, walletId, new BigDecimal("25.00"), "USD",
-                        "idem-2", OffsetDateTime.now().plusMinutes(20), null))));
+                        "idem-2", OffsetDateTime.now().plusMinutes(20), null)));
 
         var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
         assertThrows(IllegalArgumentException.class, () -> service.create("USR-1", "idem-2",
