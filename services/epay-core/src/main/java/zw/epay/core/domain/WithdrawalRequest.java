@@ -37,17 +37,20 @@ public class WithdrawalRequest {
     private OffsetDateTime cancelledAt;
     @Column(name = "completed_by_agent_id")
     private UUID completedByAgentId;
+    @Column(name = "assigned_agent_id")
+    private UUID assignedAgentId;
 
     protected WithdrawalRequest() {}
 
     public WithdrawalRequest(String reference, UUID customerId, UUID walletId, BigDecimal amount,
-            String currencyCode, String idempotencyKey, OffsetDateTime expiresAt) {
+            String currencyCode, String idempotencyKey, OffsetDateTime expiresAt, UUID assignedAgentId) {
         this.withdrawalReference = reference;
         this.customerId = customerId;
         this.walletId = walletId;
         this.amount = amount;
         this.currencyCode = currencyCode;
         this.idempotencyKey = idempotencyKey;
+        this.assignedAgentId = assignedAgentId;
         this.expiresAt = expiresAt;
         this.qrPayload = "epay://withdrawal/" + reference;
         this.status = "PENDING_AGENT";
@@ -85,4 +88,5 @@ public class WithdrawalRequest {
     public OffsetDateTime getExpiresAt() { return expiresAt; }
     public OffsetDateTime getCompletedAt() { return completedAt; }
     public UUID getCompletedByAgentId() { return completedByAgentId; }
+    public UUID getAssignedAgentId() { return assignedAgentId; }
 }
