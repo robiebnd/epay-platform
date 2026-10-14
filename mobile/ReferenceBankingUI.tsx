@@ -352,8 +352,9 @@ function VoucherClaimSheet({busy,initialReference,onClose,onClaim}:{busy:boolean
  <Text style={s.qrHint}>Enter the voucher password, not your e-Pay transaction PIN.</Text><Field label="Voucher reference" value={reference} onChangeText={setReference} placeholder="VCH-..." autoCapitalize="characters"/><Field label="Voucher password" value={password} onChangeText={setPassword} placeholder="Enter password" secure/>
  <Pressable style={s.qrDone} disabled={!reference.trim()||!password||busy} onPress={submit}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Verify Password & Receive</Text>}</Pressable></>}</View></View>;
 }
-function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;onClose:()=>void;onCreate:(amount:number,pin:string)=>Promise<Withdrawal>;onLoad:()=>Promise<Withdrawal[]>;onCancel:(reference:string)=>Promise<Withdrawal>}){
+function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;onClose:()=>void;onCreate:(amount:number,pin:string,agentCode:string)=>Promise<Withdrawal>;onLoad:()=>Promise<Withdrawal[]>;onCancel:(reference:string)=>Promise<Withdrawal>}){
  const [amount,setAmount]=useState("");
+ const [agentCode,setAgentCode]=useState("");
  const [pin,setPin]=useState("");
  const [created,setCreated]=useState<Withdrawal|null>(null);
  const [history,setHistory]=useState<Withdrawal[]|null>(null);
@@ -362,7 +363,7 @@ function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;o
   const n=Number(amount);
   if(!Number.isFinite(n)||n<1||n>1000||Math.round(n*100)!==n*100){Alert.alert("Invalid amount","Enter an amount from $1.00 to $1,000.00.");return}
   if(!/^\d{4,6}$/.test(pin)){Alert.alert("PIN required","Enter your 4–6 digit transaction PIN.");return}
-  try{setCreated(await onCreate(n,pin));setPin("");}
+  try{setCreated(await onCreate(n,pin,agentCode));setPin("");}
   catch(e:any){Alert.alert("Withdrawal request failed",e.message||"Please try again.")}
  };
  const load=async()=>{setLoading(true);try{setHistory(await onLoad())}catch(e:any){Alert.alert("Withdrawal history",e.message||"Could not load requests")}finally{setLoading(false)}};
@@ -387,10 +388,11 @@ function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;o
     <Pressable style={s.qrDone} onPress={()=>{setCreated(null);setAmount("")}}><Text style={s.qrDoneText}>New request</Text></Pressable>
     <Pressable style={s.scannerCancel} onPress={()=>setCreated(null)}><Text style={s.scannerCancelText}>Back</Text></Pressable>
    </ScrollView>:<>
-    <Text style={s.qrHint}>Create a PIN-protected withdrawal request. Funds are reserved for up to 30 minutes and refunded if the request expires or is cancelled. Sandbox only; no cash is paid out yet.</Text>
+    <Text style={s.qrHint}>Enter the authorised agent code provided by the cash-out agent. e-Pay validates the code before reserving funds. Funds are reserved for up to 30 minutes. Sandbox only; no physical cash is paid out.</Text>
+    <Field label="Agent / merchant code" value={agentCode} onChangeText={setAgentCode} placeholder="e.g. AGT-..." autoCapitalize="characters"/>
     <Field label="Amount (USD)" value={amount} onChangeText={setAmount} placeholder="20.00" keyboardType="decimal-pad"/>
     <Field label="Transaction PIN" value={pin} onChangeText={setPin} placeholder="••••" secure keyboardType="number-pad"/>
-    <Pressable style={s.qrDone} disabled={busy||!amount||pin.length<4} onPress={submit}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Create Withdrawal QR</Text>}</Pressable>
+    <Pressable style={s.qrDone} disabled={busy||!amount||!agentCode.trim()||pin.length<4} onPress={submit}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Create Withdrawal QR</Text>}</Pressable>
     <Pressable style={s.scannerCancel} onPress={load}><Text style={s.scannerCancelText}>View withdrawal history</Text></Pressable>
    </>}
  </View></View>;
