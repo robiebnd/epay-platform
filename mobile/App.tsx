@@ -383,13 +383,13 @@ export default function App(){
   }finally{setBusy(false)}
  }
 
- async function createWithdrawal(amount:number,transactionPin:string){
+ async function createWithdrawal(amount:number,transactionPin:string,agentCode:string){
   if(!auth)throw new Error("NOT_AUTHENTICATED");
   setBusy(true);
   try{
-   const fingerprint=JSON.stringify([amount,"USD"]);
+   const fingerprint=JSON.stringify([amount,"USD",agentCode.trim().toUpperCase()]);
    if(!withdrawalIdempotencyRef.current||withdrawalIdempotencyRef.current.fingerprint!==fingerprint)withdrawalIdempotencyRef.current={fingerprint,key:key()};
-   const result=await authApi("/api/v1/withdrawals",{method:"POST",headers:{"Idempotency-Key":withdrawalIdempotencyRef.current.key},body:JSON.stringify({amount,currencyCode:"USD",transactionPin})});
+   const result=await authApi("/api/v1/withdrawals",{method:"POST",headers:{"Idempotency-Key":withdrawalIdempotencyRef.current.key},body:JSON.stringify({amount,currencyCode:"USD",transactionPin,agentCode:agentCode.trim().toUpperCase()})});
    const refreshed=await refresh();
    if(refreshed)withdrawalIdempotencyRef.current=null;
    return result as Withdrawal;
