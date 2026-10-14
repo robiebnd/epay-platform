@@ -249,7 +249,7 @@ export default function App(){
    let deviceId=await AsyncStorage.getItem("epay.device.id");
    if(!deviceId){deviceId="dev-"+Date.now()+"-"+Math.random().toString(36).slice(2,14);await AsyncStorage.setItem("epay.device.id",deviceId)}
    const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({userNumber:user,password,deviceIdentifier:deviceId,deviceFingerprint:"mobile-installation",platform:Platform.OS,model:"unknown",osVersion:"unknown",appVersion:"0.1.0"})});
-   if(r.otpRequired){setOtpChallenge(null);setOtpCode("");Alert.alert("SMS verification unavailable","This sign-in requires device verification, but SMS delivery has not been configured yet. No code was sent. For security, sign-in cannot continue until e-Pay SMS verification is enabled.");return}
+   if(r.otpRequired){setOtpChallenge(r.challengeId||null);setOtpCode("");if(!r.challengeId)throw new Error("DEVICE_VERIFICATION_CHALLENGE_MISSING");return}
    const a={token:r.token,refreshToken:r.refreshToken,userNumber:r.userNumber};
    await SecureStore.setItemAsync("epay.auth",JSON.stringify(a));
    authRef.current=a;
@@ -574,7 +574,7 @@ function Auth({mode,busy,user,password,first,last,phone,otpChallenge,otpCode,reg
    <View pointerEvents="none" style={x.loginGlowTop}/><View pointerEvents="none" style={x.loginGlowBottom}/>
    <View style={x.loginBrand}><EpayLogo width={210} height={86}/></View>
    <Text style={x.authTitle}>{otpChallenge?"Verify your device":mode==="login"?"Welcome Back":"Create Account"}</Text>
-   <Text style={x.authSub}>{otpChallenge?"Enter the 6-digit code sent to your registered mobile number.":mode==="login"?"Sign in to manage payments, cards, transfers, and your finances securely.":"Create your e-Pay account to enjoy secure banking and instant payments."}</Text>
+   <Text style={x.authSub}>{otpChallenge?"Enter the 6-digit verification code. In development mode, use the configured sandbox code from the backend configuration or logs; SMS delivery is not connected.":mode==="login"?"Sign in to manage payments, cards, transfers, and your finances securely.":"Create your e-Pay account to enjoy secure banking and instant payments."}</Text>
 
    {registeredEpayNumber&&mode==="register"&&<View style={x.registrationCard}>
     <Text style={x.registrationEyebrow}>ACCOUNT CREATED</Text><Text style={x.registrationTitle}>Your e-Pay number</Text><Text style={x.registrationNumber}>{registeredEpayNumber}</Text><Text style={x.registrationHint}>Save this number. You will use it to sign in to your e-Pay wallet.</Text>
