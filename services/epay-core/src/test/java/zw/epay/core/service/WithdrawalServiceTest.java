@@ -32,11 +32,11 @@ class WithdrawalServiceTest {
         var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, mock(CashoutAgentRepository.class));
 
         assertThrows(IllegalArgumentException.class, () -> service.create("USR-1", "idem-1",
-                new WithdrawalCreateRequest(new BigDecimal("0.99"), "USD", "1234")));
+                new WithdrawalCreateRequest(new BigDecimal("0.99"), "USD", "1234", "AGT-1")));
         assertThrows(IllegalArgumentException.class, () -> service.create("USR-1", "idem-2",
-                new WithdrawalCreateRequest(new BigDecimal("1000.01"), "USD", "1234")));
+                new WithdrawalCreateRequest(new BigDecimal("1000.01"), "USD", "1234", "AGT-1")));
         assertThrows(IllegalArgumentException.class, () -> service.create("USR-1", "idem-3",
-                new WithdrawalCreateRequest(new BigDecimal("1.001"), "USD", "1234")));
+                new WithdrawalCreateRequest(new BigDecimal("1.001"), "USD", "1234", "AGT-1")));
 
         verifyNoInteractions(users, customers, wallets, balances, accounts, withdrawals, ledger, pins);
     }
@@ -51,6 +51,11 @@ class WithdrawalServiceTest {
         var withdrawals = mock(WithdrawalRequestRepository.class);
         var ledger = mock(LedgerPostingService.class);
         var pins = mock(TransactionPinService.class);
+        var agents = mock(CashoutAgentRepository.class);
+        UUID agentId = UUID.randomUUID();
+        var assignedAgent = mock(zw.epay.core.domain.CashoutAgent.class);
+        when(assignedAgent.getId()).thenReturn(agentId);
+        when(agents.findByAgentNumberAndStatus("AGT-1", "ACTIVE")).thenReturn(Optional.of(assignedAgent));
 
         UUID userId = UUID.randomUUID();
         UUID customerId = UUID.randomUUID();
@@ -67,12 +72,12 @@ class WithdrawalServiceTest {
         when(balances.findByWalletIdForUpdate(walletId)).thenReturn(Optional.of(mock(zw.epay.core.domain.WalletBalance.class)));
 
         var existing = new WithdrawalRequest("WDR-EXISTING", customerId, walletId,
-                new BigDecimal("25.00"), "USD", "idem-1", OffsetDateTime.now().plusMinutes(20));
+                new BigDecimal("25.00"), "USD", "idem-1", OffsetDateTime.now().plusMinutes(20), null);
         when(withdrawals.findByCustomerIdAndIdempotencyKey(customerId, "idem-1")).thenReturn(Optional.of(existing));
 
-        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, mock(CashoutAgentRepository.class));
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
         var response = service.create("USR-1", "idem-1",
-                new WithdrawalCreateRequest(new BigDecimal("25.00"), "USD", "1234"));
+                new WithdrawalCreateRequest(new BigDecimal("25.00"), "USD", "1234", "AGT-1"));
 
         assertEquals("WDR-EXISTING", response.withdrawalReference());
         assertEquals("PENDING_AGENT", response.status());
@@ -92,6 +97,9 @@ class WithdrawalServiceTest {
         var withdrawals = mock(WithdrawalRequestRepository.class);
         var ledger = mock(LedgerPostingService.class);
         var pins = mock(TransactionPinService.class);
+        var agents = mock(CashoutAgentRepository.class);
+        var assignedAgent = mock(zw.epay.core.domain.CashoutAgent.class);
+        when(agents.findByAgentNumberAndStatus("AGT-1", "ACTIVE")).thenReturn(Optional.of(assignedAgent));
 
         UUID userId = UUID.randomUUID();
         UUID customerId = UUID.randomUUID();
@@ -108,11 +116,11 @@ class WithdrawalServiceTest {
         when(balances.findByWalletIdForUpdate(walletId)).thenReturn(Optional.of(mock(zw.epay.core.domain.WalletBalance.class)));
         when(withdrawals.findByCustomerIdAndIdempotencyKey(customerId, "idem-2")).thenReturn(Optional.of(
                 new WithdrawalRequest("WDR-EXISTING", customerId, walletId, new BigDecimal("25.00"), "USD",
-                        "idem-2", OffsetDateTime.now().plusMinutes(20))));
+                        "idem-2", OffsetDateTime.now().plusMinutes(20), null))));
 
-        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, mock(CashoutAgentRepository.class));
+        var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
         assertThrows(IllegalArgumentException.class, () -> service.create("USR-1", "idem-2",
-                new WithdrawalCreateRequest(new BigDecimal("30.00"), "USD", "1234")));
+                new WithdrawalCreateRequest(new BigDecimal("30.00"), "USD", "1234", "AGT-1")));
         verify(ledger, never()).postBalanced(anyString(), anyString(), anyString(), anyString(), anyList(), anyString());
     }
 
@@ -139,7 +147,7 @@ class WithdrawalServiceTest {
         when(agents.findByUserIdAndStatus(userId, "ACTIVE")).thenReturn(Optional.of(agent));
 
         var withdrawal = new WithdrawalRequest("WDR-1", UUID.randomUUID(), UUID.randomUUID(),
-                new BigDecimal("25.00"), "USD", "idem", OffsetDateTime.now().plusMinutes(20));
+                new BigDecimal("25.00"), "USD", "idem", OffsetDateTime.now().plusMinutes(20), agentId);
         withdrawal.complete(agentId);
         when(withdrawals.findByReferenceForUpdate("WDR-1")).thenReturn(Optional.of(withdrawal));
 
@@ -169,7 +177,7 @@ class WithdrawalServiceTest {
 
         var service = new WithdrawalService(users, customers, wallets, balances, accounts, withdrawals, ledger, pins, agents);
         assertThrows(IllegalArgumentException.class, () -> service.agentQueue("CUS-1"));
-        verify(withdrawals, never()).findTop100ByStatusAndExpiresAtAfterOrderByCreatedAtAsc(anyString(), any());
+        verify(withdrawals, never()).findTop100ByAssignedAgentIdAndStatusAndExpiresAtAfterOrderByCreatedAtAsc(any(), anyString(), any());
     }
 
 
@@ -195,7 +203,7 @@ class WithdrawalServiceTest {
         when(agents.findByUserIdAndStatus(agentUserId, "ACTIVE")).thenReturn(Optional.of(agent));
 
         var withdrawal = new WithdrawalRequest("WDR-REDEEM", UUID.randomUUID(), UUID.randomUUID(),
-                new BigDecimal("25.00"), "USD", "idem-redeem", OffsetDateTime.now().plusMinutes(10));
+                new BigDecimal("25.00"), "USD", "idem-redeem", OffsetDateTime.now().plusMinutes(10), agentId);
         when(withdrawals.findByReferenceForUpdate("WDR-REDEEM")).thenReturn(Optional.of(withdrawal));
         var escrow = new LedgerAccount("EPAY-CASHOUT-ESCROW-USD", "Cashout escrow", "LIABILITY", "SYSTEM", null, "USD");
         var disbursed = new LedgerAccount("EPAY-CASHOUT-DISBURSED-USD", "Sandbox disbursement", "EXPENSE", "SYSTEM", null, "USD");
@@ -243,7 +251,7 @@ class WithdrawalServiceTest {
         when(agent.getUserId()).thenReturn(agentUserId);
         when(agents.findByUserIdAndStatus(agentUserId, "ACTIVE")).thenReturn(Optional.of(agent));
         var withdrawal = new WithdrawalRequest("WDR-EXPIRED", customerId, walletId,
-                new BigDecimal("10.00"), "USD", "idem-expired", OffsetDateTime.now().minusMinutes(1));
+                new BigDecimal("10.00"), "USD", "idem-expired", OffsetDateTime.now().minusMinutes(1), agentId);
         when(withdrawals.findByReferenceForUpdate("WDR-EXPIRED")).thenReturn(Optional.of(withdrawal));
         var balance = mock(zw.epay.core.domain.WalletBalance.class);
         when(balances.findByWalletIdForUpdate(walletId)).thenReturn(Optional.of(balance));
