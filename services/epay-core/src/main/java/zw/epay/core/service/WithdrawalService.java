@@ -66,6 +66,10 @@ public class WithdrawalService {
         if (!CURRENCY.equals(request.currencyCode())) throw new IllegalArgumentException("UNSUPPORTED_CURRENCY");
 
         Customer customer = customerForUser(userNumber);
+        String agentCode = request.agentCode() == null ? "" : request.agentCode().trim().toUpperCase();
+        if (agentCode.isBlank()) throw new IllegalArgumentException("AGENT_CODE_REQUIRED");
+        var assignedAgent = agents.findByAgentNumberAndStatus(agentCode, "ACTIVE")
+                .orElseThrow(() -> new IllegalArgumentException("ACTIVE_AGENT_CODE_NOT_FOUND"));
         pins.verify(customer.getUserId(), request.transactionPin());
         withdrawals.lockIdempotencyKey(customer.getId() + ":" + idempotencyKey);
         var wallet = wallets.findByOwnerIdAndCurrencyCode(customer.getId(), CURRENCY)
@@ -93,7 +97,7 @@ public class WithdrawalService {
                 List.of(new LedgerPostingService.PostingLine(customerAccount.getId(), "DEBIT", request.amount()),
                         new LedgerPostingService.PostingLine(escrow.getId(), "CREDIT", request.amount())), CURRENCY);
         WithdrawalRequest withdrawal = withdrawals.save(new WithdrawalRequest(reference, customer.getId(),
-                wallet.getId(), request.amount(), CURRENCY, idempotencyKey, now.plusMinutes(TTL_MINUTES)));
+                wallet.getId(), request.amount(), CURRENCY, idempotencyKey, now.plusMinutes(TTL_MINUTES), assignedAgent.getId()));
         notify(customer.getUserId(), "Cash-out requested", "Your " + request.amount() + " USD cash-out request is ready for an authorised agent. It expires in 30 minutes.", "WITHDRAWAL", withdrawal);
         return response(withdrawal);
     }
@@ -124,9 +128,9 @@ public class WithdrawalService {
 
     @Transactional(readOnly = true)
     public List<AgentWithdrawalResponse> agentQueue(String userNumber) {
-        activeAgent(userNumber);
+        var agent = activeAgent(userNumber);
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        return withdrawals.findTop100ByStatusAndExpiresAtAfterOrderByCreatedAtAsc("PENDING_AGENT", now)
+        return withdrawals.findTop100ByAssignedAgentIdAndStatusAndExpiresAtAfterOrderByCreatedAtAsc(agent.getId(), "PENDING_AGENT", now)
                 .stream().map(w -> new AgentWithdrawalResponse(w.getWithdrawalReference(), w.getAmount(),
                         w.getCurrencyCode(), w.getStatus(), w.getCreatedAt(), w.getExpiresAt())).toList();
     }
@@ -141,6 +145,8 @@ public class WithdrawalService {
                 .orElseThrow(() -> new IllegalArgumentException("WITHDRAWAL_NOT_FOUND"));
         if (!"PENDING_AGENT".equals(withdrawal.getStatus()))
             throw new IllegalStateException("WITHDRAWAL_NOT_PENDING");
+        if (withdrawal.getAssignedAgentId() == null || !withdrawal.getAssignedAgentId().equals(agent.getId()))
+            throw new IllegalArgumentException("WITHDRAWAL_ASSIGNED_TO_DIFFERENT_AGENT");
         if (!withdrawal.getExpiresAt().isAfter(OffsetDateTime.now(ZoneOffset.UTC))) {
             refund(withdrawal, "CASHOUT_EXPIRE");
             withdrawal.expire();
