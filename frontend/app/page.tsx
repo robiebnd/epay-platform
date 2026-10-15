@@ -25,6 +25,12 @@ async function api(path:string, init:RequestInit={}, token?:string){
 }
 function money(n:number,c="USD"){return new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(n||0)}
 function idempotency(){return crypto.randomUUID()}
+function getDeviceIdentifier(){
+  const key="epay_device_identifier";
+  let identifier=localStorage.getItem(key);
+  if(!identifier){identifier=`web-${crypto.randomUUID()}`;localStorage.setItem(key,identifier);}
+  return identifier;
+}
 
 export default function Home(){
   const [screen,setScreen]=useState<Screen>("login");
@@ -64,7 +70,7 @@ export default function Home(){
   function logout(){localStorage.removeItem("epay_auth");setAuth(null);setWallet(null);setStatement(null);setScreen("login");setNotice(null)}
   async function submitLogin(e:FormEvent){
     e.preventDefault();setLoading(true);setNotice(null);
-    try{const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify(login)});saveAuth({token:r.token,userNumber:r.userNumber});setNotice({type:"success",text:"Welcome back."});}
+    try{const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({...login,deviceIdentifier:getDeviceIdentifier(),platform:"WEB",appVersion:"1.0.0"})});saveAuth({token:r.token,userNumber:r.userNumber});setNotice({type:"success",text:"Welcome back."});}
     catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
   }
   async function submitRegister(e:FormEvent){
