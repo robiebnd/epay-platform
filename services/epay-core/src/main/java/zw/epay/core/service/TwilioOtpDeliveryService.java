@@ -8,6 +8,10 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Sends OTPs through Twilio Programmable Messaging.
@@ -16,6 +20,8 @@ import org.springframework.web.client.RestClientResponseException;
 @Service
 @ConditionalOnProperty(name = "epay.otp.delivery-mode", havingValue = "twilio")
 public class TwilioOtpDeliveryService implements OtpDeliveryService {
+    private static final Logger log = LoggerFactory.getLogger(TwilioOtpDeliveryService.class);
+    private static final ObjectMapper JSON = new ObjectMapper();
     private final String accountSid;
     private final String authToken;
     private final String fromNumber;
@@ -55,9 +61,23 @@ public class TwilioOtpDeliveryService implements OtpDeliveryService {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientResponseException ex) {
-            // Do not log credentials, destination numbers, or OTP contents.
-            throw new IllegalStateException("TWILIO_SMS_DELIVERY_FAILED_HTTP_" + ex.getStatusCode().value());
+            // Log only Twilio's numeric error code; never log credentials, phone numbers, or OTP content.
+            String twilioCode = "UNKNOWN";
+            try {
+                JsonNode response = JSON.readTree(ex.getResponseBodyAsString());
+                if (response.hasNonNull("code")) {
+                    twilioCode = response.get("code").asText().replaceAll("[^0-9]", "");
+                }
+            } catch (Exception ignored) {
+                // Keep the failure safe and useful even if Twilio returns a non-JSON body.
+            }
+            log.warn("Twilio rejected OTP message: httpStatus={}, twilioCode={}",
+                    ex.getStatusCode().value(), twilioCode);
+            throw new IllegalStateException("TWILIO_SMS_DELIVERY_FAILED_HTTP_"
+                    + ex.getStatusCode().value() + "_CODE_" + (twilioCode.isBlank() ? "UNKNOWN" : twilioCode));
         } catch (Exception ex) {
+            log.error("Twilio OTP delivery failed before a successful response: exceptionType={}",
+                    ex.getClass().getSimpleName());
             throw new IllegalStateException("TWILIO_SMS_DELIVERY_FAILED");
         }
     }
