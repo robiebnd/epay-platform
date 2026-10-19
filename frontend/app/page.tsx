@@ -10,7 +10,7 @@ type Statement = {currencyCode:string;ledgerBalance:number;availableBalance:numb
 type Auth = {token:string;userNumber:string};
 
 function normalizePhoneNumber(value:string){
-  const input=value.trim().replace(/[\\s().-]/g,"");
+  const input=value.trim().replace(/[\s().-]/g,"");
   if(/^0[0-9]{9}$/.test(input)) return `+263${input.slice(1)}`;
   if(/^263[0-9]{9}$/.test(input)) return `+${input}`;
   return input;
