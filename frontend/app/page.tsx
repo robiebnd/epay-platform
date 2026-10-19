@@ -128,7 +128,7 @@ export default function Home(){
 
   const entries=statement?.entries||[];
   return <main className="app">
-    <header className="topbar"><div className="brand"><span className="brandMark">e</span><span>e-Pay</span><small>Sandbox</small></div><div className="topActions"><span className="userBadge">{auth?.userNumber}</span><button className="ghost" onClick={logout}>Log out</button></div></header>
+    <header className="topbar"><div className="brand"><img className="brandLogo" src="/Epay-Logo.svg" alt="e-Pay" /><small>Sandbox</small></div><div className="topActions"><span className="userBadge">{auth?.userNumber}</span><button className="ghost" onClick={logout}>Log out</button></div></header>
     <section className="hero"><div><p className="eyebrow">PERSONAL WALLET</p><h1>Good to see you.</h1><p className="muted">Manage your sandbox money, send payments and review your activity.</p></div><button className="ghost refresh" onClick={()=>refresh()} disabled={loading}>{loading?"Refreshing…":"↻ Refresh"}</button></section>
     {notice&&<div className="noticeWrap"><Notice {...notice}/></div>}
     <section className="dashboardGrid">
@@ -149,7 +149,7 @@ export default function Home(){
   </main>
 }
 function label(x:StatementEntry){return x.transactionType==="WALLET_TRANSFER"?"Wallet transfer":x.transactionType==="SANDBOX_FUNDING"?"Sandbox funding":x.transactionType?.replaceAll("_"," ")||"Transaction"}
-function AuthShell({title,subtitle,children}:{title:string;subtitle:string;children:React.ReactNode}){return <main className="auth"><div className="authCard"><div className="brand authBrand"><span className="brandMark">e</span><span>e-Pay</span><small>Sandbox</small></div><h1>{title}</h1><p className="muted">{subtitle}</p>{children}<div className="sandboxNote">Sandbox environment · No real money movement</div></div></main>}
+function AuthShell({title,subtitle,children}:{title:string;subtitle:string;children:React.ReactNode}){return <main className="auth"><div className="authCard"><div className="brand authBrand"><img className="brandLogo" src="/Epay-Logo.svg" alt="e-Pay" /><small>Sandbox</small></div><h1>{title}</h1><p className="muted">{subtitle}</p>{children}<div className="sandboxNote">Sandbox environment · No real money movement</div></div></main>}
 function Field({label,children}:{label:string;children:React.ReactNode}){return <label className="field"><span>{label}</span>{children}</label>}
 function Notice({type,text}:{type:"success"|"error";text:string}){return <div className={type==="success"?"notice success":"notice error"}>{text}</div>}
 function Empty(){return <div className="empty"><div>◎</div><strong>No transactions yet</strong><span>Fund your wallet or send a payment to see activity here.</span></div>}
