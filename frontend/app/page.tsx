@@ -53,7 +53,7 @@ export default function Home(){
   const [loading,setLoading]=useState(false);
   const [notice,setNotice]=useState<{type:"success"|"error";text:string}|null>(null);
   const [login,setLogin]=useState({userNumber:"",password:""});
-  const [register,setRegister]=useState({firstName:"",middleName:"",lastName:"",phoneNumber:"",password:"",nationality:"Zimbabwean",countryOfResidence:"Zimbabwe"});
+  const [register,setRegister]=useState({firstName:"",lastName:"",phoneNumber:"",password:"",nationality:"Zimbabwean",countryOfResidence:"Zimbabwe"});
   const [fund,setFund]=useState("100");
   const [transfer,setTransfer]=useState({recipientWalletNumber:"",amount:"",reference:""});
   const [refund,setRefund]=useState({paymentNumber:"",amount:"",reason:"Customer requested refund"});
@@ -136,7 +136,7 @@ export default function Home(){
   if(screen==="register") return <AuthShell title="Create your e-Pay account" subtitle="Open a sandbox USD wallet in under a minute.">
     {notice&&<Notice {...notice}/>}
     <form onSubmit={submitRegister} className="form">
-      <div className="grid2"><Field label="First name"><input value={register.firstName} onChange={e=>setRegister({...register,firstName:e.target.value})} required/></Field><Field label="Middle name"><input value={register.middleName} onChange={e=>setRegister({...register,middleName:e.target.value})}/></Field></div>
+      <Field label="First name"><input value={register.firstName} onChange={e=>setRegister({...register,firstName:e.target.value})} autoComplete="given-name" required/></Field>
       <Field label="Last name"><input value={register.lastName} onChange={e=>setRegister({...register,lastName:e.target.value})} required/></Field>
       <Field label="Mobile number"><input type="tel" inputMode="tel" autoComplete="tel" value={register.phoneNumber} onChange={e=>setRegister({...register,phoneNumber:e.target.value})} placeholder="+263771234567" aria-describedby="phone-hint" required/></Field>
       <p className="hint" id="phone-hint">Use your country code. Zimbabwe numbers starting with 0 are converted automatically.</p>
