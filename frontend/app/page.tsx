@@ -2,7 +2,7 @@
 
 import {FormEvent, useEffect, useMemo, useState} from "react";
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8090";
+const API = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/backend";
 type Screen = "login"|"register"|"dashboard";
 type Wallet = {walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
 type StatementEntry = {transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
@@ -13,7 +13,12 @@ async function api(path:string, init:RequestInit={}, token?:string){
   const headers = new Headers(init.headers);
   headers.set("Content-Type","application/json");
   if(token) headers.set("Authorization",`Bearer ${token}`);
-  const res=await fetch(`${API}${path}`,{...init,headers});
+  let res:Response;
+  try {
+    res=await fetch(`${API}${path}`,{...init,headers});
+  } catch {
+    throw new Error("Cannot reach the e-Pay API. Check that the backend is running on port 8090 and restart the web app.");
+  }
   const raw=await res.text();
   let body:any={};
   try { body=raw?JSON.parse(raw):{} } catch { body={message:raw}; }
