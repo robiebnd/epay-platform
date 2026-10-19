@@ -15,7 +15,7 @@ function normalizePhoneNumber(value:string){
   if(/^263[0-9]{9}$/.test(input)) return `+${input}`;
   return input;
 }
-function isValidE164(value:string){return /^\\+[1-9]\\d{7,14}$/.test(value);}
+function isValidE164(value:string){return /^\+[1-9]\d{7,14}$/.test(value);}
 
 async function api(path:string, init:RequestInit={}, token?:string){
   const headers = new Headers(init.headers);
