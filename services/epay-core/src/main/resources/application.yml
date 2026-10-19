@@ -21,9 +21,9 @@ server:
   port: 8090
 epay:
   otp:
-    # Twilio is the default delivery adapter. Set EPAY_OTP_DELIVERY_MODE=dev only for controlled local testing.
-    # Credentials must be set in the backend environment; never put them in the mobile app.
-    delivery-mode: ${EPAY_OTP_DELIVERY_MODE:twilio}
+    # Development defaults to a fixed local OTP. Set EPAY_OTP_DELIVERY_MODE=twilio only when explicitly testing SMS delivery.
+    # Never use dev mode in a deployed environment; credentials belong only in the backend environment.
+    delivery-mode: ${EPAY_OTP_DELIVERY_MODE:dev}
     dev-code: ${EPAY_OTP_DEV_CODE:123456}
   jwt:
     secret: ${EPAY_JWT_SECRET:change-this-development-secret-to-a-long-random-value}
