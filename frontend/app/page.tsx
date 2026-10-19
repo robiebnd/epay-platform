@@ -9,6 +9,14 @@ type StatementEntry = {transactionNumber:string;transactionType:string;status:st
 type Statement = {currencyCode:string;ledgerBalance:number;availableBalance:number;entries:StatementEntry[];hasNext:boolean};
 type Auth = {token:string;userNumber:string};
 
+function normalizePhoneNumber(value:string){
+  const input=value.trim().replace(/[\\s().-]/g,"");
+  if(/^0[0-9]{9}$/.test(input)) return `+263${input.slice(1)}`;
+  if(/^263[0-9]{9}$/.test(input)) return `+${input}`;
+  return input;
+}
+function isValidE164(value:string){return /^\\+[1-9]\\d{7,14}$/.test(value);}
+
 async function api(path:string, init:RequestInit={}, token?:string){
   const headers = new Headers(init.headers);
   headers.set("Content-Type","application/json");
@@ -45,7 +53,7 @@ export default function Home(){
   const [loading,setLoading]=useState(false);
   const [notice,setNotice]=useState<{type:"success"|"error";text:string}|null>(null);
   const [login,setLogin]=useState({userNumber:"",password:""});
-  const [register,setRegister]=useState({firstName:"",middleName:"",lastName:"",password:"",nationality:"Zimbabwean",countryOfResidence:"Zimbabwe"});
+  const [register,setRegister]=useState({firstName:"",middleName:"",lastName:"",phoneNumber:"",password:"",nationality:"Zimbabwean",countryOfResidence:"Zimbabwe"});
   const [fund,setFund]=useState("100");
   const [transfer,setTransfer]=useState({recipientWalletNumber:"",amount:"",reference:""});
   const [refund,setRefund]=useState({paymentNumber:"",amount:"",reason:"Customer requested refund"});
@@ -79,9 +87,15 @@ export default function Home(){
     catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
   }
   async function submitRegister(e:FormEvent){
-    e.preventDefault();setLoading(true);setNotice(null);
+    e.preventDefault();setNotice(null);
+    const phoneNumber=normalizePhoneNumber(register.phoneNumber);
+    if(!isValidE164(phoneNumber)){
+      setNotice({type:"error",text:"Enter a valid phone number with country code, e.g. +263771234567."});
+      return;
+    }
+    setLoading(true);
     try{
-      const r=await api("/api/v1/auth/register",{method:"POST",body:JSON.stringify(register)});
+      const r=await api("/api/v1/auth/register",{method:"POST",body:JSON.stringify({...register,phoneNumber})});
       setLogin({userNumber:r.userNumber,password:register.password});
       setNotice({type:"success",text:`Account created. Your user number is ${r.userNumber}. Sign in to continue.`});
       setScreen("login");
@@ -124,6 +138,8 @@ export default function Home(){
     <form onSubmit={submitRegister} className="form">
       <div className="grid2"><Field label="First name"><input value={register.firstName} onChange={e=>setRegister({...register,firstName:e.target.value})} required/></Field><Field label="Middle name"><input value={register.middleName} onChange={e=>setRegister({...register,middleName:e.target.value})}/></Field></div>
       <Field label="Last name"><input value={register.lastName} onChange={e=>setRegister({...register,lastName:e.target.value})} required/></Field>
+      <Field label="Mobile number"><input type="tel" inputMode="tel" autoComplete="tel" value={register.phoneNumber} onChange={e=>setRegister({...register,phoneNumber:e.target.value})} placeholder="+263771234567" aria-describedby="phone-hint" required/></Field>
+      <p className="hint" id="phone-hint">Use your country code. Zimbabwe numbers starting with 0 are converted automatically.</p>
       <Field label="Password"><input type="password" minLength={8} value={register.password} onChange={e=>setRegister({...register,password:e.target.value})} required/></Field>
       <div className="grid2"><Field label="Nationality"><input value={register.nationality} onChange={e=>setRegister({...register,nationality:e.target.value})} required/></Field><Field label="Country of residence"><input value={register.countryOfResidence} onChange={e=>setRegister({...register,countryOfResidence:e.target.value})} required/></Field></div>
       <button className="primary full" disabled={loading}>{loading?"Creating…":"Create account"}</button>
