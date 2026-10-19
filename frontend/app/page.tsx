@@ -2,7 +2,9 @@
 
 import {FormEvent, useEffect, useMemo, useState} from "react";
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/backend";
+// Keep browser requests same-origin; Next.js proxies them to Spring Boot.
+// Backend host is configured server-side with EPAY_BACKEND_URL in next.config.mjs.
+const API = "/api/backend";
 type Screen = "login"|"register"|"dashboard";
 type Wallet = {walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
 type StatementEntry = {transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
@@ -31,7 +33,8 @@ async function api(path:string, init:RequestInit={}, token?:string){
   let body:any={};
   try { body=raw?JSON.parse(raw):{} } catch { body={message:raw}; }
   if(!res.ok){
-    const message=body.error||body.message||`Request failed (${res.status})`;
+    const detail = body.error || body.message || body.detail || (typeof raw === "string" && raw.trim() && !raw.trimStart().startsWith("<") ? raw.trim() : "");
+    const message = detail || `The API returned HTTP ${res.status} for ${path}. Check that the latest Spring Boot backend is running on port 8090 and that its registration endpoint is public.`;
     throw new Error(message);
   }
   return body;
