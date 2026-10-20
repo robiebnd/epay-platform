@@ -28,7 +28,7 @@ const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",
 export default function ReferenceBankingUI({
  customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onGetFullStatement,onRefresh,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher,onCreateWithdrawal,onGetWithdrawals,onCancelWithdrawal,onGetAgentCashouts,onRedeemAgentCashout,notificationInbox,onGetNotifications,onMarkNotificationRead,onMarkAllNotificationsRead
 }:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>;onCreateWithdrawal:(amount:number,pin:string)=>Promise<Withdrawal>;onGetWithdrawals:()=>Promise<Withdrawal[]>;onCancelWithdrawal:(reference:string)=>Promise<Withdrawal>;onGetAgentCashouts:()=>Promise<AgentWithdrawal[]>;onRedeemAgentCashout:(reference:string,pin:string)=>Promise<Withdrawal>;notificationInbox:NotificationInbox;onGetNotifications:()=>Promise<NotificationInbox>;onMarkNotificationRead:(id:string)=>Promise<void>;onMarkAllNotificationsRead:()=>Promise<void>}){
- const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment"|"entryReceipt"|"cards">("home");
+ const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment"|"entryReceipt"|"cards"|"fundSuccess">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
  const [reference,setReference]=useState("");
@@ -41,6 +41,7 @@ export default function ReferenceBankingUI({
  const [beneficiaryName,setBeneficiaryName]=useState("");
  const [sheetPin,setSheetPin]=useState("");
  const [fundAmount,setFundAmount]=useState("");
+ const [fundSuccessAmount,setFundSuccessAmount]=useState(0);
  const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"voucherCreate"|"voucherClaim"|"airtime"|"data"|"bills"|"more"|"notifications"|"voucherHistory"|"withdrawal"|"agentCashout"|null>(null);
  const [scannedVoucher,setScannedVoucher]=useState("");
  const [scannedWithdrawal,setScannedWithdrawal]=useState("");
@@ -55,7 +56,7 @@ export default function ReferenceBankingUI({
  const numericAmount=Number(amount);
  const canContinue=!!selected&&Number.isFinite(numericAmount)&&numericAmount>0&&numericAmount<=(wallet?.availableBalance||0);
 
- const goHome=()=>{setScreen("home");setSelected(null);setAmount("");setReference("");setPin("");setReceipt(null);setDetail(null)};
+ const goHome=()=>{setScreen("home");setSelected(null);setAmount("");setReference("");setPin("");setReceipt(null);setDetail(null);setFundSuccessAmount(0)};
  const submitPayment=async():Promise<Transfer|null>=>{
   if(!selected||!canContinue||pin.length<4)return null;
   const result=await onSendMoney(selected.walletNumber,numericAmount,reference.trim(),pin);
@@ -75,7 +76,7 @@ export default function ReferenceBankingUI({
   const n=Number(fundAmount);
   if(!Number.isFinite(n)||n<=0||n>10000){Alert.alert("Invalid amount","Enter an amount between $0.01 and $10,000.");return}
   const ok=await onFundMoney(n);
-  if(ok){setSheet(null);setFundAmount("")}
+  if(ok){setFundSuccessAmount(n);setSheet(null);setFundAmount("");setScreen("fundSuccess")}
  };
  const openDetail=async(paymentNumber:string)=>{
   const d=await onPaymentDetail(paymentNumber);
@@ -89,9 +90,10 @@ export default function ReferenceBankingUI({
   {screen==="entryReceipt"&&selectedEntry&&<TransactionReceipt entry={selectedEntry} onBack={()=>setScreen("transactions")}/>}
   {screen==="profile"&&<Profile customer={customer} wallet={wallet} entries={entries} onGetFullStatement={onGetFullStatement} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")}/>}
   {screen==="cards"&&<CardsScreen wallet={wallet} entries={entries} onBack={goHome} onNotify={()=>setServicePanel("notifications")}/>}
+  {screen==="fundSuccess"&&<TopUpSuccess wallet={wallet} amount={fundSuccessAmount} onBack={goHome}/>} 
   {screen==="receipt"&&receipt&&<Receipt receipt={receipt} onHome={goHome} onDetails={()=>openDetail(receipt.paymentNumber)}/>}
   {screen==="payment"&&detail&&<PaymentDetailView detail={detail} onBack={()=>setScreen("receipt")}/>}
-  {screen!=="send"&&screen!=="receipt"&&screen!=="payment"&&screen!=="entryReceipt"&&<Bottom tab={screen==="transactions"?"wallet":screen==="profile"?"profile":screen==="cards"?"cards":"home"} go={(x)=>{if(x==="home")setScreen("home");if(x==="wallet")setScreen("transactions");if(x==="profile")setScreen("profile");if(x==="pay")setScreen("send");if(x==="qr")setServicePanel("scan");if(x==="cards")setScreen("cards")}}/>}
+  {screen!=="send"&&screen!=="receipt"&&screen!=="payment"&&screen!=="entryReceipt"&&screen!=="fundSuccess"&&<Bottom tab={screen==="transactions"?"wallet":screen==="profile"?"profile":screen==="cards"?"cards":"home"} go={(x)=>{if(x==="home")setScreen("home");if(x==="wallet")setScreen("transactions");if(x==="profile")setScreen("profile");if(x==="pay")setScreen("send");if(x==="qr")setServicePanel("scan");if(x==="cards")setScreen("cards")}}/>}
   {sheet==="add"&&<Sheet title="Add beneficiary" onClose={()=>{setSheet(null);setSheetPin("")}}><Text style={s.sheetHint}>Save another e-Pay wallet for faster, safer transfers.</Text><Field label="Wallet number" value={beneficiaryWallet} onChangeText={setBeneficiaryWallet} placeholder="EPY-..." autoCapitalize="characters"/><Field label="Nickname" value={beneficiaryName} onChangeText={setBeneficiaryName} placeholder="e.g. Family"/><Field label="Transaction PIN" value={sheetPin} onChangeText={setSheetPin} placeholder="••••" secure keyboardType="number-pad"/><Primary title="Save beneficiary" busy={busy} disabled={!beneficiaryWallet.trim()||!beneficiaryName.trim()||sheetPin.length<4} onPress={add}/></Sheet>}
   {sheet==="remove"&&<Sheet title="Remove beneficiary" onClose={()=>{setSheet(null);setSheetPin("")}}><Text style={s.sheetHint}>This will deactivate the saved beneficiary. Your transaction history is not changed.</Text><Field label="Transaction PIN" value={sheetPin} onChangeText={setSheetPin} placeholder="••••" secure keyboardType="number-pad"/><Primary title="Remove beneficiary" busy={busy} disabled={sheetPin.length<4} onPress={()=>selected&&remove(selected.id)}/></Sheet>}
   {sheet==="fund"&&<Sheet title="Add sandbox funds" onClose={()=>setSheet(null)}><Text style={s.sheetHint}>Controlled USD funding only. This does not move real money.</Text><Field label="Amount" value={fundAmount} onChangeText={setFundAmount} placeholder="100.00" keyboardType="decimal-pad"/><Primary title="Add funds" busy={busy} disabled={!fundAmount} onPress={fund}/></Sheet>}
@@ -821,6 +823,21 @@ function CardsScreen({wallet,entries,onBack,onNotify}:{wallet:Wallet|null;entrie
   </ScrollView>
   {setting&&<View style={s.cardsModal}><Pressable style={s.cardsModalBackdrop} onPress={()=>setSetting(null)}/><View style={s.cardsModalSheet}><View style={s.cardsModalHead}><Text style={s.cardsModalTitle}>{setting==="limit"?"Card limit":"Card details & settings"}</Text><Pressable onPress={()=>setSetting(null)}><Ionicons name="close" size={23} color="#52627A"/></Pressable></View>{setting==="limit"?<><Text style={s.cardsModalHint}>Set a display-only spending limit for this prototype.</Text><Text style={s.cardsInputLabel}>Daily limit ({wallet?.currencyCode||"USD"})</Text><TextInput value={limit} onChangeText={setLimit} keyboardType="decimal-pad" style={s.cardsLimitInput} placeholder="1000.00"/><Pressable style={s.cardsSaveButton} onPress={()=>setSetting(null)}><Text style={s.cardsSaveText}>Save limit</Text></Pressable></>:<><Text style={s.cardsModalHint}>This is a wallet summary. A real card issuer integration is not connected.</Text><View style={s.cardInfoRow}><Text style={s.cardInfoLabel}>Currency</Text><Text style={s.cardInfoValue}>{wallet?.currencyCode||"USD"}</Text></View><View style={s.cardInfoRowLast}><Text style={s.cardInfoLabel}>Wallet</Text><Text style={s.cardInfoValue}>{wallet?.walletNumber||"Unavailable"}</Text></View></>}</View></View>}
  </View>;
+}
+function TopUpSuccess({wallet,amount,onBack}:{wallet:Wallet|null;amount:number;onBack:()=>void}){
+ const [busy,setBusy]=useState(false);
+ const createdAt=new Date().toLocaleString("en-US",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+ const currency=wallet?.currencyCode||"USD";
+ const html='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Arial,sans-serif;color:#172033;padding:28px}.brand{font-size:24px;font-weight:bold}.status{margin:22px 0;padding:12px;border-radius:10px;background:#EAF3EE;color:#3E765D;font-weight:bold}.row{padding:13px 0;border-bottom:1px solid #E5EAF0;display:flex;justify-content:space-between;gap:18px}.label{color:#718198}.value{text-align:right;font-weight:600}.total{font-size:21px;font-weight:bold;margin-top:17px}</style></head><body><div class="brand">e-Pay</div><p>Sandbox top-up receipt</p><div class="status">Top Up Successful · Sandbox</div><div class="row"><span class="label">Top-up method</span><span class="value">Sandbox funding</span></div><div class="row"><span class="label">To</span><span class="value">'+(wallet?.walletNumber||"Wallet unavailable")+'</span></div><div class="row"><span class="label">Nominal</span><span class="value">'+money(amount,currency)+'</span></div><div class="row"><span class="label">Additional fee</span><span class="value">'+money(0,currency)+'</span></div><div class="row"><span class="label">Date & time</span><span class="value">'+createdAt+'</span></div><div class="total">Total Amount Top Up: '+money(amount,currency)+'</div><p>Sandbox only. No real money moved.</p></body></html>';
+ const share=async()=>{try{await Share.share({message:"e-Pay sandbox top-up successful\nMethod: Sandbox funding\nAmount: "+money(amount,currency)+"\nWallet: "+(wallet?.walletNumber||"Unavailable")+"\nDate: "+createdAt+"\nNo real money moved."})}catch(e){Alert.alert("Share unavailable","The receipt could not be shared.")}};
+ const print=async()=>{if(busy)return;setBusy(true);try{await Print.printAsync({html})}catch(e){Alert.alert("Print unavailable","Could not open the print dialog.")}finally{setBusy(false)}};
+ return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.receiptPage}>
+  <View style={s.successOrbit}><View style={s.successOrbitMiddle}><View style={s.successOrbitCore}><Ionicons name="checkmark" size={35} color="#FFFFFF"/></View></View></View>
+  <Text style={s.receiptTitle}>Top Up Success!</Text><Text style={s.topUpSubtitle}>Your sandbox top up was successful.</Text>
+  <View style={s.successActions}><Pressable style={s.successActionButton} onPress={share}><Ionicons name="share-social-outline" size={17} color="#344867"/><Text style={s.successActionText}>Share</Text></Pressable><Pressable style={s.successActionButton} onPress={print} disabled={busy}><Ionicons name="print-outline" size={17} color="#344867"/><Text style={s.successActionText}>{busy?"Preparing…":"Print"}</Text></Pressable></View>
+  <View style={s.receiptCard}><Line a="Top-up Method" b="Sandbox funding"/><Line a="To" b={wallet?.walletNumber||"Wallet unavailable"}/><Line a="Nominal" b={money(amount,currency)}/><Line a="Additional fee" b={money(0,currency)}/><Line a="Date & Time" b={createdAt}/><View style={s.divider}/><Line a="Total Amount Top Up" b={money(amount,currency)} strong/></View>
+  <Text style={s.sandboxReceiptNote}>SANDBOX · NO REAL MONEY MOVEMENT</Text><Primary title="Back to wallet" onPress={onBack}/>
+ </ScrollView>;
 }
 function Bottom({tab,go}:{tab:string;go:(x:string)=>void}){return <View style={s.bottom}><Nav icon="home" text="Home" active={tab==="home"} onPress={()=>go("home")}/><Nav icon="wallet-outline" text="Transactions" active={tab==="wallet"} onPress={()=>go("wallet")}/><Pressable style={s.fab} onPress={()=>go("qr")}><Ionicons name="scan-outline" size={25} color="#fff"/></Pressable><Nav icon="card-outline" text="Cards" onPress={()=>go("cards")}/><Nav icon="person-outline" text="Profile" active={tab==="profile"} onPress={()=>go("profile")}/></View>}
 function Nav({icon,text,active,onPress}:{icon:any;text:string;active?:boolean;onPress:()=>void}){return <Pressable style={s.nav} onPress={onPress}><Ionicons name={icon} size={19} color={active?"#3F5D90":"#8B969F"}/><Text style={[s.navText,active&&s.navActive]}>{text}</Text></Pressable>}
