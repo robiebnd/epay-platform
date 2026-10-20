@@ -86,7 +86,17 @@ export default function Home(){
   function logout(){localStorage.removeItem("epay_auth");setAuth(null);setWallet(null);setStatement(null);setScreen("login");setNotice(null)}
   async function submitLogin(e:FormEvent){
     e.preventDefault();setLoading(true);setNotice(null);
-    try{const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({...login,deviceIdentifier:getDeviceIdentifier(),platform:"WEB",appVersion:"1.0.0"})});saveAuth({token:r.token,userNumber:r.userNumber});setNotice({type:"success",text:"Welcome back."});}
+    try{
+      const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({...login,deviceIdentifier:getDeviceIdentifier(),platform:"WEB",appVersion:"1.0.0"})});
+      if(r.otpRequired || !r.token){
+        setNotice({type:"error",text:r.otpRequired
+          ? "This device needs verification before sign-in can finish. The web app does not yet have the device-verification screen enabled. Do not retry your password; complete device verification or use a previously trusted device."
+          : "Sign-in did not return an access token. Please try again and check the backend response."});
+        return;
+      }
+      saveAuth({token:r.token,userNumber:r.userNumber});
+      setNotice({type:"success",text:"Welcome back."});
+    }
     catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
   }
   async function submitRegister(e:FormEvent){
