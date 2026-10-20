@@ -9,7 +9,7 @@ type Screen = "login"|"register"|"verify"|"dashboard";
 type Wallet = {walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
 type StatementEntry = {transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
 type Statement = {currencyCode:string;ledgerBalance:number;availableBalance:number;entries:StatementEntry[];hasNext:boolean};
-type Auth = {token:string;userNumber:string};
+type Auth = {token:string;userNumber:string;displayName?:string};
 
 function normalizePhoneNumber(value:string){
   const input=value.trim().replace(/[\s().-]/g,"");
@@ -56,6 +56,7 @@ export default function Home(){
   const [loading,setLoading]=useState(false);
   const [notice,setNotice]=useState<{type:"success"|"error";text:string}|null>(null);
   const [login,setLogin]=useState({userNumber:"",password:""});
+  const [registeredName,setRegisteredName]=useState("");
   const [pendingVerification,setPendingVerification]=useState<{userNumber:string;challengeId:string;deviceIdentifier:string;platform:string;appVersion:string}|null>(null);
   const [otpCode,setOtpCode]=useState("");
   const [register,setRegister]=useState({firstName:"",lastName:"",phoneNumber:"",password:"",nationality:"Zimbabwean",countryOfResidence:"Zimbabwe"});
@@ -68,7 +69,7 @@ export default function Home(){
 
   useEffect(()=>{
     const raw=localStorage.getItem("epay_auth");
-    if(raw){try{const saved=JSON.parse(raw) as Auth;setAuth(saved);setScreen("dashboard");}catch{}}
+    if(raw){try{const saved=JSON.parse(raw) as Auth;const displayName=saved.displayName||localStorage.getItem("epay_display_name")||undefined;const hydrated={...saved,displayName};setAuth(hydrated);setRegisteredName(displayName||"");setScreen("dashboard");}catch{}}
   },[]);
   useEffect(()=>{if(auth) refresh(auth.token)},[auth]);
 
@@ -84,7 +85,7 @@ export default function Home(){
     }catch(e:any){setNotice({type:"error",text:e.message});}
     finally{setLoading(false)}
   }
-  function saveAuth(a:Auth){localStorage.setItem("epay_auth",JSON.stringify(a));setAuth(a);setScreen("dashboard");}
+  function saveAuth(a:Auth){const displayName=a.displayName||registeredName||localStorage.getItem("epay_display_name")||undefined;const saved={...a,displayName};localStorage.setItem("epay_auth",JSON.stringify(saved));setAuth(saved);setScreen("dashboard");}
   function logout(){localStorage.removeItem("epay_auth");setAuth(null);setWallet(null);setStatement(null);setScreen("login");setNotice(null)}
   async function submitLogin(e:FormEvent){
     e.preventDefault();setLoading(true);setNotice(null);
@@ -102,7 +103,7 @@ export default function Home(){
         setNotice({type:"error",text:"Sign-in did not return an access token. Please try again and check the backend response."});
         return;
       }
-      saveAuth({token:r.token,userNumber:r.userNumber});
+      saveAuth({token:r.token,userNumber:r.userNumber,displayName:registeredName||localStorage.getItem("epay_display_name")||undefined});
       setNotice({type:"success",text:"Welcome back."});
     }
     catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
@@ -123,7 +124,7 @@ export default function Home(){
       })});
       if(!r.token){throw new Error("Device verification succeeded without returning an access token. Please sign in again.");}
       setPendingVerification(null);setOtpCode("");
-      saveAuth({token:r.token,userNumber:r.userNumber||login.userNumber});
+      saveAuth({token:r.token,userNumber:r.userNumber||login.userNumber,displayName:registeredName||localStorage.getItem("epay_display_name")||undefined});
       setNotice({type:"success",text:"Device verified. Welcome to e-Pay."});
     }catch(e:any){
       setNotice({type:"error",text:e.message||"Device verification failed. If the code expired, return to sign in and request a new one."});
@@ -139,6 +140,8 @@ export default function Home(){
     setLoading(true);
     try{
       const r=await api("/api/v1/auth/register",{method:"POST",body:JSON.stringify({...register,phoneNumber})});
+      const fullName=[register.firstName.trim(),register.lastName.trim()].filter(Boolean).join(" ");
+      setRegisteredName(fullName);localStorage.setItem("epay_display_name",fullName);
       setLogin({userNumber:r.userNumber,password:register.password});
       setNotice({type:"success",text:`Account created. Your user number is ${r.userNumber}. Sign in to continue.`});
       setScreen("login");
@@ -203,7 +206,7 @@ export default function Home(){
   const entries=statement?.entries||[];
   return <main className="app">
     <header className="topbar"><div className="brand"><img className="brandLogo" src="/Epay-Logo.svg" alt="e-Pay" /><small>Sandbox</small></div><div className="topActions"><span className="userBadge">{auth?.userNumber}</span><button className="ghost" onClick={logout}>Log out</button></div></header>
-    <section className="hero"><div><p className="eyebrow">PERSONAL WALLET</p><h1>Good to see you.</h1><p className="muted">Manage your sandbox money, send payments and review your activity.</p></div><button className="ghost refresh" onClick={()=>refresh()} disabled={loading}>{loading?"Refreshing…":"↻ Refresh"}</button></section>
+    <section className="hero"><div><p className="eyebrow">PERSONAL WALLET</p><h1>{auth?.displayName ? "Good to see you, " + auth.displayName + "." : "Good to see you."}</h1><p className="muted">Manage your sandbox money, send payments and review your activity.</p></div><button className="ghost refresh" onClick={()=>refresh()} disabled={loading}>{loading?"Refreshing…":"↻ Refresh"}</button></section>
     {notice&&<div className="noticeWrap"><Notice {...notice}/></div>}
     <section className="dashboardGrid">
       <div className="balanceCard"><div className="cardTop"><span>Available balance</span><span className="pill">USD · {wallet?.status||"ACTIVE"}</span></div><div className="balance">{wallet?money(wallet.availableBalance):"—"}</div><div className="walletNo">{wallet?.walletNumber||"Loading wallet…"}</div><div className="cardActions"><button onClick={()=>setShowFund(true)}>＋ Add sandbox funds</button><button onClick={()=>setShowSend(true)}>Send money →</button></div></div>
