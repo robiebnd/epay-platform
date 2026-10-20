@@ -5,7 +5,7 @@ import {FormEvent, useEffect, useMemo, useState} from "react";
 // Keep browser requests same-origin; Next.js proxies them to Spring Boot.
 // Backend host is configured server-side with EPAY_BACKEND_URL in next.config.mjs.
 const API = "/api/backend";
-type Screen = "login"|"register"|"dashboard";
+type Screen = "login"|"register"|"verify"|"dashboard";
 type Wallet = {walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
 type StatementEntry = {transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
 type Statement = {currencyCode:string;ledgerBalance:number;availableBalance:number;entries:StatementEntry[];hasNext:boolean};
@@ -56,6 +56,8 @@ export default function Home(){
   const [loading,setLoading]=useState(false);
   const [notice,setNotice]=useState<{type:"success"|"error";text:string}|null>(null);
   const [login,setLogin]=useState({userNumber:"",password:""});
+  const [pendingVerification,setPendingVerification]=useState<{userNumber:string;challengeId:string;deviceIdentifier:string;platform:string;appVersion:string}|null>(null);
+  const [otpCode,setOtpCode]=useState("");
   const [register,setRegister]=useState({firstName:"",lastName:"",phoneNumber:"",password:"",nationality:"Zimbabwean",countryOfResidence:"Zimbabwe"});
   const [fund,setFund]=useState("100");
   const [transfer,setTransfer]=useState({recipientWalletNumber:"",amount:"",reference:""});
@@ -87,17 +89,45 @@ export default function Home(){
   async function submitLogin(e:FormEvent){
     e.preventDefault();setLoading(true);setNotice(null);
     try{
-      const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({...login,deviceIdentifier:getDeviceIdentifier(),platform:"WEB",appVersion:"1.0.0"})});
-      if(r.otpRequired || !r.token){
-        setNotice({type:"error",text:r.otpRequired
-          ? "This device needs verification before sign-in can finish. The web app does not yet have the device-verification screen enabled. Do not retry your password; complete device verification or use a previously trusted device."
-          : "Sign-in did not return an access token. Please try again and check the backend response."});
+      const deviceIdentifier=getDeviceIdentifier();
+      const r=await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({...login,deviceIdentifier,platform:"WEB",appVersion:"1.0.0"})});
+      if(r.otpRequired && r.challengeId){
+        setPendingVerification({userNumber:r.userNumber||login.userNumber,challengeId:r.challengeId,deviceIdentifier,platform:"WEB",appVersion:"1.0.0"});
+        setOtpCode("");
+        setNotice({type:"success",text:"We need to verify this browser before signing you in. Enter the development OTP configured for your local backend."});
+        setScreen("verify");
+        return;
+      }
+      if(!r.token){
+        setNotice({type:"error",text:"Sign-in did not return an access token. Please try again and check the backend response."});
         return;
       }
       saveAuth({token:r.token,userNumber:r.userNumber});
       setNotice({type:"success",text:"Welcome back."});
     }
     catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
+  }
+  async function submitDeviceVerification(e:FormEvent){
+    e.preventDefault();
+    if(!pendingVerification){setScreen("login");setNotice({type:"error",text:"Your verification challenge is missing. Please sign in again."});return;}
+    if(!/^\d{6}$/.test(otpCode.trim())){setNotice({type:"error",text:"Enter the six-digit verification code."});return;}
+    setLoading(true);setNotice(null);
+    try{
+      const r=await api("/api/v1/auth/device/verify",{method:"POST",body:JSON.stringify({
+        userNumber:pendingVerification.userNumber,
+        challengeId:pendingVerification.challengeId,
+        code:otpCode.trim(),
+        deviceIdentifier:pendingVerification.deviceIdentifier,
+        platform:pendingVerification.platform,
+        appVersion:pendingVerification.appVersion
+      })});
+      if(!r.token){throw new Error("Device verification succeeded without returning an access token. Please sign in again.");}
+      setPendingVerification(null);setOtpCode("");
+      saveAuth({token:r.token,userNumber:r.userNumber||login.userNumber});
+      setNotice({type:"success",text:"Device verified. Welcome to e-Pay."});
+    }catch(e:any){
+      setNotice({type:"error",text:e.message||"Device verification failed. If the code expired, return to sign in and request a new one."});
+    }finally{setLoading(false);}
   }
   async function submitRegister(e:FormEvent){
     e.preventDefault();setNotice(null);
@@ -144,6 +174,16 @@ export default function Home(){
       <button className="primary full" disabled={loading}>{loading?"Signing in…":"Sign in"}</button>
     </form>
     <p className="switch">New to e-Pay? <button onClick={()=>{setNotice(null);setScreen("register")}}>Create an account</button></p>
+  </AuthShell>;
+
+  if(screen==="verify") return <AuthShell title="Verify this device" subtitle="Enter the six-digit code to finish signing in to e-Pay.">
+    {notice&&<Notice {...notice}/>}
+    <form onSubmit={submitDeviceVerification} className="form">
+      <Field label="Verification code"><input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="123456" aria-describedby="otp-hint" required/></Field>
+      <p className="hint" id="otp-hint">For local development, use the OTP configured in your backend environment. Challenges expire after five minutes. SMS delivery is not used in local development mode.</p>
+      <button className="primary full" disabled={loading||otpCode.length!==6}>{loading?"Verifying…":"Verify and sign in"}</button>
+    </form>
+    <p className="switch">Challenge expired or need a new code? <button disabled={loading} onClick={()=>{setPendingVerification(null);setOtpCode("");setNotice(null);setScreen("login")}}>Back to sign in</button></p>
   </AuthShell>;
 
   if(screen==="register") return <AuthShell title="Create your e-Pay account" subtitle="Open a sandbox USD wallet in under a minute.">
