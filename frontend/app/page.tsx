@@ -129,7 +129,7 @@ export default function Home(){
       if(!r.token){throw new Error("Device verification succeeded without returning an access token. Please sign in again.");}
       setPendingVerification(null);setOtpCode("");
       saveAuth({token:r.token,userNumber:r.userNumber||login.userNumber,displayName:registeredName||localStorage.getItem("epay_display_name")||undefined});
-      setNotice({type:"success",text:"Device verified. Welcome to e-Pay."});
+      setNotice(null);
     }catch(e:any){
       setNotice({type:"error",text:e.message||"Device verification failed. If the code expired, return to sign in and request a new one."});
     }finally{setLoading(false);}
