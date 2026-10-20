@@ -226,11 +226,14 @@ export default function App(){
  async function refresh(current:Auth|null=authRef.current):Promise<boolean>{
   if(!current)return false;
   try{
-   const w=await authApi("/api/v1/wallets/me",{},current);
-   const s=await authApi("/api/v1/wallets/me/statement",{},current);
-   const b=await authApi("/api/v1/beneficiaries",{},current);
-   const cust=await authApi("/api/v1/customers/me",{},current);
-   const inbox=await authApi("/api/v1/notifications",{},current) as NotificationInbox;
+   // A previous request may rotate the refresh token. Use the newest session
+   // for every subsequent request in this refresh sequence.
+   const activeAuth=()=>authRef.current||current;
+   const w=await authApi("/api/v1/wallets/me",{},activeAuth());
+   const s=await authApi("/api/v1/wallets/me/statement",{},activeAuth());
+   const b=await authApi("/api/v1/beneficiaries",{},activeAuth());
+   const cust=await authApi("/api/v1/customers/me",{},activeAuth());
+   const inbox=await authApi("/api/v1/notifications",{},activeAuth()) as NotificationInbox;
    setWallet(w);
    setEntries((s as Statement).entries||[]);
    setBeneficiaries((b as Beneficiary[])||[]);
