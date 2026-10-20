@@ -89,7 +89,7 @@ export default function ReferenceBankingUI({
   {screen==="transactions"&&<Transactions entries={entries} beneficiaries={sorted} refreshing={refreshing} onRefresh={refreshData} onBack={goHome} onSend={()=>setScreen("send")} onGetQrVouchers={onGetQrVouchers} onOpenReceipt={(entry)=>{setSelectedEntry(entry);setScreen("entryReceipt")}}/>}
   {screen==="entryReceipt"&&selectedEntry&&<TransactionReceipt entry={selectedEntry} onBack={()=>setScreen("transactions")}/>}
   {screen==="profile"&&<Profile customer={customer} wallet={wallet} entries={entries} onGetFullStatement={onGetFullStatement} onBack={goHome} onLogout={onLogout} onSetPin={()=>setSheet("pin")}/>}
-  {screen==="cards"&&<CardsScreen wallet={wallet} entries={entries} onBack={goHome} onNotify={()=>setServicePanel("notifications")}/>}
+  {screen==="cards"&&<CardsScreen wallet={wallet} entries={entries} onBack={goHome} onTransactions={()=>setScreen("transactions")}/> }
   {screen==="fundSuccess"&&<TopUpSuccess wallet={wallet} amount={fundSuccessAmount} onBack={goHome}/>} 
   {screen==="receipt"&&receipt&&<Receipt receipt={receipt} onHome={goHome} onDetails={()=>openDetail(receipt.paymentNumber)}/>}
   {screen==="payment"&&detail&&<PaymentDetailView detail={detail} onBack={()=>setScreen("receipt")}/>}
@@ -795,7 +795,7 @@ function Field({label,value,onChangeText,placeholder,keyboardType,secure,maxLeng
 function Primary({title,onPress,busy,disabled}:{title:string;onPress:()=>void;busy?:boolean;disabled?:boolean}){return <Pressable style={[s.primary,disabled&&s.primaryDisabled]} onPress={onPress} disabled={disabled||busy}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.primaryText}>{title}</Text>}</Pressable>}
 function Sheet({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){return <KeyboardAvoidingView style={s.overlay} behavior={Platform.OS==="ios"?"padding":undefined}><View style={s.sheet}><View style={s.sheetHead}><Text style={s.sheetTitle}>{title}</Text><Pressable onPress={onClose}><Ionicons name="close" size={24} color="#66737D"/></Pressable></View>{children}</View></KeyboardAvoidingView>}
 function Menu({title,icon}:{title:string;icon:any}){return <View style={s.menu}><Ionicons name={icon} size={19} color="#52616D"/><Text style={s.menuText}>{title}</Text><Ionicons name="chevron-forward" size={16} color="#A1AAB1"/></View>}
-function CardsScreen({wallet,entries,onBack,onNotify}:{wallet:Wallet|null;entries:Entry[];onBack:()=>void;onNotify:()=>void}){
+function CardsScreen({wallet,entries,onBack,onTransactions}:{wallet:Wallet|null;entries:Entry[];onBack:()=>void;onTransactions:()=>void}){
  const [setting,setSetting]=useState<"limit"|"details"|null>(null);
  const [limit,setLimit]=useState("1000");
  const lastFour=(wallet?.walletNumber||"0000").replace(/[^0-9A-Z]/gi,"").slice(-4).toUpperCase()||"0000";
@@ -814,7 +814,7 @@ function CardsScreen({wallet,entries,onBack,onNotify}:{wallet:Wallet|null;entrie
     <View style={s.businessDataRow}><Text style={s.businessDataLabel}>Total Balance</Text><Text style={s.businessDataValue}>{wallet?money(wallet.availableBalance,wallet.currencyCode):"—"}</Text></View>
     <View style={s.businessDataRowLast}><Text style={s.businessDataLabel}>Spending Limit</Text><Text style={s.businessDataValue}>{money(Number(limit)||0,wallet?.currencyCode||"USD")}</Text></View>
    </View>
-   <View style={s.businessLastHeader}><Text style={s.businessLastTitle}>Last Transaction</Text><Pressable onPress={onBack}><Text style={s.businessSeeMore}>See more</Text></Pressable></View>
+   <View style={s.businessLastHeader}><Text style={s.businessLastTitle}>Last Transaction</Text><Pressable onPress={onTransactions}><Text style={s.businessSeeMore}>See more</Text></Pressable></View>
    <View style={s.businessTransactions}>
     {entries.slice(0,5).map((item,i)=><View key={item.transactionNumber+i} style={s.businessTransactionRow}><Avatar initials={item.direction==="CREDIT"?"IN":"EP"} credit={item.direction==="CREDIT"}/><View style={s.businessTransactionMain}><Text style={s.businessTransactionName} numberOfLines={1}>{item.reference||item.transactionType.replaceAll("_"," ")}</Text><Text style={s.businessTransactionDate}>{item.direction==="CREDIT"?"Receive":"Send"} · {formatDate(item.createdAt)}</Text></View><Text style={[s.businessTransactionAmount,item.direction==="CREDIT"?s.businessCredit:s.businessDebit]}>{item.direction==="CREDIT"?"+":"−"}{money(item.amount,item.currencyCode)}</Text></View>)}
     {!entries.length&&<View style={s.businessEmpty}><Text style={s.businessEmptyText}>No transactions yet</Text><Text style={s.businessEmptySub}>Your recent activity will appear here.</Text></View>}
