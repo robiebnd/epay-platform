@@ -66,7 +66,7 @@ footer{max-width:1500px;color:#8b96a7}
 .activityPanel .panelHead{padding-bottom:7px}
 .activityPanel .panel h2,.activityPanel h2{font-size:12px}
 .activityPeriod{font-size:9px;color:#7887a0}
-.activityBars{height:43px;margin:7px 0 4px;display:flex;align-items:end;gap:7px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 13px,#dbe3ed77 14px)}
+.activityBars{height:43px;margin:7px 0 4px;display:flex;align-items:flex-end;gap:7px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 13px,#dbe3ed77 14px)}
 .activityBars:after{content:"";display:block;height:100%;width:100%;background:linear-gradient(90deg,transparent 0 6%,#c8d4e4 6% 9%,transparent 9% 18%,#b7c7dd 18% 21%,transparent 21% 30%,#9fb2ce 30% 33%,transparent 33% 42%,#c4d0e1 42% 45%,transparent 45% 54%,#91a7c7 54% 57%,transparent 57% 66%,#bdcadd 66% 69%,transparent 69% 78%,#3d5b87 78% 81%,transparent 81% 90%,#cbd5e3 90% 93%,transparent 93%);clip-path:polygon(0 85%,100% 0,100% 100%,0 100%)}
 .activitySummary{display:flex;align-items:baseline;gap:8px}.activitySummary strong{font-size:19px;font-weight:500}.activitySummary span{font-size:9px;color:#7b879a}
 .paynoLower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:12px;min-width:0}
