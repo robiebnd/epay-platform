@@ -31,3 +31,79 @@ footer{max-width:1500px;color:#8b96a7}
 /* Use the original e-Pay wordmark asset instead of a text-made logo. */
 .brandLogo{display:block;width:126px;height:42px;object-fit:contain;object-position:left center;flex:0 0 auto}.authBrand{display:flex;align-items:center;gap:12px}.authBrand .brandLogo{width:142px;height:43px}.brandLogo+small{font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:#405c83;background:#e6edf6;border-radius:20px;padding:5px 8px}
 @media(max-width:600px){.brandLogo{width:112px;height:38px}.authBrand .brandLogo{width:128px;height:40px}}
+
+
+/* Payno reference layout: fixed left rail, dense three-column finance workspace */
+.paynoApp{padding:clamp(12px,2.5vw,34px);min-height:100vh}
+.paynoFrame{width:min(1600px,100%);min-height:calc(100vh - 48px);margin:0 auto;border:1px solid #ffffffd9;border-radius:22px;background:#eaf0f5b8;box-shadow:0 24px 70px #31486418;overflow:hidden;backdrop-filter:blur(24px)}
+.paynoTopbar{height:64px;max-width:none;margin:0;border:0;border-radius:0;padding:0 20px;background:#f7f9fbd9;display:flex;align-items:center;justify-content:space-between}
+.paynoTopActions{display:flex;align-items:center;gap:10px}
+.roundAction,.avatarCircle{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid #fff;background:#ffffffc9;color:#38537b}
+.avatarCircle{font-size:13px;font-weight:700;background:linear-gradient(140deg,#d3dfee,#8ea5c6);color:#263e64;border:2px solid #fff;flex:0 0 auto}
+.paynoLayout{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(230px,26%);gap:14px;padding:14px}
+.paynoSidebar{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0}
+.paynoSidebar button{width:35px;height:35px;border:0;border-radius:50%;background:#ffffff8c;color:#657894;font-size:16px;display:grid;place-items:center}
+.paynoSidebar button.navActive{background:#263e66;color:#fff;box-shadow:0 5px 13px #253d632b}
+.paynoSidebar button:hover{background:#dbe5f0;color:#273e63}
+.paynoSidebar .navSpacer{flex:1;min-height:35px}
+.paynoMain{min-width:0;display:flex;flex-direction:column;gap:14px}
+.paynoTopCards{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:12px;min-width:0}
+.paynoBalance{min-height:265px;padding:18px 17px;border-radius:17px}
+.paynoBalance .balance{font-size:clamp(27px,2.2vw,35px);margin:20px 0 5px}
+.paynoBalance .cardTop{font-size:11px}
+.balanceFooter{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#77859a;border-top:1px solid #ffffffa8;margin-top:12px;padding-top:9px}
+.balanceFooter strong{color:#38547d;font-weight:600}
+.paynoBalance h3{font-size:11px;margin:17px 0 9px;color:#4a5e7d}
+.paynoQuickActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.paynoQuickActions button{border:0;background:transparent;color:#435779;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:3px 1px}
+.paynoQuickActions button span{width:31px;height:31px;border:1px solid #ffffffd9;border-radius:50%;background:#ffffffa8;display:grid;place-items:center;font-size:15px}
+.paynoQuickActions button:hover span{background:#fff}
+.paynoStats{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(130px,1fr);gap:10px;min-width:0}
+.paynoStats .statCard{padding:15px;border-radius:16px;min-width:0}
+.paynoStats .statCard span,.paynoStats .statCard p{font-size:10px}
+.paynoStats .statCard strong{font-size:clamp(16px,1.5vw,22px);margin:14px 0 6px}
+.activityPanel{grid-column:1/-1;padding:14px;border-radius:16px;min-height:142px}
+.activityPanel .panelHead{padding-bottom:7px}
+.activityPanel .panel h2,.activityPanel h2{font-size:12px}
+.activityPeriod{font-size:9px;color:#7887a0}
+.activityBars{height:43px;margin:7px 0 4px;display:flex;align-items:end;gap:7px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 13px,#dbe3ed77 14px)}
+.activityBars:after{content:"";display:block;height:100%;width:100%;background:linear-gradient(90deg,transparent 0 6%,#c8d4e4 6% 9%,transparent 9% 18%,#b7c7dd 18% 21%,transparent 21% 30%,#9fb2ce 30% 33%,transparent 33% 42%,#c4d0e1 42% 45%,transparent 45% 54%,#91a7c7 54% 57%,transparent 57% 66%,#bdcadd 66% 69%,transparent 69% 78%,#3d5b87 78% 81%,transparent 81% 90%,#cbd5e3 90% 93%,transparent 93%);clip-path:polygon(0 85%,100% 0,100% 100%,0 100%)}
+.activitySummary{display:flex;align-items:baseline;gap:8px}.activitySummary strong{font-size:19px;font-weight:500}.activitySummary span{font-size:9px;color:#7b879a}
+.paynoLower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:12px;min-width:0}
+.recentPanel,.upcomingPanel,.sendPanel,.profilePanel{border-radius:16px;padding:15px;min-width:0}
+.recentPanel .panelHead,.upcomingPanel .panelHead,.sendPanel .panelHead{padding-bottom:10px}
+.recentPanel .panel h2,.upcomingPanel h2,.sendPanel h2{font-size:12px}
+.recentPanel .panelHead p,.sendPanel .panelHead p{font-size:9px}
+.recentPanel .tx{gap:8px;padding:10px 0}
+.recentPanel .txIcon{width:28px;height:28px}
+.recentPanel .txMain strong,.recentPanel .amount{font-size:10px}
+.recentPanel .txMain span{font-size:9px;max-width:120px}
+.recentPanel .empty{padding:28px 8px}
+.recentPanel .empty span{line-height:1.5}
+.upcomingRow{width:100%;display:flex;align-items:center;gap:9px;border:0;border-bottom:1px solid #ffffffc9;background:transparent;text-align:left;padding:13px 0;color:#304566}
+.upcomingRow>span{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#f0f4f9;color:#48638d;flex:0 0 auto}
+.upcomingRow div{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.upcomingRow strong{font-size:10px}.upcomingRow small{font-size:9px;color:#8490a3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.upcomingRow b{color:#8090a8}
+.paynoRight{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sendPanel{padding:16px;background:#ffffff9b}
+.sendPanel .panelHead{border:0;padding-bottom:13px}
+.sendPanel .panelHead h2{font-size:13px;margin-bottom:5px}
+.recipientChip{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:#ffffffb8;border:1px solid #ffffff;margin-bottom:18px;min-width:0}
+.recipientChip .avatarCircle{width:30px;height:30px}
+.recipientChip>div{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.recipientChip strong,.profileHeading strong{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recipientChip small,.profileHeading small{font-size:9px;color:#7f8ba0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recipientChip button{border:0;background:transparent;color:#4a638b;font-size:9px;padding:4px}
+.amountPreview{position:relative;display:flex;flex-direction:column;gap:9px;margin:0 4px 16px;color:#6f7d93}
+.amountPreview>span{font-size:10px}.amountPreview strong{font-size:29px;font-weight:500;color:#253c60;letter-spacing:-.8px}.amountPreview small{position:absolute;right:0;top:0;font-size:9px;color:#4c6387}
+.sendPanel .primary{font-size:11px;padding:11px;border-radius:18px}
+.paynoCardPreview{height:140px;border-radius:15px;margin-top:18px;padding:16px;background:linear-gradient(135deg,#e4ebf4,#91a8c7 60%,#324d77);color:#eff4fa;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 0 0 1px #ffffff7d}
+.paynoCardPreview span{font-size:15px;letter-spacing:-.5px}.paynoCardPreview strong{font-size:20px;letter-spacing:2px;align-self:flex-end}.paynoCardPreview small{font-size:9px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profilePanel{padding:13px}
+.profileHeading{display:flex;align-items:center;gap:9px}.profileHeading .avatarCircle{width:31px;height:31px}.profileHeading>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.profileActions{display:flex;gap:8px;margin-top:12px}.profileActions button{flex:1;border:1px solid #e0e7f0;border-radius:8px;background:#ffffff8f;color:#4b6083;padding:8px;font-size:9px}
+.paynoFrame footer{padding:0 12px 16px;font-size:9px}
+.paynoFrame .noticeWrap{max-width:none;padding:10px 16px 0}
+@media(min-width:1450px){.paynoLayout{grid-template-columns:58px minmax(0,1fr) minmax(270px,25%);gap:16px;padding:17px}.paynoTopCards{gap:14px}.paynoBalance{padding:21px}.paynoStats .statCard{padding:17px}.paynoLower{gap:14px}.recentPanel,.upcomingPanel,.sendPanel{padding:17px}}
+@media(max-width:1050px){.paynoLayout{grid-template-columns:44px minmax(0,1fr)}.paynoRight{grid-column:2;display:grid;grid-template-columns:1fr 1fr}.paynoCardPreview{height:100px}.paynoTopCards{grid-template-columns:1fr 1fr}.paynoLower{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.paynoApp{padding:6px}.paynoFrame{min-height:calc(100vh - 12px);border-radius:16px}.paynoTopbar{height:56px;padding:0 12px}.paynoLayout{grid-template-columns:34px minmax(0,1fr);gap:7px;padding:8px}.paynoSidebar{gap:8px}.paynoSidebar button{width:30px;height:30px}.paynoTopCards,.paynoLower{grid-template-columns:1fr}.paynoRight{grid-column:2;grid-template-columns:1fr}.paynoBalance{min-height:0}.paynoStats{grid-template-rows:auto auto}.activityPanel{min-height:130px}.paynoQuickActions button{font-size:10px}.paynoCardPreview{height:120px}.recentPanel .txMain span{max-width:150px}}
