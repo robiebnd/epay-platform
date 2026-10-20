@@ -10,6 +10,7 @@ type Wallet = {walletNumber:string;currencyCode:string;ledgerBalance:number;avai
 type StatementEntry = {transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
 type Statement = {currencyCode:string;ledgerBalance:number;availableBalance:number;entries:StatementEntry[];hasNext:boolean};
 type Auth = {token:string;userNumber:string;displayName?:string};
+type CustomerProfile = {firstName?:string|null;lastName?:string|null;customerNumber?:string|null};
 
 function normalizePhoneNumber(value:string){
   const input=value.trim().replace(/[\s().-]/g,"");
@@ -52,6 +53,8 @@ export default function Home(){
   const [screen,setScreen]=useState<Screen>("login");
   const [auth,setAuth]=useState<Auth|null>(null);
   const [wallet,setWallet]=useState<Wallet|null>(null);
+  const [customerProfile,setCustomerProfile]=useState<CustomerProfile|null>(null);
+  const customerName=[customerProfile?.firstName?.trim(),customerProfile?.lastName?.trim()].filter(Boolean).join(" ");
   const [statement,setStatement]=useState<Statement|null>(null);
   const [loading,setLoading]=useState(false);
   const [notice,setNotice]=useState<{type:"success"|"error";text:string}|null>(null);
@@ -77,16 +80,17 @@ export default function Home(){
     if(!token)return;
     try{
       setLoading(true);
-      const [w,s]=await Promise.all([
+      const [w,s,customer]=await Promise.all([
         api("/api/v1/wallets/me",{method:"GET"},token),
-        api("/api/v1/wallets/me/statement",{method:"GET"},token)
+        api("/api/v1/wallets/me/statement",{method:"GET"},token),
+        api("/api/v1/customers/me",{method:"GET"},token)
       ]);
-      setWallet(w);setStatement(s);
+      setWallet(w);setStatement(s);setCustomerProfile(customer as CustomerProfile);
     }catch(e:any){setNotice({type:"error",text:e.message});}
     finally{setLoading(false)}
   }
   function saveAuth(a:Auth){const displayName=a.displayName||registeredName||localStorage.getItem("epay_display_name")||undefined;const saved={...a,displayName};localStorage.setItem("epay_auth",JSON.stringify(saved));setAuth(saved);setScreen("dashboard");}
-  function logout(){localStorage.removeItem("epay_auth");setAuth(null);setWallet(null);setStatement(null);setScreen("login");setNotice(null)}
+  function logout(){localStorage.removeItem("epay_auth");localStorage.removeItem("epay_display_name");setAuth(null);setWallet(null);setStatement(null);setCustomerProfile(null);setScreen("login");setNotice(null)}
   async function submitLogin(e:FormEvent){
     e.preventDefault();setLoading(true);setNotice(null);
     try{
@@ -226,7 +230,7 @@ export default function Home(){
         </section>
         <aside className="paynoRight">
           <div className="panel sendPanel"><div className="panelHead"><div><h2>Send Money</h2><p>{auth?.displayName||auth?.userNumber}</p></div></div><div className="recipientChip"><span className="avatarCircle">{(auth?.displayName||auth?.userNumber||"E").slice(0,1).toUpperCase()}</span><div><strong>{auth?.displayName||"e-Pay customer"}</strong><small>{auth?.userNumber}</small></div><button onClick={()=>setShowSend(true)}>Change</button></div><div className="amountPreview"><span>Enter Amount</span><strong>{transfer.amount?money(Number(transfer.amount)):"$0.00"}</strong><small>USD ⌄</small></div><button className="primary full" onClick={()=>setShowSend(true)}>Continue</button><div className="paynoCardPreview"><span>e-Pay</span><strong>WALLET</strong><small>{wallet?.walletNumber||"Your e-Pay wallet"}</small></div></div>
-          <div className="panel profilePanel"><div className="profileHeading"><span className="avatarCircle">{(auth?.displayName||auth?.userNumber||"E").slice(0,1).toUpperCase()}</span><div><strong>{auth?.displayName||"e-Pay customer"}</strong><small>{auth?.userNumber}</small></div></div><div className="profileActions"><button onClick={()=>refresh()} disabled={loading}>Refresh data</button><button onClick={logout}>Log out</button></div></div>
+          <div className="panel profilePanel"><div className="profileHeading"><span className="avatarCircle">{(customerName||auth?.userNumber||"E").slice(0,1).toUpperCase()}</span><div><strong>{customerName||"e-Pay customer"}</strong><small>{auth?.userNumber}</small></div></div><div className="profileActions"><button onClick={()=>refresh()} disabled={loading}>Refresh data</button><button onClick={logout}>Log out</button></div></div>
         </aside>
       </div>
       <footer>e-Pay sandbox · No real money is moved</footer>
