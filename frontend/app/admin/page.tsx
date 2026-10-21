@@ -4,6 +4,8 @@ import {useEffect, useState} from "react";
 
 type AdminUser = {userNumber: string; userType: string; status: string; createdAt: string};
 type UserPage = {items: AdminUser[]; page: number; size: number; total: number};
+type AuditEvent = {eventId: string; actorType: string; action: string; resourceType: string; createdAt: string; correlationId?: string | null};
+type AuditPage = {items: AuditEvent[]; page: number; size: number; total: number};
 
 type Overview = {
   users: number;
@@ -24,6 +26,7 @@ const metrics: {key: keyof Overview; label: string; description: string}[] = [
 export default function AdminPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<UserPage | null>(null);
+  const [audit, setAudit] = useState<AuditPage | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -48,6 +51,11 @@ export default function AdminPage() {
       });
       if (!userResponse.ok) throw new Error(`Unable to load user directory (HTTP ${userResponse.status}).`);
       setUsers(await userResponse.json() as UserPage);
+      const auditResponse = await fetch("/api/backend/api/v1/admin/audit-events?page=0&size=25", {
+        headers: {Authorization: `Bearer ${auth.token}`}
+      });
+      if (!auditResponse.ok) throw new Error(`Unable to load audit events (HTTP ${auditResponse.status}).`);
+      setAudit(await auditResponse.json() as AuditPage);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load the administrative overview.");
     } finally {
@@ -81,6 +89,13 @@ export default function AdminPage() {
       <div className="adminTableWrap"><table><thead><tr><th>User number</th><th>Account type</th><th>Status</th><th>Created</th></tr></thead>
         <tbody>{users.items.map(user => <tr key={user.userNumber}><td>{user.userNumber}</td><td>{user.userType}</td><td><span className={user.status.toUpperCase() === "ACTIVE" ? "adminStatus active" : "adminStatus"}>{user.status}</span></td><td>{user.createdAt ? new Date(user.createdAt).toLocaleString() : "—"}</td></tr>)}
         {users.items.length === 0 && <tr><td colSpan={4}>No identity accounts found.</td></tr>}</tbody>
+      </table></div>
+    </section>}
+    {!loading && audit && <section className="adminUsers">
+      <div className="adminUsersHead"><div><h2>Recent audit events</h2><p>Read-only activity records from the audit store</p></div><span>{audit.total.toLocaleString()} total</span></div>
+      <div className="adminTableWrap"><table><thead><tr><th>Time</th><th>Actor type</th><th>Action</th><th>Resource</th><th>Correlation</th></tr></thead>
+        <tbody>{audit.items.map(event => <tr key={event.eventId}><td>{event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}</td><td>{event.actorType}</td><td>{event.action}</td><td>{event.resourceType}</td><td>{event.correlationId || "—"}</td></tr>)}
+        {audit.items.length === 0 && <tr><td colSpan={5}>No audit events recorded.</td></tr>}</tbody>
       </table></div>
     </section>}
     <section className="adminNotice">
