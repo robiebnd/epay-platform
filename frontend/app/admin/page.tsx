@@ -6,6 +6,8 @@ type AdminUser = {userNumber: string; userType: string; status: string; createdA
 type UserPage = {items: AdminUser[]; page: number; size: number; total: number};
 type AuditEvent = {eventId: string; actorType: string; action: string; resourceType: string; createdAt: string; correlationId?: string | null};
 type AuditPage = {items: AuditEvent[]; page: number; size: number; total: number};
+type AdminPayment = {paymentNumber: string; status: string; channel: string; paymentMethod: string; amount: number; feeAmount: number; taxAmount: number; totalAmount: number; currencyCode: string; reference?: string | null; createdAt: string; completedAt?: string | null};
+type PaymentPage = {items: AdminPayment[]; page: number; size: number; total: number};
 
 type Overview = {
   users: number;
@@ -27,6 +29,7 @@ export default function AdminPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<UserPage | null>(null);
   const [audit, setAudit] = useState<AuditPage | null>(null);
+  const [payments, setPayments] = useState<PaymentPage | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -56,6 +59,11 @@ export default function AdminPage() {
       });
       if (!auditResponse.ok) throw new Error(`Unable to load audit events (HTTP ${auditResponse.status}).`);
       setAudit(await auditResponse.json() as AuditPage);
+      const paymentResponse = await fetch("/api/backend/api/v1/admin/payments?page=0&size=25", {
+        headers: {Authorization: `Bearer ${auth.token}`}
+      });
+      if (!paymentResponse.ok) throw new Error(`Unable to load recent payments (HTTP ${paymentResponse.status}).`);
+      setPayments(await paymentResponse.json() as PaymentPage);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load the administrative overview.");
     } finally {
@@ -96,6 +104,13 @@ export default function AdminPage() {
       <div className="adminTableWrap"><table><thead><tr><th>Time</th><th>Actor type</th><th>Action</th><th>Resource</th><th>Correlation</th></tr></thead>
         <tbody>{audit.items.map(event => <tr key={event.eventId}><td>{event.createdAt ? new Date(event.createdAt).toLocaleString() : "—"}</td><td>{event.actorType}</td><td>{event.action}</td><td>{event.resourceType}</td><td>{event.correlationId || "—"}</td></tr>)}
         {audit.items.length === 0 && <tr><td colSpan={5}>No audit events recorded.</td></tr>}</tbody>
+      </table></div>
+    </section>}
+    {!loading && payments && <section className="adminUsers">
+      <div className="adminUsersHead"><div><h2>Recent payments</h2><p>Read-only payment monitoring · newest first</p></div><span>{payments.total.toLocaleString()} total</span></div>
+      <div className="adminTableWrap"><table><thead><tr><th>Created</th><th>Payment number</th><th>Status</th><th>Channel / method</th><th>Amount</th><th>Fees + tax</th><th>Total</th><th>Reference</th></tr></thead>
+        <tbody>{payments.items.map(payment => <tr key={payment.paymentNumber}><td>{payment.createdAt ? new Date(payment.createdAt).toLocaleString() : "—"}</td><td>{payment.paymentNumber}</td><td><span className={payment.status.toUpperCase() === "COMPLETED" ? "adminStatus active" : "adminStatus"}>{payment.status}</span></td><td>{payment.channel} / {payment.paymentMethod}</td><td>{payment.currencyCode} {Number(payment.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>{payment.currencyCode} {(Number(payment.feeAmount)+Number(payment.taxAmount)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>{payment.currencyCode} {Number(payment.totalAmount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>{payment.reference || "—"}</td></tr>)}
+        {payments.items.length === 0 && <tr><td colSpan={8}>No payment records found.</td></tr>}</tbody>
       </table></div>
     </section>}
     <section className="adminNotice">
