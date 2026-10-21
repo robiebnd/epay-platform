@@ -5,7 +5,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * Read-only overview for the administrative workspace.
@@ -30,6 +32,21 @@ public class AdminController {
                 "payments", count("SELECT COUNT(*) FROM epay_payment.payments"),
                 "ledgerTransactions", count("SELECT COUNT(*) FROM epay_ledger.transactions")
         );
+    }
+
+    @GetMapping("/users")
+    public Map<String, Object> users(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        int safePage = Math.max(0, Math.min(page, 100000));
+        int safeSize = Math.max(1, Math.min(size, 100));
+        int offset = safePage * safeSize;
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT user_number AS \"userNumber\", user_type AS \"userType\", status, created_at AS \"createdAt\" " +
+                "FROM epay_identity.users ORDER BY created_at DESC, user_number ASC LIMIT ? OFFSET ?",
+                safeSize, offset);
+        long total = count("SELECT COUNT(*) FROM epay_identity.users");
+        return Map.of("items", rows, "page", safePage, "size", safeSize, "total", total);
     }
 
     private long count(String sql) {
