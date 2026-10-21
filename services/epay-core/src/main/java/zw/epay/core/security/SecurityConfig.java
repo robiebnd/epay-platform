@@ -62,6 +62,12 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // Keep public auth routes explicitly accessible even if future matcher ordering changes.
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/**").permitAll()
+                        // Settlement creates and finalizes financial batches; customers must never access it.
+                        .requestMatchers("/api/v1/settlement/**").hasAnyRole("ADMIN", "OPERATIONS")
+                        // Provider configuration and risk decisions are privileged operational functions.
+                        .requestMatchers("/api/v1/providers").hasAnyRole("ADMIN", "OPERATIONS")
+                        .requestMatchers("/api/v1/providers/transactions").hasAnyRole("ADMIN", "OPERATIONS")
+                        .requestMatchers("/api/v1/risk/**").hasAnyRole("ADMIN", "RISK", "OPERATIONS")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwt, UsernamePasswordAuthenticationFilter.class)
