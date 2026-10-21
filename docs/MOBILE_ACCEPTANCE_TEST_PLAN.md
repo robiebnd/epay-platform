@@ -6,9 +6,9 @@ Scope: mobile customer and sandbox cash-out flows in the e-Pay Expo application.
 
 | ID | Scenario | Evidence in repository | Current status |
 |---|---|---|---|
-| A-01 | Mobile TypeScript validation | `npm run typecheck` in mobile CI | Pending current commit CI |
-| A-02 | Android bundle export | `npx expo export --platform android` in Build workflow | Pending current commit CI |
-| A-03 | Backend verification | `mvn -B clean verify` in Build workflow, PostgreSQL 16 service | Pending current commit CI |
+| A-01 | Mobile TypeScript validation | `npm run typecheck` in mobile CI | **Passed** — commit `c5df9d5`; [run](https://github.com/robiebnd/epay-platform/actions/runs/39475627885) |
+| A-02 | Android bundle export | `npx expo export --platform android` in Build workflow | **Passed** — commit `c5df9d5`; [run](https://github.com/robiebnd/epay-platform/actions/runs/39475627615) |
+| A-03 | Backend verification | `mvn -B clean verify` in Build workflow, PostgreSQL 16 service | **Passed** — commit `c5df9d5`; [run](https://github.com/robiebnd/epay-platform/actions/runs/39475627615) |
 | A-04 | Transfer ledger invariants and service behavior | `TransferServiceTest`, `LedgerPostingServiceTest`, `LedgerInvariantServiceTest` | Covered by CI; verify latest run |
 | A-05 | Password-protected voucher claim, replay and PIN controls | `QrVoucherServiceTest` | Covered by CI; verify latest run |
 | A-06 | Cash-out idempotency, agent authorization, invalid PIN, expiry/refund and one-time redemption | `WithdrawalServiceTest` | Covered by CI; verify latest run |
