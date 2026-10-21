@@ -63,6 +63,7 @@ public class SecurityConfig {
                         // Keep public auth routes explicitly accessible even if future matcher ordering changes.
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/**").permitAll()
                         // Settlement creates and finalizes financial batches; customers must never access it.
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/settlement/**").hasAnyRole("ADMIN", "OPERATIONS")
                         // Provider configuration and risk decisions are privileged operational functions.
                         .requestMatchers("/api/v1/providers").hasAnyRole("ADMIN", "OPERATIONS")
