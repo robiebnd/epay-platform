@@ -23,7 +23,7 @@ public class IdentityUser {
     public IdentityUser(String userNumber,String userType,String status){this.userNumber=userNumber;this.userType=userType;this.status=status;}
     @PrePersist void prePersist(){var now=OffsetDateTime.now(java.time.ZoneOffset.UTC);createdAt=now;updatedAt=now;}
     @PreUpdate void preUpdate(){updatedAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
-    public UUID getId(){return id;} public String getUserNumber(){return userNumber;} public String getStatus(){return status;}
+    public UUID getId(){return id;} public String getUserNumber(){return userNumber;} public String getUserType(){return userType;} public String getStatus(){return status;}
     public void setLastLoginAt(OffsetDateTime v){lastLoginAt=v; failedLoginAttempts=0; lockedUntil=null;}
     public boolean loginLocked(){return lockedUntil!=null && lockedUntil.isAfter(OffsetDateTime.now(java.time.ZoneOffset.UTC));}
     public void failedLogin(){failedLoginAttempts++; if(failedLoginAttempts>=5) lockedUntil=OffsetDateTime.now(java.time.ZoneOffset.UTC).plusMinutes(15);}
