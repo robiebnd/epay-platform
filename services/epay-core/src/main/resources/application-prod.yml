@@ -1,0 +1,41 @@
+# Production overrides. Activate with SPRING_PROFILES_ACTIVE=prod.
+# Required secrets and infrastructure values intentionally have no development defaults:
+# the application must fail to start if a deployment is not explicitly configured.
+spring:
+  datasource:
+    url: ${EPAY_DB_URL}
+    username: ${EPAY_DB_USERNAME}
+    password: ${EPAY_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${EPAY_DB_POOL_SIZE:20}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8090}
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+
+epay:
+  otp:
+    # Must be explicitly configured for production (for example: twilio).
+    # No fixed development OTP is permitted by this profile.
+    delivery-mode: ${EPAY_OTP_DELIVERY_MODE}
+    dev-code: ${EPAY_OTP_DEV_CODE:}
+  jwt:
+    # Must be a strong, unique secret supplied by the deployment environment.
+    secret: ${EPAY_JWT_SECRET}
+    access-expiration-seconds: ${EPAY_JWT_ACCESS_EXPIRATION_SECONDS:900}
+  session:
+    expiration-seconds: ${EPAY_SESSION_EXPIRATION_SECONDS:2592000}
+    refresh-expiration-seconds: ${EPAY_SESSION_REFRESH_EXPIRATION_SECONDS:2592000}
+  limits:
+    transfer:
+      per-transaction: ${EPAY_TRANSFER_MAX_PER_TRANSACTION:5000}
+      daily: ${EPAY_TRANSFER_DAILY_LIMIT:10000}
