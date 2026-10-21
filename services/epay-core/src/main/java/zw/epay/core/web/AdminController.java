@@ -49,6 +49,22 @@ public class AdminController {
         return Map.of("items", rows, "page", safePage, "size", safeSize, "total", total);
     }
 
+    @GetMapping("/audit-events")
+    public Map<String, Object> auditEvents(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        int safePage = Math.max(0, Math.min(page, 100000));
+        int safeSize = Math.max(1, Math.min(size, 100));
+        int offset = safePage * safeSize;
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT event_id AS \"eventId\", actor_type AS \"actorType\", action, " +
+                "resource_type AS \"resourceType\", created_at AS \"createdAt\", correlation_id AS \"correlationId\" " +
+                "FROM epay_audit.events ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+                safeSize, offset);
+        long total = count("SELECT COUNT(*) FROM epay_audit.events");
+        return Map.of("items", rows, "page", safePage, "size", safeSize, "total", total);
+    }
+
     private long count(String sql) {
         Long value = jdbc.queryForObject(sql, Long.class);
         return value == null ? 0L : value;
