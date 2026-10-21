@@ -2,6 +2,9 @@
 
 import {useEffect, useState} from "react";
 
+type AdminUser = {userNumber: string; userType: string; status: string; createdAt: string};
+type UserPage = {items: AdminUser[]; page: number; size: number; total: number};
+
 type Overview = {
   users: number;
   customers: number;
@@ -20,6 +23,7 @@ const metrics: {key: keyof Overview; label: string; description: string}[] = [
 
 export default function AdminPage() {
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [users, setUsers] = useState<UserPage | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -37,7 +41,13 @@ export default function AdminPage() {
       if (response.status === 401) throw new Error("Your session has expired. Sign in again.");
       if (response.status === 403) throw new Error("Access denied. This workspace requires an ADMIN role.");
       if (!response.ok) throw new Error(`Unable to load administrative overview (HTTP ${response.status}).`);
-      setOverview(await response.json() as Overview);
+      const data = await response.json() as Overview;
+      setOverview(data);
+      const userResponse = await fetch("/api/backend/api/v1/admin/users?page=0&size=20", {
+        headers: {Authorization: `Bearer ${auth.token}`}
+      });
+      if (!userResponse.ok) throw new Error(`Unable to load user directory (HTTP ${userResponse.status}).`);
+      setUsers(await userResponse.json() as UserPage);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load the administrative overview.");
     } finally {
@@ -66,6 +76,13 @@ export default function AdminPage() {
         <p>{metric.description}</p>
       </article>)}
     </section>}
+    {!loading && users && <section className="adminUsers">
+      <div className="adminUsersHead"><div><h2>Recent identity accounts</h2><p>Read-only directory · newest accounts first</p></div><span>{users.total.toLocaleString()} total</span></div>
+      <div className="adminTableWrap"><table><thead><tr><th>User number</th><th>Account type</th><th>Status</th><th>Created</th></tr></thead>
+        <tbody>{users.items.map(user => <tr key={user.userNumber}><td>{user.userNumber}</td><td>{user.userType}</td><td><span className={user.status.toUpperCase() === "ACTIVE" ? "adminStatus active" : "adminStatus"}>{user.status}</span></td><td>{user.createdAt ? new Date(user.createdAt).toLocaleString() : "—"}</td></tr>)}
+        {users.items.length === 0 && <tr><td colSpan={4}>No identity accounts found.</td></tr>}</tbody>
+      </table></div>
+    </section>}
     <section className="adminNotice">
       <strong>Administrative controls are being implemented in stages.</strong>
       <p>This first view is read-only. User status changes, transaction intervention, refunds, settlement actions and audit exports must remain server-authorised and auditable before being enabled here.</p>
@@ -87,6 +104,11 @@ export default function AdminPage() {
       .adminMetric span{font-size:12px;color:#77849a}
       .adminMetric strong{display:block;font-size:clamp(28px,3vw,38px);font-weight:600;letter-spacing:-1px;margin:20px 0 8px}
       .adminMetric p{font-size:12px;color:#8591a3;margin:0}
+      .adminUsers{max-width:1280px;margin:18px auto 0;background:#ffffffc9;border:1px solid #fff;border-radius:18px;padding:20px;box-shadow:0 12px 30px #344b660a}
+      .adminUsersHead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+      .adminUsersHead h2{font-size:17px;margin:0 0 5px}.adminUsersHead p{font-size:12px;color:#74839a;margin:0}.adminUsersHead>span{font-size:11px;color:#718199}
+      .adminTableWrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}th{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#7d8aa0;background:#f3f6fa}th,td{padding:12px 10px;border-bottom:1px solid #e9eef4;white-space:nowrap}td{color:#354a68}tbody tr:last-child td{border-bottom:0}
+      .adminStatus{display:inline-block;border-radius:20px;padding:4px 8px;background:#fce9e8;color:#a43b35;font-size:10px;font-weight:700}.adminStatus.active{background:#e8f5ee;color:#28764e}
       .adminNotice{margin-top:18px;border:1px solid #e4eaf1;background:#f8fafc;border-radius:14px;padding:18px 20px;font-size:13px}
       .adminNotice p{color:#74839a;line-height:1.6;margin-bottom:0}
       .adminMessage{max-width:1280px;margin:12px auto;padding:18px;border-radius:14px;background:#fff0ef;color:#8d302b}
