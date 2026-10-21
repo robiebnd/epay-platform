@@ -65,6 +65,24 @@ public class AdminController {
         return Map.of("items", rows, "page", safePage, "size", safeSize, "total", total);
     }
 
+
+    @GetMapping("/payments")
+    public Map<String, Object> payments(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        int safePage = Math.max(0, Math.min(page, 100000));
+        int safeSize = Math.max(1, Math.min(size, 100));
+        int offset = safePage * safeSize;
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT payment_number AS \"paymentNumber\", status, channel, payment_method AS \"paymentMethod\", " +
+                "amount, fee_amount AS \"feeAmount\", tax_amount AS \"taxAmount\", total_amount AS \"totalAmount\", " +
+                "currency_code AS \"currencyCode\", reference, created_at AS \"createdAt\", completed_at AS \"completedAt\" " +
+                "FROM epay_payment.payments ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+                safeSize, offset);
+        long total = count("SELECT COUNT(*) FROM epay_payment.payments");
+        return Map.of("items", rows, "page", safePage, "size", safeSize, "total", total);
+    }
+
     private long count(String sql) {
         Long value = jdbc.queryForObject(sql, Long.class);
         return value == null ? 0L : value;
