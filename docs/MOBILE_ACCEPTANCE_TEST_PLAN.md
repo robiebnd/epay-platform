@@ -37,6 +37,14 @@ Run against a dedicated non-production environment with test accounts and sandbo
 | M-14 | Network loss during a money operation | Clear pending/error state; retry is safe; app does not show a success receipt without server confirmation | Not run on device |
 | M-15 | Android navigation, keyboard, scrolling, QR camera permission, and app resume | No clipped controls, inaccessible submit buttons, navigation traps, or permission crashes on a physical device | Not run on physical device |
 
+## Production deployment gate
+
+- Activate the explicit Spring profile with `SPRING_PROFILES_ACTIVE=prod`; do not deploy with development defaults.
+- Set `EPAY_DB_URL`, `EPAY_DB_USERNAME`, `EPAY_DB_PASSWORD`, `EPAY_JWT_SECRET`, and `EPAY_OTP_DELIVERY_MODE` in the deployment secret manager/environment. Use a unique, high-entropy JWT secret and a verified OTP delivery provider.
+- Confirm startup fails when required production configuration is missing; verify no fixed development OTP or sample JWT secret is used.
+- Run migrations and reconciliation against a production-like database backup before release; confirm backup restore and rollback procedures.
+- Confirm external cash disbursement, settlement providers, compliance and operational controls are explicitly approved before enabling real-money flows.
+
 ## Known scope boundaries
 
 - Cash-out is a sandbox ledger simulation. It does not disburse physical cash.
