@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.springframework.security.test.context.support.WithMockUser;
 
 @SpringBootTest
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = true)
 @Import({SecurityConfig.class, SecurityConfigAuthorizationTest.ProbeController.class})
 class SecurityConfigAuthorizationTest {
 
@@ -23,7 +23,7 @@ class SecurityConfigAuthorizationTest {
     private MockMvc mvc;
 
     // Keep the JWT filter inert so these tests isolate the configured role rules.
-    @MockBean
+    @MockitoBean
     private JwtAuthFilter jwtAuthFilter;
 
     @Test
