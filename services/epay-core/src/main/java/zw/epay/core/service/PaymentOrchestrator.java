@@ -87,7 +87,7 @@ public class PaymentOrchestrator {
         this.json = json;
     }
 
-    @Transactional(noRollbackFor = PaymentDeclinedException.class)
+    @Transactional(noRollbackFor = {PaymentDeclinedException.class, TransactionPinRejectedException.class})
     public CheckoutPaymentResponse authorize(String reference, UUID customerId, String transactionPin) {
         if (customerId == null) {
             throw new IllegalArgumentException("CUSTOMER_REQUIRED");

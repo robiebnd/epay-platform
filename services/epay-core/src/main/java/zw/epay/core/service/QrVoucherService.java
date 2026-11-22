@@ -34,7 +34,7 @@ public class QrVoucherService {
         this.passwords = passwords;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = TransactionPinRejectedException.class)
     public QrVoucherResponse create(String userNumber, String idempotencyKey, QrVoucherCreateRequest request) {
         if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 100)
             throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");

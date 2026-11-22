@@ -63,7 +63,7 @@ public class RefundService {
         this.merchants = merchants;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = TransactionPinRejectedException.class)
     public RefundResponse refund(UUID initiatorId, String paymentNumber, RefundRequest request, String idempotencyKey, String transactionPin) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");

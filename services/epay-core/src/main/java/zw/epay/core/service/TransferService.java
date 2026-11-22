@@ -44,10 +44,10 @@ public class TransferService {
   return calculateQuote(r.amount(),"USD","WALLET","EPAY_WALLET");
  }
 
- @Transactional
+ @Transactional(noRollbackFor = TransactionPinRejectedException.class)
  public TransferResponse transfer(UUID senderCustomer,TransferRequest r,String idem){ return transfer(senderCustomer,r,idem,null); }
 
- @Transactional
+ @Transactional(noRollbackFor = TransactionPinRejectedException.class)
  public TransferResponse transfer(UUID senderCustomer,TransferRequest r,String idem,String transactionPin){
   if(idem==null||idem.isBlank())throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");
   if(r==null)throw new IllegalArgumentException("REQUEST_REQUIRED");

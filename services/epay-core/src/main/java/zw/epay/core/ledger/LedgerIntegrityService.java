@@ -6,7 +6,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -32,13 +34,16 @@ public class LedgerIntegrityService {
     private static final long SEALER_LOCK_KEY = 0x6550_4159_5345_414CL; // "ePAYSEAL"
 
     private final JdbcTemplate jdbc;
+    private final TransactionTemplate tx;
     private final int settleSeconds;
     private final int batchSize;
 
     public LedgerIntegrityService(JdbcTemplate jdbc,
+                                  PlatformTransactionManager transactions,
                                   @Value("${epay.ledger.seal-settle-seconds:60}") int settleSeconds,
                                   @Value("${epay.ledger.seal-batch-size:500}") int batchSize) {
         this.jdbc = jdbc;
+        this.tx = new TransactionTemplate(transactions);
         this.settleSeconds = settleSeconds;
         this.batchSize = batchSize;
     }
@@ -46,7 +51,11 @@ public class LedgerIntegrityService {
     @Scheduled(fixedDelayString = "${epay.ledger.seal-poll-ms:30000}")
     public void sealPoll() {
         try {
-            sealPending(OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(settleSeconds));
+            // Called through a TransactionTemplate: a direct call to the @Transactional method from
+            // inside this bean would bypass the proxy and run without a transaction, releasing the
+            // advisory lock immediately and making the seal inserts non-atomic.
+            OffsetDateTime cutoff = OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(settleSeconds);
+            tx.execute(status -> sealPending(cutoff));
         } catch (RuntimeException e) {
             log.error("Ledger sealing failed", e);
         }
@@ -85,7 +94,7 @@ public class LedgerIntegrityService {
 
     @Scheduled(cron = "${epay.ledger.verify-cron:0 15 2 * * *}", zone = "UTC")
     public void nightlyVerification() {
-        IntegrityReport report = verify();
+        IntegrityReport report = tx.execute(status -> verify());
         if (report.healthy()) {
             log.info("Ledger integrity verified: {} seals, {} currencies balanced, {} wallets reconciled",
                     report.sealsVerified(), report.currenciesChecked(), report.walletsChecked());
