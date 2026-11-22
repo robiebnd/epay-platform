@@ -23,6 +23,8 @@ public class CheckoutSession {
  @PrePersist void p(){createdAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
  public void markCustomer(UUID id){this.customerId=id;}
  public void markCaptured(UUID paymentId,String riskStatus,String railStatus){this.paymentId=paymentId;this.riskStatus=riskStatus;this.railStatus=railStatus;this.status="COMPLETED";this.completedAt=OffsetDateTime.now(java.time.ZoneOffset.UTC);}
+ public void markExpired(){this.status="EXPIRED";}
+ public OffsetDateTime getExpiresAt(){return expiresAt;}
  public void markFailed(String riskStatus,String railStatus){this.riskStatus=riskStatus;this.railStatus=railStatus;this.status="FAILED";}
  public UUID getId(){return id;} public String getCheckoutReference(){return checkoutReference;} public UUID getMerchantId(){return merchantId;} public BigDecimal getAmount(){return amount;} public BigDecimal getFeeAmount(){return feeAmount;} public BigDecimal getTaxAmount(){return taxAmount;} public BigDecimal getTotalAmount(){return totalAmount;} public String getCurrencyCode(){return currencyCode;} public String getStatus(){return status;} public String getIdempotencyKey(){return idempotencyKey;} public UUID getCustomerId(){return customerId;} public UUID getPaymentId(){return paymentId;} public String getRiskStatus(){return riskStatus;} public String getRailStatus(){return railStatus;}
 }

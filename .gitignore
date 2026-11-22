@@ -29,6 +29,11 @@ Thumbs.db
 .env.*
 !.env.example
 
+# Next.js
+.next/
+out/
+next-env.d.ts.bak
+
 # Expo
 .expo/
 web-build/
@@ -36,3 +41,8 @@ web-build/
 # Local backup artifacts
 *.backup
 *.local-backup.*
+
+# Conflict and editor leftovers
+*.conflict-backup
+*.orig
+*.rej

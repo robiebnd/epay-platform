@@ -56,7 +56,7 @@ public class WithdrawalService {
         this.ledger = ledger; this.pins = pins; this.agents = agents; this.notifications = notifications;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = TransactionPinRejectedException.class)
     public WithdrawalResponse create(String userNumber, String idempotencyKey, WithdrawalCreateRequest request) {
         if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 100)
             throw new IllegalArgumentException("IDEMPOTENCY_KEY_REQUIRED");
@@ -135,7 +135,7 @@ public class WithdrawalService {
                         w.getCurrencyCode(), w.getStatus(), w.getCreatedAt(), w.getExpiresAt())).toList();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = TransactionPinRejectedException.class)
     public WithdrawalResponse redeemForAgent(String userNumber, WithdrawalRedeemRequest request) {
         if (request == null || request.withdrawalReference() == null || request.withdrawalReference().isBlank())
             throw new IllegalArgumentException("WITHDRAWAL_REFERENCE_REQUIRED");

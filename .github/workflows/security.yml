@@ -1,0 +1,85 @@
+name: Security
+on:
+  push:
+    branches: [ main, develop, "feature/**" ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    - cron: "17 3 * * 1"   # weekly, catches newly published vulnerabilities
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz \
+            | tar -xz gitleaks
+      - name: Scan history for committed secrets
+        run: ./gitleaks git --redact --verbose --exit-code 1 --config .gitleaks.toml .
+
+  migrations:
+    name: Flyway migrations are append-only
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject edits to existing migrations
+        run: |
+          base="origin/${{ github.base_ref }}"
+          dir="services/epay-core/src/main/resources/db/migration"
+          changed=$(git diff --name-status "$base"...HEAD -- "$dir" | awk '$1 != "A" {print}')
+          if [ -n "$changed" ]; then
+            echo "Applied migrations must never change. Add a new V<n>__ migration instead:"
+            echo "$changed"
+            exit 1
+          fi
+          dupes=$(ls "$dir" | sed -E 's/^(V[0-9]+)__.*/\1/' | sort | uniq -d)
+          if [ -n "$dupes" ]; then echo "Duplicate migration versions: $dupes"; exit 1; fi
+
+  sast:
+    name: Static analysis (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.119.0
+    steps:
+      - uses: actions/checkout@v4
+      # Report-only until the first baseline is triaged; then change to --error.
+      - run: semgrep scan --config p/java --config p/secrets --config p/typescript --config p/react --metrics=off
+
+  dependencies:
+    name: Dependency vulnerabilities (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      # Scan the built jar (all resolved libraries inside) rather than pom.xml, so Trivy does not
+      # have to resolve dependencies from Maven Central itself (which rate-limits CI runners).
+      - name: Build application jar
+        run: mvn -B -q -DskipTests package
+      - name: Scan jar and npm lockfiles (CRITICAL blocks)
+        run: |
+          for target in services/epay-core/target frontend/package-lock.json mobile/package-lock.json; do
+            docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs --offline-scan --scanners vuln \
+              --severity CRITICAL --ignore-unfixed --exit-code 1 "/src/$target"
+          done
+      - name: Report HIGH findings (non-blocking)
+        if: always()
+        run: |
+          for target in services/epay-core/target frontend/package-lock.json mobile/package-lock.json; do
+            docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs --offline-scan --scanners vuln \
+              --severity HIGH --ignore-unfixed --exit-code 0 "/src/$target"
+          done
