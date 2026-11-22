@@ -9,7 +9,8 @@ import java.util.UUID;
 public class Payment {
     public static final String INITIATED="INITIATED", REQUIRES_ACTION="REQUIRES_ACTION", PENDING="PENDING",
             PROCESSING="PROCESSING", COMPLETED="COMPLETED", FAILED="FAILED", REVERSED="REVERSED",
-            REFUNDED="REFUNDED", PARTIALLY_REFUNDED="PARTIALLY_REFUNDED", CANCELLED="CANCELLED";
+            REFUNDED="REFUNDED", PARTIALLY_REFUNDED="PARTIALLY_REFUNDED", CANCELLED="CANCELLED",
+            AUTHORIZED="AUTHORIZED", UNKNOWN="UNKNOWN", EXPIRED="EXPIRED", DISPUTED="DISPUTED";
 
     @Id @GeneratedValue(strategy=GenerationType.UUID) private UUID id;
     @Column(name="payment_number",nullable=false,unique=true) private String paymentNumber;
@@ -53,14 +54,20 @@ public class Payment {
     public void transitionTo(String nextStatus){
         if(nextStatus==null||nextStatus.isBlank()) throw new IllegalArgumentException("PAYMENT_STATUS_REQUIRED");
         if(status.equals(nextStatus)) return;
+        // Payment state machine v2. COMPLETED is the "succeeded" state. UNKNOWN (provider outcome not
+        // known) can only be resolved to COMPLETED or FAILED by a provider query or reconciliation.
+        // Terminal states never move back to PROCESSING.
         boolean allowed=switch(status){
-            case INITIATED -> nextStatus.equals(REQUIRES_ACTION)||nextStatus.equals(PENDING)||nextStatus.equals(PROCESSING)||nextStatus.equals(FAILED)||nextStatus.equals(CANCELLED);
-            case REQUIRES_ACTION -> nextStatus.equals(PENDING)||nextStatus.equals(FAILED)||nextStatus.equals(CANCELLED);
-            case PENDING -> nextStatus.equals(PROCESSING)||nextStatus.equals(FAILED)||nextStatus.equals(CANCELLED);
-            case PROCESSING -> nextStatus.equals(COMPLETED)||nextStatus.equals(FAILED)||nextStatus.equals(REVERSED);
-            case COMPLETED -> nextStatus.equals(PARTIALLY_REFUNDED)||nextStatus.equals(REFUNDED)||nextStatus.equals(REVERSED);
-            case PARTIALLY_REFUNDED -> nextStatus.equals(REFUNDED);
-            case FAILED,REVERSED,REFUNDED,CANCELLED -> false;
+            case INITIATED -> java.util.Set.of(REQUIRES_ACTION,PENDING,PROCESSING,FAILED,CANCELLED,EXPIRED).contains(nextStatus);
+            case REQUIRES_ACTION -> java.util.Set.of(PENDING,PROCESSING,FAILED,CANCELLED,EXPIRED).contains(nextStatus);
+            case PENDING -> java.util.Set.of(PROCESSING,FAILED,CANCELLED,EXPIRED).contains(nextStatus);
+            case PROCESSING -> java.util.Set.of(AUTHORIZED,COMPLETED,FAILED,UNKNOWN,REVERSED).contains(nextStatus);
+            case AUTHORIZED -> java.util.Set.of(COMPLETED,FAILED,CANCELLED,EXPIRED).contains(nextStatus);
+            case UNKNOWN -> java.util.Set.of(COMPLETED,FAILED).contains(nextStatus);
+            case COMPLETED -> java.util.Set.of(PARTIALLY_REFUNDED,REFUNDED,REVERSED,DISPUTED).contains(nextStatus);
+            case PARTIALLY_REFUNDED -> java.util.Set.of(REFUNDED,DISPUTED).contains(nextStatus);
+            case DISPUTED -> java.util.Set.of(COMPLETED,REFUNDED,REVERSED).contains(nextStatus);
+            case FAILED,REVERSED,REFUNDED,CANCELLED,EXPIRED -> false;
             default -> false;
         };
         if(!allowed) throw new IllegalStateException("INVALID_PAYMENT_STATE_TRANSITION");

@@ -1,12 +1,13 @@
 "use client";
 
+import {API_VERSION, Amount, formatMoney, sumAmounts} from "../lib/money";
 import {useEffect, useState} from "react";
 
 type AdminUser = {userNumber: string; userType: string; status: string; createdAt: string};
 type UserPage = {items: AdminUser[]; page: number; size: number; total: number};
 type AuditEvent = {eventId: string; actorType: string; action: string; resourceType: string; createdAt: string; correlationId?: string | null};
 type AuditPage = {items: AuditEvent[]; page: number; size: number; total: number};
-type AdminPayment = {paymentNumber: string; status: string; channel: string; paymentMethod: string; amount: number; feeAmount: number; taxAmount: number; totalAmount: number; currencyCode: string; reference?: string | null; createdAt: string; completedAt?: string | null};
+type AdminPayment = {paymentNumber: string; status: string; channel: string; paymentMethod: string; amount: Amount; feeAmount: Amount; taxAmount: Amount; totalAmount: Amount; currencyCode: string; reference?: string | null; createdAt: string; completedAt?: string | null};
 type PaymentPage = {items: AdminPayment[]; page: number; size: number; total: number};
 
 type Overview = {
@@ -42,7 +43,7 @@ export default function AdminPage() {
       const auth = JSON.parse(raw) as {token?: string};
       if (!auth.token) throw new Error("Your session is missing. Sign in again.");
       const response = await fetch("/api/backend/api/v1/admin/overview", {
-        headers: {Authorization: `Bearer ${auth.token}`}
+        headers: {Authorization: `Bearer ${auth.token}`, "E-Pay-Version": API_VERSION}
       });
       if (response.status === 401) throw new Error("Your session has expired. Sign in again.");
       if (response.status === 403) throw new Error("Access denied. This workspace requires an ADMIN role.");
@@ -50,17 +51,17 @@ export default function AdminPage() {
       const data = await response.json() as Overview;
       setOverview(data);
       const userResponse = await fetch("/api/backend/api/v1/admin/users?page=0&size=20", {
-        headers: {Authorization: `Bearer ${auth.token}`}
+        headers: {Authorization: `Bearer ${auth.token}`, "E-Pay-Version": API_VERSION}
       });
       if (!userResponse.ok) throw new Error(`Unable to load user directory (HTTP ${userResponse.status}).`);
       setUsers(await userResponse.json() as UserPage);
       const auditResponse = await fetch("/api/backend/api/v1/admin/audit-events?page=0&size=25", {
-        headers: {Authorization: `Bearer ${auth.token}`}
+        headers: {Authorization: `Bearer ${auth.token}`, "E-Pay-Version": API_VERSION}
       });
       if (!auditResponse.ok) throw new Error(`Unable to load audit events (HTTP ${auditResponse.status}).`);
       setAudit(await auditResponse.json() as AuditPage);
       const paymentResponse = await fetch("/api/backend/api/v1/admin/payments?page=0&size=25", {
-        headers: {Authorization: `Bearer ${auth.token}`}
+        headers: {Authorization: `Bearer ${auth.token}`, "E-Pay-Version": API_VERSION}
       });
       if (!paymentResponse.ok) throw new Error(`Unable to load recent payments (HTTP ${paymentResponse.status}).`);
       setPayments(await paymentResponse.json() as PaymentPage);
@@ -109,7 +110,7 @@ export default function AdminPage() {
     {!loading && payments && <section className="adminUsers">
       <div className="adminUsersHead"><div><h2>Recent payments</h2><p>Read-only payment monitoring · newest first</p></div><span>{payments.total.toLocaleString()} total</span></div>
       <div className="adminTableWrap"><table><thead><tr><th>Created</th><th>Payment number</th><th>Status</th><th>Channel / method</th><th>Amount</th><th>Fees + tax</th><th>Total</th><th>Reference</th></tr></thead>
-        <tbody>{payments.items.map(payment => <tr key={payment.paymentNumber}><td>{payment.createdAt ? new Date(payment.createdAt).toLocaleString() : "—"}</td><td>{payment.paymentNumber}</td><td><span className={payment.status.toUpperCase() === "COMPLETED" ? "adminStatus active" : "adminStatus"}>{payment.status}</span></td><td>{payment.channel} / {payment.paymentMethod}</td><td>{payment.currencyCode} {Number(payment.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>{payment.currencyCode} {(Number(payment.feeAmount)+Number(payment.taxAmount)).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>{payment.currencyCode} {Number(payment.totalAmount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td>{payment.reference || "—"}</td></tr>)}
+        <tbody>{payments.items.map(payment => <tr key={payment.paymentNumber}><td>{payment.createdAt ? new Date(payment.createdAt).toLocaleString() : "—"}</td><td>{payment.paymentNumber}</td><td><span className={payment.status.toUpperCase() === "COMPLETED" ? "adminStatus active" : "adminStatus"}>{payment.status}</span></td><td>{payment.channel} / {payment.paymentMethod}</td><td>{payment.currencyCode} {formatMoney(payment.amount, payment.currencyCode)}</td><td>{payment.currencyCode} {formatMoney(sumAmounts([payment.feeAmount, payment.taxAmount], payment.currencyCode), payment.currencyCode)}</td><td>{payment.currencyCode} {formatMoney(payment.totalAmount, payment.currencyCode)}</td><td>{payment.reference || "—"}</td></tr>)}
         {payments.items.length === 0 && <tr><td colSpan={8}>No payment records found.</td></tr>}</tbody>
       </table></div>
     </section>}

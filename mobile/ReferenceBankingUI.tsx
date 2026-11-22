@@ -1,3 +1,4 @@
+import {Amount, compareAmounts, formatMoney, parseUserAmount} from "./money";
 import React,{useEffect,useMemo,useState} from "react";
 import {ActivityIndicator,Alert,Image,KeyboardAvoidingView,Platform,Pressable,RefreshControl,ScrollView,Share,StyleSheet,View} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
@@ -11,23 +12,23 @@ import {CameraView,useCameraPermissions} from "expo-camera";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 
-type Wallet={walletNumber:string;availableBalance:number;currencyCode:string};
-type Entry={transactionNumber:string;transactionType:string;status?:string;amount:number;currencyCode:string;direction:string;reference:string;description?:string;createdAt:string};
+type Wallet={walletNumber:string;availableBalance:Amount;currencyCode:string};
+type Entry={transactionNumber:string;transactionType:string;status?:string;amount:Amount;currencyCode:string;direction:string;reference:string;description?:string;createdAt:string};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string;imageUrl?:string};
-type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
-type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
-type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
-type Withdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
-type AgentWithdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;createdAt:string;expiresAt:string};
-type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
+type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:Amount};
+type FeeQuote={amount:Amount;fee:Amount;tax:Amount;total:Amount;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
+type QrVoucher={voucherReference:string;amount:Amount;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
+type Withdrawal={withdrawalReference:string;amount:Amount;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
+type AgentWithdrawal={withdrawalReference:string;amount:Amount;currencyCode:string;status:string;createdAt:string;expiresAt:string};
+type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:Amount;feeAmount:Amount;taxAmount:Amount;totalAmount:Amount;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 type NotificationItem={id:string;title:string;message:string;category:string;resourceType?:string|null;resourceId?:string|null;read:boolean;readAt?:string|null;createdAt:string};
 type NotificationInbox={items:NotificationItem[];unreadCount:number};
 
-const money=(n:number,c="USD")=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(Number(n)||0);
+const money=(n:Amount|number|null|undefined,c="USD")=>formatMoney(n??"0",c);
 
 export default function ReferenceBankingUI({
  customer, wallet,entries,beneficiaries,busy,onSendMoney,onQuoteTransfer,onFundMoney,onSetPin,onLogout,onAddBeneficiary,onRemoveBeneficiary,onPaymentDetail,onGetFullStatement,onRefresh,onCreateQrVoucher,onClaimQrVoucher,onGetQrVouchers,onCancelQrVoucher,onCreateWithdrawal,onGetWithdrawals,onCancelWithdrawal,onGetAgentCashouts,onRedeemAgentCashout,notificationInbox,onGetNotifications,onMarkNotificationRead,onMarkAllNotificationsRead
-}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:number,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onFundMoney:(amount:number)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onCreateQrVoucher:(amount:number,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>;onCreateWithdrawal:(amount:number,pin:string,agentCode:string)=>Promise<Withdrawal>;onGetWithdrawals:()=>Promise<Withdrawal[]>;onCancelWithdrawal:(reference:string)=>Promise<Withdrawal>;onGetAgentCashouts:()=>Promise<AgentWithdrawal[]>;onRedeemAgentCashout:(reference:string,pin:string)=>Promise<Withdrawal>;notificationInbox:NotificationInbox;onGetNotifications:()=>Promise<NotificationInbox>;onMarkNotificationRead:(id:string)=>Promise<void>;onMarkAllNotificationsRead:()=>Promise<void>}){
+}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];beneficiaries:Beneficiary[];busy:boolean;onRefresh:()=>Promise<void>;onSendMoney:(recipient:string,amount:Amount,reference:string,pin:string)=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:Amount)=>Promise<FeeQuote|null>;onFundMoney:(amount:Amount)=>Promise<boolean|void>;onSetPin:(pin:string)=>Promise<boolean|void>;onLogout:()=>void;onAddBeneficiary:(walletNumber:string,nickname:string,pin:string)=>Promise<boolean|void>;onRemoveBeneficiary:(id:string,pin:string)=>Promise<boolean|void>;onPaymentDetail:(paymentNumber:string)=>Promise<PaymentDetail|null>;onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:Amount;ledgerBalance?:Amount;currencyCode?:string}>;onCreateQrVoucher:(amount:Amount,password:string,transactionPin:string,expiresInMinutes:number)=>Promise<any>;onClaimQrVoucher:(voucherReference:string,password:string)=>Promise<any>;onGetQrVouchers:()=>Promise<QrVoucher[]>;onCancelQrVoucher:(reference:string)=>Promise<any>;onCreateWithdrawal:(amount:Amount,pin:string,agentCode:string)=>Promise<Withdrawal>;onGetWithdrawals:()=>Promise<Withdrawal[]>;onCancelWithdrawal:(reference:string)=>Promise<Withdrawal>;onGetAgentCashouts:()=>Promise<AgentWithdrawal[]>;onRedeemAgentCashout:(reference:string,pin:string)=>Promise<Withdrawal>;notificationInbox:NotificationInbox;onGetNotifications:()=>Promise<NotificationInbox>;onMarkNotificationRead:(id:string)=>Promise<void>;onMarkAllNotificationsRead:()=>Promise<void>}){
  const [screen,setScreen]=useState<"home"|"send"|"transactions"|"profile"|"receipt"|"payment"|"entryReceipt"|"cards"|"fundSuccess">("home");
  const [selected,setSelected]=useState<Beneficiary|null>(null);
  const [amount,setAmount]=useState("");
@@ -41,7 +42,7 @@ export default function ReferenceBankingUI({
  const [beneficiaryName,setBeneficiaryName]=useState("");
  const [sheetPin,setSheetPin]=useState("");
  const [fundAmount,setFundAmount]=useState("");
- const [fundSuccessAmount,setFundSuccessAmount]=useState(0);
+ const [fundSuccessAmount,setFundSuccessAmount]=useState<Amount>("0");
  const [servicePanel,setServicePanel]=useState<"receive"|"scan"|"voucherCreate"|"voucherClaim"|"airtime"|"data"|"bills"|"more"|"notifications"|"voucherHistory"|"withdrawal"|"agentCashout"|null>(null);
  const [scannedVoucher,setScannedVoucher]=useState("");
  const [scannedWithdrawal,setScannedWithdrawal]=useState("");
@@ -53,13 +54,15 @@ export default function ReferenceBankingUI({
  };
 
  const sorted=useMemo(()=>beneficiaries.filter(b=>b.status==="ACTIVE"),[beneficiaries]);
- const numericAmount=Number(amount);
- const canContinue=!!selected&&Number.isFinite(numericAmount)&&numericAmount>0&&numericAmount<=(wallet?.availableBalance||0);
+ // Validated, exact amount string (null if invalid or above the available balance).
+ const validAmount=parseUserAmount(amount,wallet?.currencyCode||"USD",wallet?.availableBalance??"0");
+ const canContinue=!!selected&&validAmount!==null;
 
- const goHome=()=>{setScreen("home");setSelected(null);setAmount("");setReference("");setPin("");setReceipt(null);setDetail(null);setFundSuccessAmount(0)};
+ const goHome=()=>{setScreen("home");setSelected(null);setAmount("");setReference("");setPin("");setReceipt(null);setDetail(null);setFundSuccessAmount("0")};
  const submitPayment=async():Promise<Transfer|null>=>{
   if(!selected||!canContinue||pin.length<4)return null;
-  const result=await onSendMoney(selected.walletNumber,numericAmount,reference.trim(),pin);
+  if(!validAmount)return null;
+  const result=await onSendMoney(selected.walletNumber,validAmount,reference.trim(),pin);
   if(result){setPin("")}
   return result;
  };
@@ -73,8 +76,8 @@ export default function ReferenceBankingUI({
   if(ok){setSheet(null);setSheetPin("");setSelected(null)}
  };
  const fund=async()=>{
-  const n=Number(fundAmount);
-  if(!Number.isFinite(n)||n<=0||n>10000){Alert.alert("Invalid amount","Enter an amount between $0.01 and $10,000.");return}
+  const n=parseUserAmount(fundAmount,"USD","10000.00");
+  if(!n){Alert.alert("Invalid amount","Enter an amount between $0.01 and $10,000.");return}
   const ok=await onFundMoney(n);
   if(ok){setFundSuccessAmount(n);setSheet(null);setFundAmount("");setScreen("fundSuccess")}
  };
@@ -232,7 +235,7 @@ function AgentCashoutSheet({busy,initialReference,onClose,onScan,onLoad,onRedeem
  </View></View>;
 }
 
-function VoucherCreateSheet({busy,onClose,onHistory,onCreate}:{busy:boolean;onClose:()=>void;onHistory:()=>void;onCreate:(amount:number,password:string,pin:string,expires:number)=>Promise<any>}){
+function VoucherCreateSheet({busy,onClose,onHistory,onCreate}:{busy:boolean;onClose:()=>void;onHistory:()=>void;onCreate:(amount:Amount,password:string,pin:string,expires:number)=>Promise<any>}){
  const [amount,setAmount]=useState(""); const [password,setPassword]=useState(""); const [confirm,setConfirm]=useState(""); const [pin,setPin]=useState(""); const [expiry,setExpiry]=useState("1440"); const [created,setCreated]=useState<any>(null); const [qrDataUrl,setQrDataUrl]=useState(""); const [pdfBusy,setPdfBusy]=useState(false);
  const captureQr=(node:any)=>{
   if(!node||qrDataUrl||!created?.qrPayload)return;
@@ -259,7 +262,7 @@ function VoucherCreateSheet({busy,onClose,onHistory,onCreate}:{busy:boolean;onCl
   }catch(e:any){Alert.alert("PDF export failed",e?.message||"Unable to create voucher PDF.")}
   finally{setPdfBusy(false)}
  };
- const submit=async()=>{const n=Number(amount);if(!Number.isFinite(n)||n<=0){Alert.alert("Invalid amount","Enter a positive amount.");return}if(password.length<8||/^\d+$/.test(password)){Alert.alert("Password too weak","Use at least 8 characters, not digits only.");return}if(password!==confirm){Alert.alert("Passwords do not match","Confirm your voucher password.");return}if(pin.length<4){Alert.alert("PIN required","Enter your transaction PIN.");return}try{const result=await onCreate(n,password,pin,Number(expiry));setQrDataUrl("");setCreated(result)}catch(e:any){Alert.alert("Voucher creation failed",e.message||"Please try again.")}};
+ const submit=async()=>{const n=parseUserAmount(amount,"USD");if(!n){Alert.alert("Invalid amount","Enter a positive amount with at most 2 decimal places.");return}if(password.length<8||/^\d+$/.test(password)){Alert.alert("Password too weak","Use at least 8 characters, not digits only.");return}if(password!==confirm){Alert.alert("Passwords do not match","Confirm your voucher password.");return}if(pin.length<4){Alert.alert("PIN required","Enter your transaction PIN.");return}try{const result=await onCreate(n,password,pin,Number(expiry));setQrDataUrl("");setCreated(result)}catch(e:any){Alert.alert("Voucher creation failed",e.message||"Please try again.")}};
  return <View style={s.modalOverlay}><View style={s.serviceSheet}><View style={s.modalHandle}/><View style={s.qrHeader}><View><Text style={s.qrEyebrow}>PASSWORD-PROTECTED</Text><Text style={s.qrTitle}>{created?"Voucher ready":"Create QR voucher"}</Text></View><Pressable style={s.modalClose} onPress={onClose}><Ionicons name="close" size={20} color="#52616D"/></Pressable></View>
  {created?<><Text style={s.qrHint}>Share the QR with the recipient. Send the voucher password separately.</Text><View style={s.qrCard}><QRCode value={created.qrPayload} size={205} backgroundColor="#FFFFFF" color="#12233F" getRef={captureQr}/></View><Text style={s.qrWalletLabel}>Voucher reference</Text><Text style={s.qrWallet}>{created.voucherReference}</Text><Text style={s.qrHint}>{money(created.amount,created.currencyCode)} · Expires {new Date(created.expiresAt).toLocaleString()}</Text><Pressable style={s.qrDone} onPress={()=>Share.share({message:"e-Pay voucher "+created.voucherReference+" | "+money(created.amount,created.currencyCode)+" | QR: "+created.qrPayload+". Send the password separately."})}><Text style={s.qrDoneText}>Share Voucher</Text></Pressable><Pressable style={[s.scannerCancel,{marginTop:8,opacity:pdfBusy||!qrDataUrl?0.55:1}]} disabled={pdfBusy||!qrDataUrl} onPress={exportVoucherPdf}><Text style={s.scannerCancelText}>{pdfBusy?"Preparing PDF…":qrDataUrl?"Share / Save PDF":"Preparing QR for PDF…"}</Text></Pressable><Pressable style={s.scannerCancel} onPress={onClose}><Text style={s.scannerCancelText}>Done</Text></Pressable></>:<>
  <Text style={s.qrHint}>The amount is reserved from your wallet until claimed, cancelled or expired.</Text>
@@ -358,7 +361,7 @@ function VoucherClaimSheet({busy,initialReference,onClose,onClaim}:{busy:boolean
  <Text style={s.qrHint}>Enter the voucher password, not your e-Pay transaction PIN.</Text><Field label="Voucher reference" value={reference} onChangeText={setReference} placeholder="VCH-..." autoCapitalize="characters"/><Field label="Voucher password" value={password} onChangeText={setPassword} placeholder="Enter password" secure/>
  <Pressable style={s.qrDone} disabled={!reference.trim()||!password||busy} onPress={submit}>{busy?<ActivityIndicator color="#FFFFFF"/>:<Text style={s.qrDoneText}>Verify Password & Receive</Text>}</Pressable></>}</View></View>;
 }
-function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;onClose:()=>void;onCreate:(amount:number,pin:string,agentCode:string)=>Promise<Withdrawal>;onLoad:()=>Promise<Withdrawal[]>;onCancel:(reference:string)=>Promise<Withdrawal>}){
+function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;onClose:()=>void;onCreate:(amount:Amount,pin:string,agentCode:string)=>Promise<Withdrawal>;onLoad:()=>Promise<Withdrawal[]>;onCancel:(reference:string)=>Promise<Withdrawal>}){
  const [amount,setAmount]=useState("");
  const [agentCode,setAgentCode]=useState("");
  const [pin,setPin]=useState("");
@@ -366,8 +369,8 @@ function WithdrawalSheet({busy,onClose,onCreate,onLoad,onCancel}:{busy:boolean;o
  const [history,setHistory]=useState<Withdrawal[]|null>(null);
  const [loading,setLoading]=useState(false);
  const submit=async()=>{
-  const n=Number(amount);
-  if(!Number.isFinite(n)||n<1||n>1000||Math.round(n*100)!==n*100){Alert.alert("Invalid amount","Enter an amount from $1.00 to $1,000.00.");return}
+  const n=parseUserAmount(amount,"USD","1000.00");
+  if(!n||compareAmounts(n,"1.00")<0){Alert.alert("Invalid amount","Enter an amount from $1.00 to $1,000.00.");return}
   if(!/^\d{4,6}$/.test(pin)){Alert.alert("PIN required","Enter your 4–6 digit transaction PIN.");return}
   try{setCreated(await onCreate(n,pin,agentCode));setPin("");}
   catch(e:any){Alert.alert("Withdrawal request failed",e.message||"Please try again.")}
@@ -466,7 +469,7 @@ function DashboardAction({icon,title,onPress}:{icon:any;title:string;onPress:()=
 function DashboardTx({item}:{item:Entry}){return <View style={s.dashboardTx}><View style={s.txLogo}><Ionicons name={item.direction==="DEBIT"?"arrow-up-outline":"arrow-down-outline"} size={17} color="#FFFFFF"/></View><View style={s.txMain}><Text style={s.txTitle}>{item.reference||item.transactionType||"Transaction"}</Text><Text style={s.txSub}>{item.description||item.transactionType||"e-Pay"}</Text></View><View style={s.txRight}><Text style={s.dashboardTxAmount}>{item.direction==="DEBIT"?"-":"+"}{money(item.amount,item.currencyCode)}</Text><Text style={s.dashboardTxDate}>{new Date(item.createdAt).toLocaleDateString("en-US",{month:"short",day:"2-digit",year:"numeric"})}</Text></View></View>}
 
 
-function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,reference,setReference,pin,setPin,canContinue,busy,onBack,onAdd,onContinue,onSubmit,onRemove,onQuoteTransfer}:{wallet:Wallet|null;beneficiaries:Beneficiary[];selected:Beneficiary|null;setSelected:(b:Beneficiary)=>void;amount:string;setAmount:(v:string)=>void;reference:string;setReference:(v:string)=>void;pin:string;setPin:(v:string)=>void;canContinue:boolean;busy:boolean;onBack:()=>void;onAdd:()=>void;onContinue:()=>void;onSubmit:()=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:number)=>Promise<FeeQuote|null>;onRemove:(id:string)=>void}){
+function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,reference,setReference,pin,setPin,canContinue,busy,onBack,onAdd,onContinue,onSubmit,onRemove,onQuoteTransfer}:{wallet:Wallet|null;beneficiaries:Beneficiary[];selected:Beneficiary|null;setSelected:(b:Beneficiary)=>void;amount:string;setAmount:(v:string)=>void;reference:string;setReference:(v:string)=>void;pin:string;setPin:(v:string)=>void;canContinue:boolean;busy:boolean;onBack:()=>void;onAdd:()=>void;onContinue:()=>void;onSubmit:()=>Promise<Transfer|null>;onQuoteTransfer:(recipient:string,amount:Amount)=>Promise<FeeQuote|null>;onRemove:(id:string)=>void}){
  const [stage,setStage]=useState<"select"|"amount"|"review"|"status">("select");
  const [confirmed,setConfirmed]=useState(true);
  const [pinOpen,setPinOpen]=useState(false);
@@ -474,7 +477,7 @@ function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,re
  const [feeQuote,setFeeQuote]=useState<FeeQuote|null>(null);
  const [quoting,setQuoting]=useState(false);
  const imageUrl=selected?.imageUrl||"https://i.pravatar.cc/160?u="+encodeURIComponent(selected?.walletNumber||selected?.nickname||"epay");
- const amountValue=Number(amount);
+ const amountValue:Amount=parseUserAmount(amount,wallet?.currencyCode||"USD")??"0";
  const maskedRecipient=selected?maskWallet(selected.walletNumber):"";
  const maskedFrom=maskWallet(wallet?.walletNumber||"");
  const submit=async()=>{
@@ -497,7 +500,7 @@ function SendFlow({wallet,beneficiaries,selected,setSelected,amount,setAmount,re
    </View>
    <View style={s.reviewDetailsCard}><Line a="Transfer Amount" b={money(feeQuote?.amount??amountValue, wallet?.currencyCode||"USD")}/><Line a="Transaction Fee" b={money(feeQuote?.fee??0, wallet?.currencyCode||"USD")}/><Line a="Tax" b={money(feeQuote?.tax??0, wallet?.currencyCode||"USD")}/><Line a="Total" b={money(feeQuote?.total??amountValue, wallet?.currencyCode||"USD")} strong/><Line a="Delivery Speed" b="Instant"/><Line a="Note" b={reference.trim()||"Personal Gift"}/></View>
    <Pressable style={s.confirmCheckRow} onPress={()=>setConfirmed(!confirmed)}><View style={[s.confirmCheck,confirmed&&s.confirmCheckOn]}>{confirmed&&<Ionicons name="checkmark" size={13} color="#FFFFFF"/>}</View><Text style={s.confirmCheckText}>I confirm all details are correct and authorize this transfer</Text></Pressable>
-   <Primary title={"Confirm & Send "+money(amountValue, wallet?.currencyCode||"USD")+"  →"} busy={busy} disabled={!confirmed||amountValue<=0||!feeQuote} onPress={submit}/>
+   <Primary title={"Confirm & Send "+money(amountValue, wallet?.currencyCode||"USD")+"  →"} busy={busy} disabled={!confirmed||compareAmounts(amountValue,"0")<=0||!feeQuote} onPress={submit}/>
   </ScrollView>
   {pinOpen&&<Sheet title="Authorize Transfer" onClose={()=>setPinOpen(false)}><Text style={s.sheetHint}>Enter your transaction PIN to authorize this transfer.</Text><Field label="Transaction PIN" value={pin} onChangeText={setPin} placeholder="••••" secure keyboardType="number-pad" maxLength={6}/><Primary title="Authorize & Send" busy={busy} disabled={pin.length<4} onPress={submit}/></Sheet>}
  </View>;
@@ -621,7 +624,7 @@ function Transactions({entries,beneficiaries,refreshing,onRefresh,onBack,onSend,
  </ScrollView>;
 }
 
-function Profile({customer,wallet,entries,onGetFullStatement,onBack,onLogout,onSetPin}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:number;ledgerBalance?:number;currencyCode?:string}>;onBack:()=>void;onLogout:()=>void;onSetPin:()=>void;}){
+function Profile({customer,wallet,entries,onGetFullStatement,onBack,onLogout,onSetPin}:{customer:{firstName:string;lastName:string;customerNumber:string}|null;wallet:Wallet|null;entries:Entry[];onGetFullStatement:()=>Promise<{entries:Entry[];availableBalance?:Amount;ledgerBalance?:Amount;currencyCode?:string}>;onBack:()=>void;onLogout:()=>void;onSetPin:()=>void;}){
  const [profileImage,setProfileImage]=useState("");
  const [detailsOpen,setDetailsOpen]=useState(false);
  const [supportOpen,setSupportOpen]=useState(false);
@@ -827,7 +830,7 @@ function CardsScreen({wallet,entries,onBack,onTransactions}:{wallet:Wallet|null;
   {setting&&<View style={s.cardsModal}><Pressable style={s.cardsModalBackdrop} onPress={()=>setSetting(null)}/><View style={s.cardsModalSheet}><View style={s.cardsModalHead}><Text style={s.cardsModalTitle}>{setting==="limit"?"Card limit":"Card details & settings"}</Text><Pressable onPress={()=>setSetting(null)}><Ionicons name="close" size={23} color="#52627A"/></Pressable></View>{setting==="limit"?<><Text style={s.cardsModalHint}>Set a display-only spending limit for this prototype.</Text><Text style={s.cardsInputLabel}>Daily limit ({wallet?.currencyCode||"USD"})</Text><TextInput value={limit} onChangeText={setLimit} keyboardType="decimal-pad" style={s.cardsLimitInput} placeholder="1000.00"/><Pressable style={s.cardsSaveButton} onPress={()=>setSetting(null)}><Text style={s.cardsSaveText}>Save limit</Text></Pressable></>:<><Text style={s.cardsModalHint}>This is a wallet summary. A real card issuer integration is not connected.</Text><View style={s.cardInfoRow}><Text style={s.cardInfoLabel}>Currency</Text><Text style={s.cardInfoValue}>{wallet?.currencyCode||"USD"}</Text></View><View style={s.cardInfoRowLast}><Text style={s.cardInfoLabel}>Wallet</Text><Text style={s.cardInfoValue}>{wallet?.walletNumber||"Unavailable"}</Text></View></>}</View></View>}
  </View>;
 }
-function TopUpSuccess({wallet,amount,onBack}:{wallet:Wallet|null;amount:number;onBack:()=>void}){
+function TopUpSuccess({wallet,amount,onBack}:{wallet:Wallet|null;amount:Amount;onBack:()=>void}){
  const [busy,setBusy]=useState(false);
  const createdAt=new Date().toLocaleString("en-US",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
  const currency=wallet?.currencyCode||"USD";

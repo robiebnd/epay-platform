@@ -167,6 +167,22 @@ public class LedgerIntegrityService {
                 """).forEach(r -> problems.add("WALLET_PROJECTION_MISMATCH " + r.get("wallet_number")
                 + " projection=" + r.get("ledger_balance") + " ledger=" + r.get("ledger")));
 
+        // 5. Held balances equal the sum of active holds, and available + held never exceeds ledger.
+        jdbc.queryForList("""
+                select w.wallet_number, b.held_balance, coalesce(sum(h.amount), 0) as holds
+                from epay_wallet.wallets w
+                join epay_wallet.wallet_balances b on b.wallet_id = w.id
+                left join epay_wallet.wallet_holds h on h.wallet_id = w.id and h.status = 'ACTIVE'
+                group by w.id, w.wallet_number, b.held_balance
+                having b.held_balance <> coalesce(sum(h.amount), 0)
+                """).forEach(r -> problems.add("HELD_BALANCE_MISMATCH " + r.get("wallet_number")
+                + " held=" + r.get("held_balance") + " holds=" + r.get("holds")));
+        jdbc.queryForList("""
+                select w.wallet_number from epay_wallet.wallets w
+                join epay_wallet.wallet_balances b on b.wallet_id = w.id
+                where b.available_balance + b.held_balance <> b.ledger_balance
+                """).forEach(r -> problems.add("AVAILABLE_PLUS_HELD_NOT_LEDGER " + r.get("wallet_number")));
+
         Integer unsealedOld = jdbc.queryForObject("""
                 select count(*) from epay_ledger.journal_entries j
                 where not exists (select 1 from epay_ledger.journal_seals s where s.journal_entry_id = j.id)

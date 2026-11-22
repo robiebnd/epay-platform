@@ -47,25 +47,51 @@ public class OtpService {
         return challenge.getId();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = OtpRejectedException.class)
     public void verify(String userNumber,UUID challengeId,String code){
-        var user=users.findByUserNumber(userNumber).orElseThrow(()->new IllegalArgumentException("USER_NOT_FOUND"));
-        var c=challenges.findById(challengeId).orElseThrow(()->new IllegalArgumentException("OTP_NOT_FOUND"));
-        if(!c.getStatus().equals("PENDING")||!c.getUserId().equals(user.getId())) throw new IllegalArgumentException("OTP_NOT_VALID");
-        if(c.getExpiresAt().isBefore(OffsetDateTime.now(ZoneOffset.UTC))) throw new IllegalArgumentException("OTP_EXPIRED");
-        if(code==null||!encoder.matches(code,c.getCodeHash())){c.failAttempt();challenges.save(c);throw new IllegalArgumentException(c.getStatus().equals("LOCKED")?"OTP_LOCKED":"INVALID_OTP");}
-        c.verify();challenges.save(c);
-        contacts.findById(c.getContactId()).orElseThrow(()->new IllegalStateException("OTP_CONTACT_NOT_FOUND")).verify();
+        verifyChallenge(userNumber,challengeId,code,null,null);
     }
 
-    @Transactional
+    /**
+     * Verifies a code issued for a specific purpose (for example TRANSFER_CONFIRM). A code issued for
+     * anything else, such as login, is refused before it is consumed.
+     */
+    @Transactional(noRollbackFor = OtpRejectedException.class)
+    public void verifyForPurpose(String userNumber,UUID challengeId,String code,String purpose){
+        verifyChallenge(userNumber,challengeId,code,normalizePurpose(purpose),null);
+    }
+
+    @Transactional(noRollbackFor = OtpRejectedException.class)
     public void verifyAndTrustDevice(String userNumber,UUID challengeId,String code,String deviceIdentifier){
-        verify(userNumber,challengeId,code);
+        if(deviceIdentifier==null||deviceIdentifier.isBlank()) throw new OtpRejectedException("OTP_DEVICE_MISMATCH");
+        verifyChallenge(userNumber,challengeId,code,"DEVICE_LOGIN",deviceIdentifier);
         var user=users.findByUserNumber(userNumber).orElseThrow(()->new IllegalArgumentException("USER_NOT_FOUND"));
-        var challenge=challenges.findById(challengeId).orElseThrow(()->new IllegalArgumentException("OTP_NOT_FOUND"));
-        if(!"DEVICE_LOGIN".equals(challenge.getPurpose())||!deviceIdentifier.equals(challenge.getDeviceIdentifier())) throw new IllegalArgumentException("OTP_DEVICE_MISMATCH");
         var device=devices.findByUserIdAndDeviceIdentifier(user.getId(),deviceIdentifier).orElseThrow(()->new IllegalArgumentException("DEVICE_NOT_FOUND"));
         device.trust(); device.touch(); devices.save(device);
+    }
+
+    /**
+     * Shared verification. Failed attempts are saved and the exception does not roll them back, so
+     * the five-attempt limit is enforced (previously the counter was rolled back with the error,
+     * allowing unlimited guesses at a six-digit code). Purpose and device are checked before the
+     * code, so a code for one purpose can never be spent on another.
+     */
+    private void verifyChallenge(String userNumber,UUID challengeId,String code,String purpose,String deviceIdentifier){
+        var user=users.findByUserNumber(userNumber).orElseThrow(()->new IllegalArgumentException("USER_NOT_FOUND"));
+        if(challengeId==null) throw new OtpRejectedException("OTP_NOT_FOUND");
+        var c=challenges.findById(challengeId).orElseThrow(()->new OtpRejectedException("OTP_NOT_FOUND"));
+        if(!c.getUserId().equals(user.getId())) throw new OtpRejectedException("OTP_NOT_VALID");
+        if(purpose!=null&&!purpose.equals(c.getPurpose())) throw new OtpRejectedException("OTP_PURPOSE_MISMATCH");
+        if(deviceIdentifier!=null&&!deviceIdentifier.equals(c.getDeviceIdentifier())) throw new OtpRejectedException("OTP_DEVICE_MISMATCH");
+        if("LOCKED".equals(c.getStatus())) throw new OtpRejectedException("OTP_LOCKED");
+        if(!"PENDING".equals(c.getStatus())) throw new OtpRejectedException("OTP_NOT_VALID");
+        if(c.getExpiresAt().isBefore(OffsetDateTime.now(ZoneOffset.UTC))) throw new OtpRejectedException("OTP_EXPIRED");
+        if(code==null||!encoder.matches(code,c.getCodeHash())){
+            c.failAttempt();challenges.save(c);
+            throw new OtpRejectedException("LOCKED".equals(c.getStatus())?"OTP_LOCKED":"INVALID_OTP");
+        }
+        c.verify();challenges.save(c);
+        contacts.findById(c.getContactId()).orElseThrow(()->new IllegalStateException("OTP_CONTACT_NOT_FOUND")).verify();
     }
 
     private String validateDevCode(String code){
