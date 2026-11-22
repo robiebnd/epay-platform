@@ -65,6 +65,49 @@ public class WalletBalance {
         updatedAt = OffsetDateTime.now(java.time.ZoneOffset.UTC);
     }
 
+    public BigDecimal getHeldBalance() {
+        return heldBalance;
+    }
+
+    /** Reserves funds: available goes down, held goes up, the ledger balance is unchanged. */
+    public void hold(BigDecimal a) {
+        requirePositive(a);
+        if (availableBalance.compareTo(a) < 0) {
+            throw new IllegalStateException("INSUFFICIENT_FUNDS");
+        }
+        availableBalance = availableBalance.subtract(a);
+        heldBalance = heldBalance.add(a);
+        updatedAt = OffsetDateTime.now(java.time.ZoneOffset.UTC);
+    }
+
+    /** Returns reserved funds to available. */
+    public void releaseHold(BigDecimal a) {
+        requirePositive(a);
+        if (heldBalance.compareTo(a) < 0) {
+            throw new IllegalStateException("HOLD_EXCEEDS_HELD_BALANCE");
+        }
+        heldBalance = heldBalance.subtract(a);
+        availableBalance = availableBalance.add(a);
+        updatedAt = OffsetDateTime.now(java.time.ZoneOffset.UTC);
+    }
+
+    /** Spends reserved funds: the caller posts the matching ledger debit in the same transaction. */
+    public void captureHold(BigDecimal a) {
+        requirePositive(a);
+        if (heldBalance.compareTo(a) < 0 || ledgerBalance.compareTo(a) < 0) {
+            throw new IllegalStateException("HOLD_EXCEEDS_HELD_BALANCE");
+        }
+        heldBalance = heldBalance.subtract(a);
+        ledgerBalance = ledgerBalance.subtract(a);
+        updatedAt = OffsetDateTime.now(java.time.ZoneOffset.UTC);
+    }
+
+    private static void requirePositive(BigDecimal a) {
+        if (a == null || a.signum() <= 0) {
+            throw new IllegalArgumentException("INVALID_AMOUNT");
+        }
+    }
+
     public void debit(BigDecimal a) {
         if (availableBalance.compareTo(a) < 0) {
             throw new IllegalStateException("INSUFFICIENT_FUNDS");
