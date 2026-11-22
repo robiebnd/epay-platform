@@ -66,6 +66,7 @@ public class OutboundTransferStore {
     private final ObjectMapper json;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public OutboundTransferStore(OutboundTransferRepository transfers, OutboundTransferEventRepository history,
                                  PaymentRepository locks, WalletLookupRepository wallets,
                                  LedgerAccountRepository accounts, LedgerPostingService ledger,
