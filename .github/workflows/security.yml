@@ -61,12 +61,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Scan Maven and npm lockfiles (CRITICAL blocks)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      # Scan the built jar (all resolved libraries inside) rather than pom.xml, so Trivy does not
+      # have to resolve dependencies from Maven Central itself (which rate-limits CI runners).
+      - name: Build application jar
+        run: mvn -B -q -DskipTests package
+      - name: Scan jar and npm lockfiles (CRITICAL blocks)
         run: |
-          docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs --scanners vuln \
-            --severity CRITICAL --ignore-unfixed --exit-code 1 /src
+          for target in services/epay-core/target frontend/package-lock.json mobile/package-lock.json; do
+            docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs --offline-scan --scanners vuln \
+              --severity CRITICAL --ignore-unfixed --exit-code 1 "/src/$target"
+          done
       - name: Report HIGH findings (non-blocking)
         if: always()
         run: |
-          docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs --scanners vuln \
-            --severity HIGH --ignore-unfixed --exit-code 0 /src
+          for target in services/epay-core/target frontend/package-lock.json mobile/package-lock.json; do
+            docker run --rm -v "$PWD:/src" aquasec/trivy:latest fs --offline-scan --scanners vuln \
+              --severity HIGH --ignore-unfixed --exit-code 0 "/src/$target"
+          done
