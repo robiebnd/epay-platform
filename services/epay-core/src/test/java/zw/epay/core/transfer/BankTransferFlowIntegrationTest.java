@@ -66,7 +66,7 @@ class BankTransferFlowIntegrationTest {
     void customerWithFunds() {
         rails.register(new SandboxBankRail(railClock));
         String phone = "+26377" + (1_000_000 + ThreadLocalRandom.current().nextInt(8_999_999));
-        var registered = registration.register("Tendai", null, "Moyo", "Str0ng!Passw0rd#2026", "ZW", "ZW", phone, encoder);
+        var registered = registration.register("Tendai", null, "Moyo", "Str0ng!Passw0rd#2026", "ZWE", "ZWE", phone, encoder);
         customerId = registered.customerId();
         userNumber = registered.userNumber();
         UUID userId = users.findByUserNumber(userNumber).orElseThrow().getId();
