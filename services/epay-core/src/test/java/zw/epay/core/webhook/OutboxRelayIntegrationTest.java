@@ -13,7 +13,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Runs the relay against PostgreSQL so the SKIP LOCKED claim queries are exercised for real. */
-@SpringBootTest(properties = {"epay.outbox.poll-ms=3600000", "epay.webhooks.poll-ms=3600000"})
+@SpringBootTest
 class OutboxRelayIntegrationTest {
 
     @Autowired OutboxRelay relay;

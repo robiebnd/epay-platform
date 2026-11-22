@@ -65,8 +65,8 @@ public class SecurityConfig {
                 .cors(cors -> {})
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(e -> e
-                        .authenticationEntryPoint((request,response,ex) -> response.sendError(401, "UNAUTHORIZED"))
-                        .accessDeniedHandler((request,response,ex) -> response.sendError(403, "FORBIDDEN"))
+                        .authenticationEntryPoint((request,response,ex) -> writeProblem(request, response, 401, "UNAUTHORIZED"))
+                        .accessDeniedHandler((request,response,ex) -> writeProblem(request, response, 403, "FORBIDDEN"))
                 )
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
@@ -86,5 +86,19 @@ public class SecurityConfig {
                 )
                 .addFilterBefore(jwt, UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    /** Security errors use the same RFC 9457 problem format as the rest of the API. */
+    static void writeProblem(jakarta.servlet.http.HttpServletRequest request,
+                             jakarta.servlet.http.HttpServletResponse response,
+                             int status, String code) throws java.io.IOException {
+        response.setStatus(status);
+        response.setContentType("application/problem+json");
+        String requestId = zw.epay.core.web.RequestIdFilter.current(request);
+        String title = "UNAUTHORIZED".equals(code) ? "Unauthorized" : "Forbidden";
+        response.getWriter().write("{\"type\":\"https://docs.epay.co.zw/errors/" + code.toLowerCase()
+                + "\",\"title\":\"" + title + "\",\"status\":" + status + ",\"code\":\"" + code
+                + "\",\"request_id\":" + (requestId == null ? "null" : "\"" + requestId + "\"")
+                + ",\"error\":\"" + code + "\"}");
     }
 }
