@@ -77,10 +77,15 @@ class PaymentOrchestratorTest {
         balance = new WalletBalance(walletId);
         when(balances.findByWalletIdForUpdate(walletId)).thenReturn(Optional.of(balance));
 
-        when(accounts.findByOwnerIdAndCurrencyCode(customerId, "USD")).thenReturn(Optional.of(account(customerAccountId)));
-        when(accounts.findByOwnerIdAndCurrencyCode(merchantId, "USD")).thenReturn(Optional.of(account(merchantAccountId)));
-        when(accounts.findByAccountNumber("EPAY-FEE-USD")).thenReturn(Optional.of(account(feeAccountId)));
-        when(accounts.findByAccountNumber("EPAY-TAX-USD")).thenReturn(Optional.of(account(taxAccountId)));
+        // Build account mocks before stubbing the repository (nested stubbing is not allowed).
+        LedgerAccount customerAccount = account(customerAccountId);
+        LedgerAccount merchantAccount = account(merchantAccountId);
+        LedgerAccount feeAccount = account(feeAccountId);
+        LedgerAccount taxAccount = account(taxAccountId);
+        when(accounts.findByOwnerIdAndCurrencyCode(customerId, "USD")).thenReturn(Optional.of(customerAccount));
+        when(accounts.findByOwnerIdAndCurrencyCode(merchantId, "USD")).thenReturn(Optional.of(merchantAccount));
+        when(accounts.findByAccountNumber("EPAY-FEE-USD")).thenReturn(Optional.of(feeAccount));
+        when(accounts.findByAccountNumber("EPAY-TAX-USD")).thenReturn(Optional.of(taxAccount));
 
         when(risk.evaluate(any(), any(), any(), anyString()))
                 .thenReturn(new RiskService.RiskDecision("LOW", 0, "NORMAL", null));
