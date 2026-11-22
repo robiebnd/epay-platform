@@ -1,0 +1,14 @@
+# Gitleaks configuration: default rules, plus allow-listing of documented local-only values.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented development-only placeholders (refused at startup outside local/test/ci/sandbox)"
+regexes = [
+  '''change-this-development-secret-to-a-long-random-value''',
+  '''epay_dev_password''',
+]
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)package-lock\.json$''',
+]
