@@ -23,6 +23,7 @@ server:
     include-stacktrace: never
 
 epay:
+  environment: ${EPAY_ENVIRONMENT:production}
   otp:
     # Must be explicitly configured for production (for example: twilio).
     # No fixed development OTP is permitted by this profile.

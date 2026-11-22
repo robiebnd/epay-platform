@@ -55,7 +55,7 @@ These are **engineering foundations, not a claim of production readiness**. Prov
 
 Requirements:
 
-- Java 17
+- Java 21
 - Maven
 - Docker Desktop
 

@@ -20,6 +20,9 @@ spring:
 server:
   port: 8090
 epay:
+  # Where this instance runs: local | test | ci | sandbox | pilot | production.
+  # Anything other than local/test/ci/sandbox refuses to start with development defaults.
+  environment: ${EPAY_ENVIRONMENT:local}
   otp:
     # Development defaults to a fixed local OTP. Set EPAY_OTP_DELIVERY_MODE=twilio only when explicitly testing SMS delivery.
     # Never use dev mode in a deployed environment; credentials belong only in the backend environment.

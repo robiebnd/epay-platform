@@ -558,7 +558,7 @@ function Onboarding({onDone}:{onDone:()=>void}){
   </View>
  </SafeAreaView>
 }
-function WelcomePersonVisual(){return <Image source={require("./assets/welcome-person.jpg.jpg")} resizeMode="cover" style={{width:"100%",height:"100%"}} accessibilityLabel="e-Pay welcome: woman using her phone"/>}
+function WelcomePersonVisual(){return <Image source={require("./assets/welcome-person.jpg")} resizeMode="cover" style={{width:"100%",height:"100%"}} accessibilityLabel="e-Pay welcome: woman using her phone"/>}
 function WelcomeCardVisual(){return <View style={{flex:1,width:"100%",alignItems:"center",justifyContent:"center",paddingHorizontal:18,paddingVertical:12,backgroundColor:"#D7E8FF"}}>
  <Image source={require("./assets/payment-card.jpg")} resizeMode="contain" style={{width:"100%",height:undefined,aspectRatio:1.45,maxHeight:340}} accessibilityLabel="e-Pay payment card"/>
  </View>}
