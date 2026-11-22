@@ -11,6 +11,7 @@ import zw.epay.core.repository.LedgerTransactionRepository;
 import zw.epay.core.repository.LedgerAccountRepository;
 
 import java.math.BigDecimal;
+import zw.epay.core.money.MoneyRules;
 import java.util.UUID;
 
 @Service
@@ -45,7 +46,6 @@ public class LedgerPostingService {
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException("INVALID_AMOUNT");
         }
-        if (amount.scale() > 6) throw new IllegalArgumentException("AMOUNT_SCALE_EXCEEDED");
         if (transactionType == null || transactionType.isBlank()) throw new IllegalArgumentException("TRANSACTION_TYPE_REQUIRED");
         if (entryType == null || entryType.isBlank()) throw new IllegalArgumentException("ENTRY_TYPE_REQUIRED");
 
@@ -91,9 +91,8 @@ public class LedgerPostingService {
                     || postingLine.amount() == null || postingLine.amount().signum() <= 0) {
                 throw new IllegalArgumentException("INVALID_LEDGER_LINE");
             }
-            if (postingLine.amount().scale() > 6) {
-                throw new IllegalArgumentException("AMOUNT_SCALE_EXCEEDED");
-            }
+            // Ledger lines may never carry fractions of the currency's minor unit.
+            MoneyRules.requirePrecision(postingLine.amount(), currencyCode);
             if (!"DEBIT".equals(postingLine.direction()) && !"CREDIT".equals(postingLine.direction())) {
                 throw new IllegalArgumentException("INVALID_LEDGER_DIRECTION");
             }
