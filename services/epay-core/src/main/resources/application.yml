@@ -28,6 +28,8 @@ epay:
     # Never use dev mode in a deployed environment; credentials belong only in the backend environment.
     delivery-mode: ${EPAY_OTP_DELIVERY_MODE:dev}
     dev-code: ${EPAY_OTP_DEV_CODE:123456}
+  # Leave empty locally (a development key is derived). Required outside local/test/ci/sandbox.
+  data-encryption-key: ${EPAY_DATA_ENCRYPTION_KEY:}
   jwt:
     secret: ${EPAY_JWT_SECRET:change-this-development-secret-to-a-long-random-value}
     access-expiration-seconds: ${EPAY_JWT_ACCESS_EXPIRATION_SECONDS:900}

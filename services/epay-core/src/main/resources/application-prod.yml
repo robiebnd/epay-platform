@@ -29,6 +29,8 @@ epay:
     # No fixed development OTP is permitted by this profile.
     delivery-mode: ${EPAY_OTP_DELIVERY_MODE}
     dev-code: ${EPAY_OTP_DEV_CODE:}
+  # 32 random bytes, base64. Encrypts recoverable secrets such as webhook signing keys.
+  data-encryption-key: ${EPAY_DATA_ENCRYPTION_KEY}
   jwt:
     # Must be a strong, unique secret supplied by the deployment environment.
     secret: ${EPAY_JWT_SECRET}

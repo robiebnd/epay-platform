@@ -32,12 +32,20 @@ public class DeploymentSafetyGuard implements InitializingBean {
     private final String jwtSecret;
     private final String otpDeliveryMode;
     private final String otpDevCode;
+    private final String dataEncryptionKey;
 
+    public DeploymentSafetyGuard(String environment, String jwtSecret, String otpDeliveryMode, String otpDevCode) {
+        this(environment, jwtSecret, otpDeliveryMode, otpDevCode, "configured-in-test");
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
     public DeploymentSafetyGuard(
             @Value("${epay.environment:local}") String environment,
             @Value("${epay.jwt.secret:}") String jwtSecret,
             @Value("${epay.otp.delivery-mode:}") String otpDeliveryMode,
-            @Value("${epay.otp.dev-code:}") String otpDevCode) {
+            @Value("${epay.otp.dev-code:}") String otpDevCode,
+            @Value("${epay.data-encryption-key:}") String dataEncryptionKey) {
+        this.dataEncryptionKey = dataEncryptionKey == null ? "" : dataEncryptionKey.trim();
         this.environment = environment == null ? "" : environment.trim().toLowerCase(Locale.ROOT);
         this.jwtSecret = jwtSecret == null ? "" : jwtSecret;
         this.otpDeliveryMode = otpDeliveryMode == null ? "" : otpDeliveryMode.trim().toLowerCase(Locale.ROOT);
@@ -72,6 +80,9 @@ public class DeploymentSafetyGuard implements InitializingBean {
         }
         if (!otpDevCode.isBlank()) {
             problems.add("EPAY_OTP_DEV_CODE must not be set");
+        }
+        if (dataEncryptionKey.isBlank()) {
+            problems.add("EPAY_DATA_ENCRYPTION_KEY must be set (32 random bytes, base64)");
         }
         return problems;
     }
