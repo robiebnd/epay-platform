@@ -2,6 +2,7 @@ package zw.epay.core.security;
 
 import jakarta.servlet.DispatcherType;
 import org.springframework.core.annotation.Order;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,6 +17,18 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    /**
+     * JwtAuthFilter is a Spring bean, so Spring Boot would also register it as a plain servlet
+     * filter that runs before (and outside) the Spring Security chain. It must only run inside the
+     * security chain, where it is added explicitly below.
+     */
+    @Bean
+    FilterRegistrationBean<JwtAuthFilter> jwtAuthFilterServletRegistration(JwtAuthFilter filter) {
+        FilterRegistrationBean<JwtAuthFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
 
     @Bean
     PasswordEncoder passwordEncoder() {

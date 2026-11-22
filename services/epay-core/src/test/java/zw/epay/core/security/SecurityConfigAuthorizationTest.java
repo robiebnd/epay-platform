@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,9 +33,9 @@ class SecurityConfigAuthorizationTest {
                 .build();
     }
 
-    // Keep the JWT filter inert so these tests isolate the configured role rules.
-    @MockitoBean
-    private JwtAuthFilter jwtAuthFilter;
+    // The real JwtAuthFilter is used: with no Authorization header it passes the request through
+    // unchanged, so these tests exercise the configured role rules. (A Mockito mock of the filter
+    // never calls chain.doFilter, which short-circuits every request with an empty 200.)
 
     @Test
     @WithMockUser(roles = "CUSTOMER")
@@ -72,6 +71,19 @@ class SecurityConfigAuthorizationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    @WithMockUser(roles = "CUSTOMER")
+    void customerCannotAccessRiskEndpoints() throws Exception {
+        mvc.perform(get("/api/v1/risk/security-probe"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anonymousRequestToSettlementIsUnauthorized() throws Exception {
+        mvc.perform(get("/api/v1/settlement/security-probe"))
+                .andExpect(status().isUnauthorized());
+    }
+
     @RestController
     static class ProbeController {
         @GetMapping("/api/v1/admin/security-probe")
@@ -81,6 +93,11 @@ class SecurityConfigAuthorizationTest {
 
         @GetMapping("/api/v1/settlement/security-probe")
         String settlementProbe() {
+            return "ok";
+        }
+
+        @GetMapping("/api/v1/risk/security-probe")
+        String riskProbe() {
             return "ok";
         }
     }
