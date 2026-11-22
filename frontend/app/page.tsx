@@ -1,14 +1,15 @@
 "use client";
 
 import {FormEvent, useEffect, useMemo, useState} from "react";
+import {API_VERSION, Amount, formatMoney, parseUserAmount, sumAmounts} from "./lib/money";
 
 // Keep browser requests same-origin; Next.js proxies them to Spring Boot.
 // Backend host is configured server-side with EPAY_BACKEND_URL in next.config.mjs.
 const API = "/api/backend";
 type Screen = "login"|"register"|"verify"|"dashboard";
-type Wallet = {walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
-type StatementEntry = {transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
-type Statement = {currencyCode:string;ledgerBalance:number;availableBalance:number;entries:StatementEntry[];hasNext:boolean};
+type Wallet = {walletNumber:string;currencyCode:string;ledgerBalance:Amount;availableBalance:Amount;status:string};
+type StatementEntry = {transactionNumber:string;transactionType:string;status:string;direction:string;amount:Amount;currencyCode:string;reference:string;description:string;createdAt:string};
+type Statement = {currencyCode:string;ledgerBalance:Amount;availableBalance:Amount;entries:StatementEntry[];hasNext:boolean};
 type Auth = {token:string;userNumber:string;displayName?:string};
 type CustomerProfile = {firstName?:string|null;lastName?:string|null;customerNumber?:string|null};
 
@@ -23,6 +24,8 @@ function isValidE164(value:string){return /^\+[1-9]\d{7,14}$/.test(value);}
 async function api(path:string, init:RequestInit={}, token?:string){
   const headers = new Headers(init.headers);
   headers.set("Content-Type","application/json");
+  // Opt in to the dated API version: amounts arrive as exact decimal strings.
+  headers.set("E-Pay-Version",API_VERSION);
   if(token) headers.set("Authorization",`Bearer ${token}`);
   let res:Response;
   try {
@@ -34,14 +37,15 @@ async function api(path:string, init:RequestInit={}, token?:string){
   let body:any={};
   try { body=raw?JSON.parse(raw):{} } catch { body={message:raw}; }
   if(!res.ok){
-    const detail = body.error || body.message || body.detail || (typeof raw === "string" && raw.trim() && !raw.trimStart().startsWith("<") ? raw.trim() : "");
+    const detail = body.code || body.error || body.message || body.detail || (typeof raw === "string" && raw.trim() && !raw.trimStart().startsWith("<") ? raw.trim() : "");
     const message = detail || `The API returned HTTP ${res.status} for ${path}. Check that the latest Spring Boot backend is running on port 8090 and that its registration endpoint is public.`;
     throw new Error(message);
   }
   return body;
 }
-function money(n:number,c="USD"){return new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(n||0)}
+function money(n:Amount|number|null|undefined,c="USD"){return formatMoney(n??"0",c)}
 function idempotency(){return crypto.randomUUID()}
+function requireAmount(input:string){const a=parseUserAmount(input,"USD");if(!a)throw new Error("Enter a valid amount with at most 2 decimal places.");return a}
 function getDeviceIdentifier(){
   const key="epay_device_identifier";
   let identifier=localStorage.getItem(key);
@@ -154,21 +158,21 @@ export default function Home(){
   async function fundWallet(e:FormEvent){
     e.preventDefault();if(!auth)return;setLoading(true);setNotice(null);
     try{
-      const r=await api("/api/v1/sandbox/funding",{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({amount:Number(fund),currencyCode:"USD",reference:"Sandbox funding"})},auth.token);
+      const r=await api("/api/v1/sandbox/funding",{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({amount:requireAmount(fund),currencyCode:"USD",reference:"Sandbox funding"})},auth.token);
       setShowFund(false);setFund("100");setNotice({type:"success",text:`Funded ${money(r.amount)}. Transaction ${r.transactionNumber} completed.`});await refresh();
     }catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
   }
   async function sendMoney(e:FormEvent){
     e.preventDefault();if(!auth)return;setLoading(true);setNotice(null);
     try{
-      const r=await api("/api/v1/transfers",{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({recipientWalletNumber:transfer.recipientWalletNumber,amount:Number(transfer.amount),currencyCode:"USD",reference:transfer.reference||"Wallet transfer"})},auth.token);
+      const r=await api("/api/v1/transfers",{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({recipientWalletNumber:transfer.recipientWalletNumber,amount:requireAmount(transfer.amount),currencyCode:"USD",reference:transfer.reference||"Wallet transfer"})},auth.token);
       setShowSend(false);setTransfer({recipientWalletNumber:"",amount:"",reference:""});setNotice({type:"success",text:`Sent ${money(r.amount)} successfully. Payment ${r.paymentNumber}.`});await refresh();
     }catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
   }
   async function makeRefund(e:FormEvent){
     e.preventDefault();if(!auth)return;setLoading(true);setNotice(null);
     try{
-      const r=await api(`/api/v1/payments/${encodeURIComponent(refund.paymentNumber)}/refunds`,{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({amount:Number(refund.amount),currencyCode:"USD",reason:refund.reason})},auth.token);
+      const r=await api(`/api/v1/payments/${encodeURIComponent(refund.paymentNumber)}/refunds`,{method:"POST",headers:{"Idempotency-Key":idempotency()},body:JSON.stringify({amount:requireAmount(refund.amount),currencyCode:"USD",reason:refund.reason})},auth.token);
       setShowRefund(false);setRefund({paymentNumber:"",amount:"",reason:"Customer requested refund"});setNotice({type:"success",text:`Refund ${r.refundNumber} completed. Remaining refundable: ${money(r.remainingRefundableAmount)}.`});await refresh();
     }catch(e:any){setNotice({type:"error",text:e.message})}finally{setLoading(false)}
   }
@@ -219,7 +223,7 @@ export default function Home(){
         <section className="paynoMain">
           <div className="paynoTopCards">
             <div className="balanceCard paynoBalance"><div className="cardTop"><span>◉ &nbsp; Available Balance</span><span className="pill">USD</span></div><div className="balance">{wallet?money(wallet.availableBalance):"—"}</div><div className="walletNo">{wallet?.walletNumber||"Loading wallet…"}</div><div className="balanceFooter"><span>Available funds</span><strong>{wallet?money(wallet.availableBalance):"—"}</strong></div><h3>Quick Actions</h3><div className="paynoQuickActions"><button onClick={()=>setShowSend(true)}><span>↗</span>Send</button><button onClick={()=>setShowFund(true)}><span>＋</span>Add Funds</button><button onClick={()=>setShowRefund(true)}><span>▤</span>Pay Bills</button><button onClick={()=>setShowSend(true)}><span>▦</span>QR</button></div></div>
-            <div className="paynoStats"><div className="statCard"><span>Ledger Balance</span><strong>{wallet?money(wallet.ledgerBalance):"—"}</strong><p>Account balance</p></div><div className="statCard"><span>Monthly Expense</span><strong>{money(entries.filter(x=>x.direction!=="CREDIT").reduce((sum,x)=>sum+(x.amount||0),0))}</strong><p>Based on loaded activity</p></div><div className="panel activityPanel"><div className="panelHead"><div><h2>Earning Activity</h2><p>Recent account activity</p></div><span className="activityPeriod">This period⌄</span></div><div className="activityBars"></div><div className="activitySummary"><strong>{money(entries.filter(x=>x.direction==="CREDIT").reduce((sum,x)=>sum+(x.amount||0),0))}</strong><span>Credits received</span></div></div></div>
+            <div className="paynoStats"><div className="statCard"><span>Ledger Balance</span><strong>{wallet?money(wallet.ledgerBalance):"—"}</strong><p>Account balance</p></div><div className="statCard"><span>Monthly Expense</span><strong>{money(sumAmounts(entries.filter(x=>x.direction!=="CREDIT").map(x=>x.amount)))}</strong><p>Based on loaded activity</p></div><div className="panel activityPanel"><div className="panelHead"><div><h2>Earning Activity</h2><p>Recent account activity</p></div><span className="activityPeriod">This period⌄</span></div><div className="activityBars"></div><div className="activitySummary"><strong>{money(sumAmounts(entries.filter(x=>x.direction==="CREDIT").map(x=>x.amount)))}</strong><span>Credits received</span></div></div></div>
           </div>
           <div className="paynoLower">
             <div className="panel recentPanel" id="recent-transactions"><div className="panelHead"><div><h2>Recent transactions</h2><p>Wallet activity</p></div><button className="textButton" onClick={()=>refresh()}>View All ↗</button></div>
@@ -229,7 +233,7 @@ export default function Home(){
           </div>
         </section>
         <aside className="paynoRight">
-          <div className="panel sendPanel"><div className="panelHead"><div><h2>Send Money</h2><p>{auth?.displayName||auth?.userNumber}</p></div></div><div className="recipientChip"><span className="avatarCircle">{(auth?.displayName||auth?.userNumber||"E").slice(0,1).toUpperCase()}</span><div><strong>{auth?.displayName||"e-Pay customer"}</strong><small>{auth?.userNumber}</small></div><button onClick={()=>setShowSend(true)}>Change</button></div><div className="amountPreview"><span>Enter Amount</span><strong>{transfer.amount?money(Number(transfer.amount)):"$0.00"}</strong><small>USD ⌄</small></div><button className="primary full" onClick={()=>setShowSend(true)}>Continue</button><div className="paynoCardPreview"><span>e-Pay</span><strong>WALLET</strong><small>{wallet?.walletNumber||"Your e-Pay wallet"}</small></div></div>
+          <div className="panel sendPanel"><div className="panelHead"><div><h2>Send Money</h2><p>{auth?.displayName||auth?.userNumber}</p></div></div><div className="recipientChip"><span className="avatarCircle">{(auth?.displayName||auth?.userNumber||"E").slice(0,1).toUpperCase()}</span><div><strong>{auth?.displayName||"e-Pay customer"}</strong><small>{auth?.userNumber}</small></div><button onClick={()=>setShowSend(true)}>Change</button></div><div className="amountPreview"><span>Enter Amount</span><strong>{transfer.amount?money(parseUserAmount(transfer.amount)??"0"):"$0.00"}</strong><small>USD ⌄</small></div><button className="primary full" onClick={()=>setShowSend(true)}>Continue</button><div className="paynoCardPreview"><span>e-Pay</span><strong>WALLET</strong><small>{wallet?.walletNumber||"Your e-Pay wallet"}</small></div></div>
           <div className="panel profilePanel"><div className="profileHeading"><span className="avatarCircle">{(customerName||auth?.userNumber||"E").slice(0,1).toUpperCase()}</span><div><strong>{customerName||"e-Pay customer"}</strong><small>{auth?.userNumber}</small></div></div><div className="profileActions"><button onClick={()=>refresh()} disabled={loading}>Refresh data</button><button onClick={logout}>Log out</button></div></div>
         </aside>
       </div>

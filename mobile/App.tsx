@@ -7,6 +7,7 @@ import * as SecureStore from "expo-secure-store";
 import {StatusBar} from "expo-status-bar";
 import {Ionicons} from "@expo/vector-icons";
 import ReferenceBankingUI from "./ReferenceBankingUI";
+import {API_VERSION, Amount} from "./money";
 import EpayLogo from "./EpayLogo";
 import {Text,TextInput} from "./Typography";
 import {useFonts} from "@expo-google-fonts/google-sans-flex/useFonts";
@@ -45,27 +46,29 @@ const key=()=> "mobile-"+Date.now()+"-"+Math.random().toString(36).slice(2,12);
 async function api(path:string,init:RequestInit={},token?:string){
  const h=new Headers(init.headers);
  h.set("Content-Type","application/json");
+ // Opt in to the dated API version: amounts arrive as exact decimal strings.
+ h.set("E-Pay-Version",API_VERSION);
  if(token)h.set("Authorization","Bearer "+token);
  const r=await fetch(API+path,{...init,headers:h});
  const raw=await r.text();
  let b:any={};
  try{b=raw?JSON.parse(raw):{}}catch{}
- if(!r.ok){const err:any=new Error(b.error||b.message||"Request failed ("+r.status+")");err.status=r.status;throw err}
+ if(!r.ok){const err:any=new Error(b.code||b.error||b.message||"Request failed ("+r.status+")");err.status=r.status;throw err}
  return b;
 }
 
 type Auth={token:string;refreshToken:string;userNumber:string};
-type Wallet={walletNumber:string;currencyCode:string;ledgerBalance:number;availableBalance:number;status:string};
+type Wallet={walletNumber:string;currencyCode:string;ledgerBalance:Amount;availableBalance:Amount;status:string};
 type Customer={firstName:string;lastName:string;customerNumber:string};
-type Entry={transactionNumber:string;transactionType:string;status:string;direction:string;amount:number;currencyCode:string;reference:string;description:string;createdAt:string};
-type QrVoucher={voucherReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
-type Withdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
-type AgentWithdrawal={withdrawalReference:string;amount:number;currencyCode:string;status:string;createdAt:string;expiresAt:string};
-type Statement={entries:Entry[];hasNext?:boolean;availableBalance?:number;ledgerBalance?:number;currencyCode?:string};
+type Entry={transactionNumber:string;transactionType:string;status:string;direction:string;amount:Amount;currencyCode:string;reference:string;description:string;createdAt:string};
+type QrVoucher={voucherReference:string;amount:Amount;currencyCode:string;status:string;qrPayload:string;expiresAt:string;claimedAt?:string|null};
+type Withdrawal={withdrawalReference:string;amount:Amount;currencyCode:string;status:string;qrPayload:string;createdAt:string;expiresAt:string;completedAt?:string|null};
+type AgentWithdrawal={withdrawalReference:string;amount:Amount;currencyCode:string;status:string;createdAt:string;expiresAt:string};
+type Statement={entries:Entry[];hasNext?:boolean;availableBalance?:Amount;ledgerBalance?:Amount;currencyCode?:string};
 type Beneficiary={id:string;walletNumber:string;nickname:string;status:string};
-type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:number};
-type FeeQuote={amount:number;fee:number;tax:number;total:number;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
-type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:number;feeAmount:number;taxAmount:number;totalAmount:number;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
+type Transfer={paymentNumber:string;transactionNumber:string;status:string;currencyCode:string;amount:Amount};
+type FeeQuote={amount:Amount;fee:Amount;tax:Amount;total:Amount;currencyCode:string;channel:string;paymentMethod:string;policyCode:string};
+type PaymentDetail={paymentNumber:string;transactionNumber:string;status:string;channel:string;paymentMethod:string;payerType:string;payeeType:string;amount:Amount;feeAmount:Amount;taxAmount:Amount;totalAmount:Amount;currencyCode:string;reference:string;description:string;createdAt:string;completedAt:string};
 type NotificationItem={id:string;title:string;message:string;category:string;resourceType?:string|null;resourceId?:string|null;read:boolean;readAt?:string|null;createdAt:string};
 type NotificationInbox={items:NotificationItem[];unreadCount:number};
 
@@ -291,7 +294,7 @@ export default function App(){
   }catch(e:any){Alert.alert("Registration failed",e.message)}finally{setBusy(false)}
  }
 
- async function quoteTransfer(recipient:string,amount:number):Promise<FeeQuote|null>{
+ async function quoteTransfer(recipient:string,amount:Amount):Promise<FeeQuote|null>{
   if(!auth)return null;
   try{
    const r=await authApi("/api/v1/transfers/quote",{method:"POST",body:JSON.stringify({recipientWalletNumber:recipient,amount,currencyCode:"USD",reference:"Fee quote"})});
@@ -299,7 +302,7 @@ export default function App(){
   }catch(e:any){Alert.alert("Fee quote unavailable",e.message);return null}
  }
 
- async function send(recipient:string,amount:number,reference:string,pin:string):Promise<Transfer|null>{
+ async function send(recipient:string,amount:Amount,reference:string,pin:string):Promise<Transfer|null>{
   if(!auth)return null;
   try{
    setBusy(true);
@@ -312,7 +315,7 @@ export default function App(){
   }catch(e:any){Alert.alert("Payment failed",e.message);return null}finally{setBusy(false)}
  }
 
- async function fund(amount:number){
+ async function fund(amount:Amount){
   if(!auth)return false;
   try{
    setBusy(true);
@@ -348,7 +351,7 @@ export default function App(){
   }catch(e:any){Alert.alert("Beneficiary removal failed",e.message);return false}finally{setBusy(false)}
  }
 
- async function createQrVoucher(amount:number,password:string,transactionPin:string,expiresInMinutes:number){
+ async function createQrVoucher(amount:Amount,password:string,transactionPin:string,expiresInMinutes:number){
   if(!auth)throw new Error("NOT_AUTHENTICATED");
   setBusy(true);
   try{
@@ -386,7 +389,7 @@ export default function App(){
   }finally{setBusy(false)}
  }
 
- async function createWithdrawal(amount:number,transactionPin:string,agentCode:string){
+ async function createWithdrawal(amount:Amount,transactionPin:string,agentCode:string){
   if(!auth)throw new Error("NOT_AUTHENTICATED");
   setBusy(true);
   try{
